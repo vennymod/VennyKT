@@ -25,7 +25,10 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.SparseArray;
 import android.widget.RemoteViews;
@@ -72,16 +75,24 @@ public class Widget extends AppWidgetProvider {
     private PendingIntent getPendingIntent(Context context, String action) {
         Intent intent = new Intent(context, getClass());
         intent.setAction(action);
-        return PendingIntent.getBroadcast(context, 0, intent, 0);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags |= PendingIntent.FLAG_MUTABLE;
+        }
+        return PendingIntent.getBroadcast(context, 0, intent, flags);
     }
 
     @Override
     public void onReceive(final Context context, Intent intent) {
         super.onReceive(context, intent);
 
-        if (intent.getAction().equals(LIST_ITEM_CLICK)) {
+        if (LIST_ITEM_CLICK.equals(intent.getAction())) {
             final int position = intent.getIntExtra(ITEM_ARG, 0);
-            Profiles.ProfileItem profileItem = new Profiles(context).getAllProfiles().get(position);
+            List<Profiles.ProfileItem> profiles = new Profiles(context).getAllProfiles();
+            if (position < 0 || position >= profiles.size()) {
+                return;
+            }
+            final Profiles.ProfileItem profileItem = profiles.get(position);
 
             long lastClicked = sProfileLastClicked.get(position, 0L);
             long currentTime = SystemClock.elapsedRealtime();
@@ -90,27 +101,33 @@ public class Widget extends AppWidgetProvider {
                 Utils.toast(context.getString(R.string.press_again_to_apply, profileItem.getName()),
                         context);
             } else {
-                RootUtils.SU su = new RootUtils.SU(true, true);
-
-                List<String> adjustedCommands = new ArrayList<>();
-                for (Profiles.ProfileItem.CommandItem command : profileItem.getCommands()) {
-                    CPUFreq.ApplyCpu applyCpu;
-                    synchronized (this) {
-                        if (command.getCommand().startsWith("#")
-                                && (applyCpu = new CPUFreq.ApplyCpu(command.getCommand()
-                                .substring(1))).toString() != null) {
-                            adjustedCommands.addAll(ApplyOnBoot.getApplyCpu(applyCpu, su));
-                        } else {
-                            adjustedCommands.add(command.getCommand());
+                final Context appContext = context.getApplicationContext();
+                final Handler handler = new Handler(Looper.getMainLooper());
+                final PendingResult pendingResult = goAsync();
+                new Thread(() -> {
+                    RootUtils.SU su = new RootUtils.SU(true, true);
+                    try {
+                        List<String> adjustedCommands = new ArrayList<>();
+                        for (Profiles.ProfileItem.CommandItem command : profileItem.getCommands()) {
+                            CPUFreq.ApplyCpu applyCpu;
+                            if (command.getCommand().startsWith("#")
+                                    && (applyCpu = new CPUFreq.ApplyCpu(command.getCommand()
+                                    .substring(1))).toString() != null) {
+                                adjustedCommands.addAll(ApplyOnBoot.getApplyCpu(applyCpu, su));
+                            } else {
+                                adjustedCommands.add(command.getCommand());
+                            }
                         }
-                    }
-                }
 
-                for (String command : adjustedCommands) {
-                    su.runCommand(command);
-                }
-                su.close();
-                Utils.toast(context.getString(R.string.applied), context);
+                        if (!adjustedCommands.isEmpty()) {
+                            su.runCommand(String.join("\n", adjustedCommands));
+                        }
+                        handler.post(() -> Utils.toast(appContext.getString(R.string.applied), appContext));
+                    } finally {
+                        su.close();
+                        pendingResult.finish();
+                    }
+                }).start();
             }
         }
 

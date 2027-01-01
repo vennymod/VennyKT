@@ -29,11 +29,14 @@ import com.hades.hKtweaks.views.recyclerview.DescriptionView;
 import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 05.08.16.
  */
 public class MemoryFragment extends RecyclerViewFragment {
+
+    private static final Pattern KB_SUFFIX_PATTERN = Pattern.compile("\\s+kB$");
 
     private Device.MemInfo mMemInfo;
 
@@ -62,12 +65,13 @@ public class MemoryFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        mMemInfo.load();
         List<String> mems = mMemInfo.getItems();
+        String kbSuffix = " " + getString(R.string.kb);
         for (String mem : mems) {
             DescriptionView memView = new DescriptionView();
             memView.setTitle(mem);
-            memView.setSummary(mMemInfo.getItem(mem).replace(" ", "")
-                    .replace("kB", getString(R.string.kb)));
+            memView.setSummary(KB_SUFFIX_PATTERN.matcher(mMemInfo.getItem(mem).trim()).replaceFirst(kbSuffix));
 
             items.add(memView);
         }

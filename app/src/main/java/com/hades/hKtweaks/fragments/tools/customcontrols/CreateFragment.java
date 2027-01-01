@@ -41,6 +41,7 @@ import com.hades.hKtweaks.views.recyclerview.customcontrols.CodeView;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 01.07.16.
@@ -48,6 +49,8 @@ import java.util.List;
 public class CreateFragment extends RecyclerViewFragment {
 
     private static final String SETTINGS_INTENT = "settings";
+    private static final Pattern BOOLEAN_PATTERN = Pattern.compile("([01])");
+    private static final Pattern INTEGER_PATTERN = Pattern.compile("(|-)\\d*");
 
     public static CreateFragment newInstance(ArrayList<Items.Setting> settings) {
         Bundle args = new Bundle();
@@ -157,9 +160,9 @@ public class CreateFragment extends RecyclerViewFragment {
         if (output != null && !output.isEmpty()) {
             switch (unit) {
                 case BOOLEAN:
-                    return output.matches("([01])");
+                    return BOOLEAN_PATTERN.matcher(output).matches();
                 case INTEGER:
-                    return output.matches("(|-)\\d*");
+                    return INTEGER_PATTERN.matcher(output).matches();
                 case STRING:
                     return true;
             }

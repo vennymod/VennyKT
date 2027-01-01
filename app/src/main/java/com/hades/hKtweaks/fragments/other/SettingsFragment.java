@@ -24,10 +24,9 @@ import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
 import androidx.fragment.app.Fragment;
@@ -174,8 +173,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         findPreference(KEY_SET_PASSWORD).setOnPreferenceClickListener(this);
         findPreference(KEY_DELETE_PASSWORD).setOnPreferenceClickListener(this);
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M
-                || !FingerprintManagerCompat.from(getActivity()).isHardwareDetected()) {
+        if (!FingerprintManagerCompat.from(requireContext()).isHardwareDetected()) {
             ((PreferenceCategory) findPreference(KEY_SECURITY_CATEGORY)).removePreference(
                     findPreference(KEY_FINGERPRINT));
         } else {
@@ -319,8 +317,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         return false;
     }
 
-    private static class Execute extends AsyncTask<String, Void, Void> {
+    private static class Execute {
         private final ProgressDialog mProgressDialog;
+        private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
         private Execute(Context context) {
             mProgressDialog = new ProgressDialog(context);
@@ -328,22 +327,12 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             mProgressDialog.setCancelable(false);
         }
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
+        private void execute(String command) {
             mProgressDialog.show();
-        }
-
-        @Override
-        protected Void doInBackground(String... params) {
-            RootUtils.runCommand(params[0]);
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
-            mProgressDialog.dismiss();
+            new Thread(() -> {
+                RootUtils.runCommand(command);
+                mMainHandler.post(mProgressDialog::dismiss);
+            }).start();
         }
     }
 
@@ -353,10 +342,10 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         alert.setMessage(getString(R.string.reset_data_dialog1));
         alert.setNegativeButton(getString(R.string.cancel), (dialogInterface, i) -> {
         });
-        alert.setPositiveButton(getString(R.string.ok), (dialog, id) -> {
-                RootUtils.runCommand("rm -rf /data/.hKtweaks");
-                RootUtils.runCommand("pm clear com.hades.hKtweaks");
-        });
+        alert.setPositiveButton(getString(R.string.ok), (dialog, id) -> new Thread(() -> {
+            RootUtils.runCommand("rm -rf /data/.hKtweaks");
+            RootUtils.runCommand("pm clear com.hades.hKtweaks");
+        }).start());
         alert.show();
     }
 
@@ -564,10 +553,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         int childCount = viewGroup.getChildCount();
         for (int i = 0; i < childCount; i++) {
             setZeroPaddingToLayoutChildren(viewGroup.getChildAt(i));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1)
-                viewGroup.setPaddingRelative(0, viewGroup.getPaddingTop(), viewGroup.getPaddingEnd(), viewGroup.getPaddingBottom());
-            else
-                viewGroup.setPadding(0, viewGroup.getPaddingTop(), viewGroup.getPaddingRight(), viewGroup.getPaddingBottom());
+            viewGroup.setPaddingRelative(0, viewGroup.getPaddingTop(), viewGroup.getPaddingEnd(), viewGroup.getPaddingBottom());
         }
     }
 

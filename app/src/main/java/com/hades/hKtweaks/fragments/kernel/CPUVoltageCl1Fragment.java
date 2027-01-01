@@ -63,7 +63,9 @@ public class CPUVoltageCl1Fragment extends RecyclerViewFragment {
         final List<String> voltages = VoltageCl1.getVoltages();
         final List<String> voltagesStock = VoltageCl1.getStockVoltages();
 
-        if (freqs != null && voltages != null && voltagesStock != null && freqs.size() == voltages.size()) {
+        if (freqs != null && voltages != null && voltagesStock != null
+                && freqs.size() == voltages.size()
+                && freqs.size() == voltagesStock.size()) {
 
             CardView freqCard = new CardView(getActivity());
             freqCard.setTitle(getString(R.string.cpuCl1_volt_control));
@@ -123,13 +125,7 @@ public class CPUVoltageCl1Fragment extends RecyclerViewFragment {
         Boolean enableSeekbar = AppSettings.getBoolean("CpuCl1_global_volts", true, getActivity());
         int global = AppSettings.getInt("CpuCl1_SeekbarPref_value", mDefZeroPosition, getActivity());
 
-        int value = 0;
-        for (int i = 0; i < progress.size(); i++) {
-            if (i == global){
-                value = i;
-                break;
-            }
-        }
+        int value = progress.isEmpty() ? 0 : Math.max(0, Math.min(global, progress.size() - 1));
 
         seekbar.setTitle(getString(R.string.cpu_volt_profile));
         seekbar.setSummary(getString(R.string.cpu_volt_profile_summary));
@@ -146,8 +142,8 @@ public class CPUVoltageCl1Fragment extends RecyclerViewFragment {
                     String volt = String.valueOf(Utils.strToFloat(voltagesStock.get(i)) + Utils.strToFloat(value));
                     String freq = freqs.get(i);
                     VoltageCl1.setVoltage(freq, volt, getActivity());
-                    AppSettings.saveInt("CpuCl1_SeekbarPref_value", position, getActivity());
                 }
+                AppSettings.saveInt("CpuCl1_SeekbarPref_value", position, getActivity());
                 getHandler().postDelayed(() -> reload(), 200);
             }
             @Override
@@ -207,7 +203,9 @@ public class CPUVoltageCl1Fragment extends RecyclerViewFragment {
         List<String> voltagesStock = VoltageCl1.getStockVoltages();
 
         if (freqs != null && voltages != null && voltagesStock != null) {
-            for (int i = 0; i < mVoltages.size(); i++) {
+            int count = Math.min(mVoltages.size(),
+                    Math.min(freqs.size(), Math.min(voltages.size(), voltagesStock.size())));
+            for (int i = 0; i < count; i++) {
                 seekbarInit(mVoltages.get(i), freqs.get(i), voltages.get(i), voltagesStock.get(i));
             }
             List<String> progress = new ArrayList<>();

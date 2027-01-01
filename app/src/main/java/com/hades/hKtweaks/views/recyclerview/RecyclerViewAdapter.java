@@ -29,22 +29,40 @@ import android.view.ViewGroup;
 import com.hades.hKtweaks.R;
 import com.hades.hKtweaks.utils.AppSettings;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Created by willi on 17.04.16.
  */
-public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapter.ItemViewHolder> {
 
     public interface OnViewChangedListener {
         void viewChanged();
     }
 
+    static class ItemViewHolder extends RecyclerView.ViewHolder {
+        RecyclerViewItem boundItem;
+
+        ItemViewHolder(View view) {
+            super(view);
+        }
+    }
+
+    private static class RecyclableType {
+        final int layoutRes;
+        final boolean cardCompatible;
+
+        RecyclableType(int layoutRes, boolean cardCompatible) {
+            this.layoutRes = layoutRes;
+            this.cardCompatible = cardCompatible;
+        }
+    }
+
     private final List<RecyclerViewItem> mItems;
-    private final Map<RecyclerViewItem, View> mViews = new HashMap<>();
+    private final List<RecyclableType> mRecyclableTypes = new ArrayList<>();
     private final OnViewChangedListener mOnViewChangedListener;
+    private Boolean mForceCards;
     private View mFirstItem;
 
     public RecyclerViewAdapter(List<RecyclerViewItem> items, OnViewChangedListener onViewChangedListener) {
@@ -52,10 +70,44 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         mOnViewChangedListener = onViewChangedListener;
     }
 
+    private boolean isForceCards(ViewGroup parent) {
+        if (mForceCards == null) {
+            mForceCards = AppSettings.isForceCards(parent.getContext());
+        }
+        return mForceCards;
+    }
+
+    private View wrapInCardIfNeeded(View view, boolean cardCompatible, ViewGroup parent) {
+        if (cardCompatible && isForceCards(parent)) {
+            CardView cardView = new CardView(view.getContext());
+            cardView.setRadius(view.getResources().getDimension(R.dimen.cardview_radius));
+            cardView.setCardElevation(view.getResources().getDimension(R.dimen.cardview_elevation));
+            cardView.setUseCompatPadding(true);
+            cardView.setFocusable(false);
+            cardView.addView(view);
+            return cardView;
+        }
+        return view;
+    }
+
     @Override
-    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
         RecyclerViewItem item = mItems.get(position);
+        if (holder.boundItem != null && holder.boundItem != item) {
+            holder.boundItem.onRecycle();
+        }
+        holder.boundItem = item;
+        item.setOnViewChangeListener(mOnViewChangedListener);
         item.onCreateView(holder.itemView);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ItemViewHolder holder) {
+        if (holder.boundItem != null) {
+            holder.boundItem.onRecycle();
+            holder.boundItem = null;
+        }
+        super.onViewRecycled(holder);
     }
 
     @Override
@@ -65,50 +117,52 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int position) {
-        RecyclerViewItem item = mItems.get(position);
+    public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType < 0) {
+            RecyclableType type = mRecyclableTypes.get(-viewType - 1);
+            View view = LayoutInflater.from(parent.getContext())
+                    .inflate(type.layoutRes, parent, false);
+            view = wrapInCardIfNeeded(view, type.cardCompatible, parent);
+            return new ItemViewHolder(view);
+        }
+
+        RecyclerViewItem item = mItems.get(viewType);
         View view;
-        if (item.cacheable()) {
-            if (mViews.containsKey(item)) {
-                view = mViews.get(item);
-            } else {
-                mViews.put(item, view = LayoutInflater.from(parent.getContext())
-                        .inflate(item.getLayoutRes(), parent, false));
-            }
-        } else {
-            try {
-                view = LayoutInflater.from(parent.getContext())
-                        .inflate(item.getLayoutRes(), parent, false);
-            } catch (Exception ignored) {
-                throw new IllegalArgumentException("Couldn't inflate " + item.getClass().getSimpleName());
-            }
+        try {
+            view = LayoutInflater.from(parent.getContext())
+                    .inflate(item.getLayoutRes(), parent, false);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Couldn't inflate " + item.getClass().getSimpleName(), e);
         }
         ViewGroup viewGroup = (ViewGroup) view.getParent();
         if (viewGroup != null) {
             viewGroup.removeView(view);
         }
-        if (item.cardCompatible() && AppSettings.isForceCards(parent.getContext())) {
-            CardView cardView =
-                    new CardView(view.getContext());
-            cardView.setRadius(view.getResources().getDimension(R.dimen.cardview_radius));
-            cardView.setCardElevation(view.getResources().getDimension(R.dimen.cardview_elevation));
-            cardView.setUseCompatPadding(true);
-            cardView.setFocusable(false);
-            cardView.addView(view);
-            view = cardView;
-        }
-        if (position == 0) {
+        view = wrapInCardIfNeeded(view, item.cardCompatible(), parent);
+        if (viewType == 0) {
             mFirstItem = view;
         }
         item.setOnViewChangeListener(mOnViewChangedListener);
         item.onCreateHolder(parent, view);
 
-        return new RecyclerView.ViewHolder(view) {
-        };
+        return new ItemViewHolder(view);
     }
 
     @Override
     public int getItemViewType(int position) {
+        RecyclerViewItem item = mItems.get(position);
+        if (item.recyclable() && (!item.cardCompatible() || position != 0)) {
+            int layoutRes = item.getLayoutRes();
+            boolean cardCompatible = item.cardCompatible();
+            for (int i = 0; i < mRecyclableTypes.size(); i++) {
+                RecyclableType type = mRecyclableTypes.get(i);
+                if (type.layoutRes == layoutRes && type.cardCompatible == cardCompatible) {
+                    return -(i + 1);
+                }
+            }
+            mRecyclableTypes.add(new RecyclableType(layoutRes, cardCompatible));
+            return -mRecyclableTypes.size();
+        }
         return position;
     }
 

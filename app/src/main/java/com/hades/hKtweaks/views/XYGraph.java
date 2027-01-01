@@ -25,8 +25,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.os.Bundle;
-import android.os.Parcelable;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -34,12 +32,12 @@ import com.hades.hKtweaks.R;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.ViewUtils;
 
-import java.util.ArrayList;
-
 /**
  * Created by willi on 09.01.16.
  */
 public class XYGraph extends View {
+
+    private static final int MAX_POINTS = 25;
 
     private final Paint mPaintLine;
     private final Paint mPaintEdge;
@@ -47,8 +45,11 @@ public class XYGraph extends View {
     private final Paint mPaintGraphStroke;
     private final Path mPathGraph;
     private final boolean mEdgeVisible;
+    private final int[] mPercentages = new int[MAX_POINTS];
+    private int mStart;
+    private int mCount;
     private int state = 1;
-    private ArrayList<Integer> mPercentages = new ArrayList<>();
+    private boolean mIsRTL;
 
     public XYGraph(Context context) {
         this(context, null);
@@ -91,27 +92,36 @@ public class XYGraph extends View {
         mPathGraph.setFillType(Path.FillType.EVEN_ODD);
 
         mEdgeVisible = a.getBoolean(R.styleable.XYGraph_edgevisibile, true);
+        mIsRTL = Utils.isRTL(this);
 
         a.recycle();
+    }
+
+    @Override
+    public void onRtlPropertiesChanged(int layoutDirection) {
+        super.onRtlPropertiesChanged(layoutDirection);
+        mIsRTL = layoutDirection == LAYOUT_DIRECTION_RTL;
     }
 
     public void addPercentage(int percentage) {
         if (percentage < 0 || percentage > 100) {
             throw new IllegalStateException("Percentage can only be between 0 and 100");
         }
-        mPercentages.add(percentage);
-        if (mPercentages.size() > 25) {
-            mPercentages.remove(0);
+        if (mCount < MAX_POINTS) {
+            mPercentages[(mStart + mCount) % MAX_POINTS] = percentage;
+            mCount++;
+        } else {
+            mPercentages[mStart] = percentage;
+            mStart = (mStart + 1) % MAX_POINTS;
         }
         state++;
-        if (state > 4) {
-            state = 1;
-        }
+        if (state > 4) state = 1;
         invalidate();
     }
 
     public void clear() {
-        mPercentages.clear();
+        mStart = 0;
+        mCount = 0;
         state = 1;
         invalidate();
     }
@@ -122,17 +132,16 @@ public class XYGraph extends View {
 
         int width = getMeasuredWidth();
         int height = getMeasuredHeight();
-        boolean isRTL = Utils.isRTL(this);
 
         for (int i = 1; i < 10; i++) {
             float y = ((float) height / 10) * i;
             canvas.drawLine(0, y, width, y, mPaintLine);
         }
 
+        float offset = (float) width / 6 / 4 * state;
         for (int i = 0; i < 7; i++) {
             float x = ((float) width / 6) * i;
-            float offset = (float) width / 6 / 4 * state;
-            if (isRTL) {
+            if (mIsRTL) {
                 x += offset;
             } else {
                 x -= offset;
@@ -140,30 +149,26 @@ public class XYGraph extends View {
             canvas.drawLine(x, 0, x, height, mPaintLine);
         }
 
-        mPathGraph.reset();
-        float graphX;
-        if (isRTL) {
-            graphX = ((float) width / 24) * (mPercentages.size() - 1);
-        } else {
-            graphX = width - ((float) width / 24) * (mPercentages.size() - 1);
-        }
-        mPathGraph.moveTo(graphX, height);
-        float x = 0;
-        float y;
-        for (int i = 0; i < mPercentages.size(); i++) {
-            if (isRTL) {
-                x = graphX - ((float) width / 24) * i;
-            } else {
-                x = graphX + ((float) width / 24) * i;
+        if (mCount > 0) {
+            mPathGraph.reset();
+            float stepX = (float) width / 24;
+            float graphX = mIsRTL
+                    ? stepX * (mCount - 1)
+                    : width - stepX * (mCount - 1);
+            mPathGraph.moveTo(graphX, height);
+            float x = graphX;
+            for (int i = 0; i < mCount; i++) {
+                x = mIsRTL ? graphX - stepX * i : graphX + stepX * i;
+                int value = mPercentages[(mStart + i) % MAX_POINTS];
+                float y = ((float) (100 - value) / 100) * height;
+                mPathGraph.lineTo(x, y);
             }
-            y = ((float) (100 - mPercentages.get(i)) / 100) * height;
-            mPathGraph.lineTo(x, y);
-        }
-        mPathGraph.lineTo(x, height);
-        mPathGraph.close();
+            mPathGraph.lineTo(x, height);
+            mPathGraph.close();
 
-        canvas.drawPath(mPathGraph, mPaintGraph);
-        canvas.drawPath(mPathGraph, mPaintGraphStroke);
+            canvas.drawPath(mPathGraph, mPaintGraph);
+            canvas.drawPath(mPathGraph, mPaintGraphStroke);
+        }
 
         if (mEdgeVisible) {
             canvas.drawRect(0, 0, width, height, mPaintEdge);
@@ -171,44 +176,12 @@ public class XYGraph extends View {
     }
 
     @Override
-    protected void onRestoreInstanceState(Parcelable state) {
-        if (state instanceof Bundle) {
-            mPercentages = ((Bundle) state).getIntegerArrayList("arrayList");
-        }
-        super.onRestoreInstanceState(state);
-    }
-
-    @Override
-    protected Parcelable onSaveInstanceState() {
-        Bundle bundle = new Bundle();
-        bundle.putIntegerArrayList("arrayList", mPercentages);
-        return super.onSaveInstanceState();
-    }
-
-    @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-
-        float desiredWidth = getResources().getDimension(R.dimen.xygraph_width);
-        float desiredHeight = getResources().getDimension(R.dimen.xygraph_height);
-
-        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
-        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-        int heightMode = MeasureSpec.getMode(heightMeasureSpec);
-        int heightSize = MeasureSpec.getSize(heightMeasureSpec);
-
-        float width;
-        float height;
-
-        if (widthMode == MeasureSpec.EXACTLY) width = widthSize;
-        else if (widthMode == MeasureSpec.AT_MOST) width = Math.min(desiredWidth, widthSize);
-        else width = desiredWidth;
-
-        if (heightMode == MeasureSpec.EXACTLY) height = heightSize;
-        else if (heightMode == MeasureSpec.AT_MOST) height = Math.min(desiredHeight, heightSize);
-        else height = desiredHeight;
-
-        setMeasuredDimension((int) width, (int) height);
+        int desiredWidth = getResources().getDimensionPixelSize(R.dimen.xygraph_width);
+        int desiredHeight = getResources().getDimensionPixelSize(R.dimen.xygraph_height);
+        setMeasuredDimension(
+                resolveSize(desiredWidth, widthMeasureSpec),
+                resolveSize(desiredHeight, heightMeasureSpec));
     }
 
 }

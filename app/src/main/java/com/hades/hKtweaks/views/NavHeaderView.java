@@ -25,7 +25,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
 import android.util.AttributeSet;
@@ -58,6 +57,12 @@ public class NavHeaderView extends LinearLayout {
 
     private static Callback sCallback;
     private final ImageView mImage;
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        sCallback = null;
+    }
 
     public NavHeaderView(Context context) {
         this(context, null);
@@ -96,7 +101,7 @@ public class NavHeaderView extends LinearLayout {
                 mImage.setImageResource(R.drawable.logo);
             }
 
-        } catch (Exception e) {
+        } catch (IOException | SecurityException e) {
             e.printStackTrace();
         }
 
@@ -126,13 +131,7 @@ public class NavHeaderView extends LinearLayout {
         protected void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
 
-            Intent intent;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            } else {
-                intent = new Intent();
-                intent.setAction(Intent.ACTION_GET_CONTENT);
-            }
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.setType("image/*");
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(Intent.createChooser(intent, getString(R.string.select_picture)), 0);
@@ -141,18 +140,20 @@ public class NavHeaderView extends LinearLayout {
         @Override
         protected void onActivityResult(final int requestCode, final int resultCode, final Intent data) {
             super.onActivityResult(requestCode, resultCode, data);
-            if (resultCode == RESULT_OK && requestCode == 0)
-                try {
-                    Uri selectedImageUri = data.getData();
-                    sCallback.setImage(selectedImageUri);
-                    AppSettings.savePreviewPicture(selectedImageUri.toString(), this);
-                    AppSettings.setPreviewPictureEmpty(true, this);
-
-                    sCallback.animate();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    Utils.toast(R.string.went_wrong, MainHeaderActivity.this);
+            if (resultCode == RESULT_OK && requestCode == 0 && data != null) {
+                Uri selectedImageUri = data.getData();
+                if (selectedImageUri != null && sCallback != null) {
+                    try {
+                        sCallback.setImage(selectedImageUri);
+                        AppSettings.savePreviewPicture(selectedImageUri.toString(), this);
+                        AppSettings.setPreviewPictureEmpty(true, this);
+                        sCallback.animate();
+                    } catch (IOException | SecurityException e) {
+                        e.printStackTrace();
+                        Utils.toast(R.string.went_wrong, MainHeaderActivity.this);
+                    }
                 }
+            }
             finish();
         }
     }
@@ -191,13 +192,12 @@ public class NavHeaderView extends LinearLayout {
     }
 
     private static Bitmap uriToBitmap(Uri uri, Context context) throws IOException {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT)
-            context.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        InputStream inputStream = context.getContentResolver().openInputStream(uri);
-        if (inputStream != null) {
-            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
-            inputStream.close();
-            return bitmap;
+        context.getContentResolver()
+                .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try (InputStream inputStream = context.getContentResolver().openInputStream(uri)) {
+            if (inputStream != null) {
+                return BitmapFactory.decodeStream(inputStream);
+            }
         }
         throw new IOException();
     }

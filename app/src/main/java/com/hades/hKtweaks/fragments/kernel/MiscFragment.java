@@ -20,6 +20,7 @@
 package com.hades.hKtweaks.fragments.kernel;
 
 import android.content.Context;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
 
 import com.hades.hKtweaks.R;
@@ -33,8 +34,6 @@ import com.hades.hKtweaks.utils.kernel.misc.Selinux;
 import com.hades.hKtweaks.utils.kernel.misc.Vibration;
 import com.hades.hKtweaks.utils.kernel.misc.Wakelocks;
 import com.hades.hKtweaks.utils.root.RootUtils;
-import com.hades.hKtweaks.views.recyclerview.ButtonView;
-import com.hades.hKtweaks.views.recyclerview.ButtonView2;
 import com.hades.hKtweaks.views.recyclerview.CardView;
 import com.hades.hKtweaks.views.recyclerview.DescriptionView;
 import com.hades.hKtweaks.views.recyclerview.GenericSelectView;
@@ -192,7 +191,8 @@ public class MiscFragment extends RecyclerViewFragment {
                 mVibration.setVibration(Math.round(position * offset + min), getActivity());
                 getHandler().postDelayed(() -> {
                     if (vibrator != null) {
-                        vibrator.vibrate(300);
+                        vibrator.vibrate(VibrationEffect.createOneShot(
+                                300, VibrationEffect.DEFAULT_AMPLITUDE));
                     }
                 }, 250);
             }

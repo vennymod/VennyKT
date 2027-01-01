@@ -47,17 +47,17 @@ public class EntropyFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
-        int ps = Entropy.getPoolsize();
+        mPoolSize = Entropy.getPoolsize();
 
         mAvailableView = new DescriptionView();
         mAvailableView.setTitle(getString(R.string.available));
-        mAvailableView.setSummary(getAvailableDescription(Entropy.getAvailable(), ps));
+        mAvailableView.setSummary(getAvailableDescription(Entropy.getAvailable(), mPoolSize));
 
         items.add(mAvailableView);
 
         mPoolSizeView = new DescriptionView();
         mPoolSizeView.setTitle(getString(R.string.poolsize));
-        mPoolSizeView.setSummary(String.valueOf(ps));
+        mPoolSizeView.setSummary(String.valueOf(mPoolSize));
 
         items.add(mPoolSizeView);
 
@@ -101,17 +101,17 @@ public class EntropyFragment extends RecyclerViewFragment {
     }
 
     private String getAvailableDescription(int available, int poolsize) {
+        if (poolsize == 0) return "0% (0)";
         return Utils.roundTo2Decimals((double) available * 100 / (double) poolsize) + "% (" + available + ")";
     }
 
-    private Integer mPoolSize;
-    private Integer mAvailable;
+    private volatile int mPoolSize;
+    private volatile Integer mAvailable;
 
     @Override
     protected void refreshThread() {
         super.refreshThread();
 
-        mPoolSize = Entropy.getPoolsize();
         mAvailable = Entropy.getAvailable();
     }
 
@@ -119,10 +119,14 @@ public class EntropyFragment extends RecyclerViewFragment {
     protected void refresh() {
         super.refresh();
 
-        if (mPoolSize != null && mAvailable != null
-                && mAvailableView != null && mPoolSizeView != null) {
-            mAvailableView.setSummary(getAvailableDescription(mAvailable, mPoolSize));
-            mPoolSizeView.setSummary(String.valueOf(mPoolSize));
+        Integer available = mAvailable;
+        if (available != null && mAvailableView != null) {
+            mAvailableView.setSummary(getAvailableDescription(available, mPoolSize));
         }
+    }
+
+    @Override
+    protected boolean hasPeriodicRefresh() {
+        return true;
     }
 }

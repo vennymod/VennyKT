@@ -47,8 +47,6 @@ public class ThermalFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
-        mCPUFreq = CPUFreq.getInstance(getActivity());
-        mMSMThermal = MSMThermal.getInstance();
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
         addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.warning),
                 getString(R.string.thermal_info)));
@@ -56,6 +54,8 @@ public class ThermalFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        mCPUFreq = CPUFreq.getInstance(getActivity());
+        mMSMThermal = MSMThermal.getInstance();
         if (Thermald.supported()) {
             thermaldInit(items);
         }
@@ -76,6 +76,11 @@ public class ThermalFragment extends RecyclerViewFragment {
     }
 
     private void msmThermalInit(List<RecyclerViewItem> items) {
+        final boolean fahrenheit = Utils.useFahrenheit(getActivity());
+        final String tempUnit = getString(fahrenheit ? R.string.fahrenheit : R.string.celsius);
+        final List<Integer> cpuFreqs = mCPUFreq.getFreqs();
+        final List<String> cpuAdjustedFreqs = cpuFreqs != null ? mCPUFreq.getAdjustedFreq(getActivity()) : null;
+
         if (mMSMThermal.hasIntelliThermalEnable()) {
             SwitchView intelliThermal = new SwitchView();
             intelliThermal.setTitle(getString(R.string.intellithermal));
@@ -130,7 +135,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasLimitTempDegC()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 50; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -139,7 +143,7 @@ public class ThermalFragment extends RecyclerViewFragment {
             SeekBarView limitTempDegC = new SeekBarView();
             limitTempDegC.setTitle(getString(R.string.freq_throttle_temp));
             limitTempDegC.setSummary(getString(R.string.freq_throttle_temp_summary));
-            limitTempDegC.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            limitTempDegC.setUnit(tempUnit);
             limitTempDegC.setItems(list);
             limitTempDegC.setProgress(mMSMThermal.getLimitTempDegC() - 50);
             limitTempDegC.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -157,7 +161,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasCoreLimitTempDegC()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 50; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -166,7 +169,7 @@ public class ThermalFragment extends RecyclerViewFragment {
             SeekBarView coreLimitTempDegC = new SeekBarView();
             coreLimitTempDegC.setTitle(getString(R.string.cpu_throttle_temp));
             coreLimitTempDegC.setSummary(getString(R.string.cpu_throttle_temp_summary));
-            coreLimitTempDegC.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            coreLimitTempDegC.setUnit(tempUnit);
             coreLimitTempDegC.setItems(list);
             coreLimitTempDegC.setProgress(mMSMThermal.getCoreLimitTempDegC() - 50);
             coreLimitTempDegC.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -184,7 +187,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasCoreTempHysteresisDegC()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 0; i <= 20; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -192,7 +194,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView coreTempHysteresisDegC = new SeekBarView();
             coreTempHysteresisDegC.setTitle(getString(R.string.cpu_temp_hysteresis));
-            coreTempHysteresisDegC.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            coreTempHysteresisDegC.setUnit(tempUnit);
             coreTempHysteresisDegC.setItems(list);
             coreTempHysteresisDegC.setProgress(mMSMThermal.getCoreTempHysteresisDegC());
             coreTempHysteresisDegC.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -261,7 +263,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasTempHysteresisDegC()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 0; i <= 20; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -269,7 +270,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView tempHysteresisDegC = new SeekBarView();
             tempHysteresisDegC.setTitle(getString(R.string.temp_hysteresis));
-            tempHysteresisDegC.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            tempHysteresisDegC.setUnit(tempUnit);
             tempHysteresisDegC.setItems(list);
             tempHysteresisDegC.setProgress(mMSMThermal.getTempHysteresisDegC());
             tempHysteresisDegC.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -348,12 +349,10 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasTempLimit()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
-
             SeekBarView tempLimit = new SeekBarView();
             tempLimit.setTitle(getString(R.string.temp_limit));
             tempLimit.setSummary(getString(R.string.temp_limit_summary));
-            tempLimit.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            tempLimit.setUnit(tempUnit);
             tempLimit.setItems(mMSMThermal.getTempLimitList(fahrenheit));
             tempLimit.setProgress(mMSMThermal.getCurTempLimit() - mMSMThermal.getTempLimitMin());
             tempLimit.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -381,20 +380,19 @@ public class ThermalFragment extends RecyclerViewFragment {
             items.add(freqLimitDebug);
         }
 
-        if (mMSMThermal.hasMinFreqIndex() && mCPUFreq.getFreqs() != null) {
+        if (mMSMThermal.hasMinFreqIndex() && cpuFreqs != null) {
             SelectView minFreqIndex = new SelectView();
             minFreqIndex.setTitle(getString(R.string.temp_limit_min_freq));
             minFreqIndex.setSummary(getString(R.string.temp_limit_min_freq_summary));
-            minFreqIndex.setItems(mCPUFreq.getAdjustedFreq(getActivity()));
+            minFreqIndex.setItems(cpuAdjustedFreqs);
             minFreqIndex.setItem((mMSMThermal.getMinFreqIndex() / 1000) + getString(R.string.mhz));
             minFreqIndex.setOnItemSelected((selectView, position, item)
-                    -> mMSMThermal.setMinFreqIndex(mCPUFreq.getFreqs().get(position), getActivity()));
+                    -> mMSMThermal.setMinFreqIndex(cpuFreqs.get(position), getActivity()));
 
             items.add(minFreqIndex);
         }
 
         if (mMSMThermal.hasAllowedLowLow()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -402,7 +400,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView allowedLowLow = new SeekBarView();
             allowedLowLow.setTitle(getString(R.string.allowed_low_low));
-            allowedLowLow.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            allowedLowLow.setUnit(tempUnit);
             allowedLowLow.setItems(list);
             allowedLowLow.setProgress(mMSMThermal.getAllowedLowLow() - 40);
             allowedLowLow.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -420,7 +418,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasAllowedLowHigh()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -428,7 +425,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView allowedLowHigh = new SeekBarView();
             allowedLowHigh.setTitle(getString(R.string.allowed_low_high));
-            allowedLowHigh.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            allowedLowHigh.setUnit(tempUnit);
             allowedLowHigh.setItems(list);
             allowedLowHigh.setProgress(mMSMThermal.getAllowedLowHigh() - 40);
             allowedLowHigh.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -445,19 +442,18 @@ public class ThermalFragment extends RecyclerViewFragment {
             items.add(allowedLowHigh);
         }
 
-        if (mMSMThermal.hasAllowedLowFreq() && mCPUFreq.getFreqs() != null) {
+        if (mMSMThermal.hasAllowedLowFreq() && cpuFreqs != null) {
             SelectView allowedLowFreq = new SelectView();
             allowedLowFreq.setSummary(getString(R.string.allowed_low_freq));
-            allowedLowFreq.setItems(mCPUFreq.getAdjustedFreq(getActivity()));
+            allowedLowFreq.setItems(cpuAdjustedFreqs);
             allowedLowFreq.setItem((mMSMThermal.getAllowedLowFreq() / 1000) + getString(R.string.mhz));
             allowedLowFreq.setOnItemSelected((selectView, position, item)
-                    -> mMSMThermal.setAllowedLowFreq(mCPUFreq.getFreqs().get(position), getActivity()));
+                    -> mMSMThermal.setAllowedLowFreq(cpuFreqs.get(position), getActivity()));
 
             items.add(allowedLowFreq);
         }
 
         if (mMSMThermal.hasAllowedMidLow()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -465,7 +461,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView alloweMidLow = new SeekBarView();
             alloweMidLow.setTitle(getString(R.string.allowed_mid_low));
-            alloweMidLow.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            alloweMidLow.setUnit(tempUnit);
             alloweMidLow.setItems(list);
             alloweMidLow.setProgress(mMSMThermal.getAllowedMidLow() - 40);
             alloweMidLow.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -483,7 +479,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasAllowedMidHigh()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -491,7 +486,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView allowedMidHigh = new SeekBarView();
             allowedMidHigh.setTitle(getString(R.string.allowed_mid_high));
-            allowedMidHigh.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            allowedMidHigh.setUnit(tempUnit);
             allowedMidHigh.setItems(list);
             allowedMidHigh.setProgress(mMSMThermal.getAllowedMidHigh() - 40);
             allowedMidHigh.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -508,19 +503,18 @@ public class ThermalFragment extends RecyclerViewFragment {
             items.add(allowedMidHigh);
         }
 
-        if (mMSMThermal.hasAllowedMidFreq() && mCPUFreq.getFreqs() != null) {
+        if (mMSMThermal.hasAllowedMidFreq() && cpuFreqs != null) {
             SelectView allowedMidFreq = new SelectView();
             allowedMidFreq.setSummary(getString(R.string.allowed_mid_freq));
-            allowedMidFreq.setItems(mCPUFreq.getAdjustedFreq(getActivity()));
+            allowedMidFreq.setItems(cpuAdjustedFreqs);
             allowedMidFreq.setItem((mMSMThermal.getAllowedMidFreq() / 1000) + getString(R.string.mhz));
             allowedMidFreq.setOnItemSelected((selectView, position, item)
-                    -> mMSMThermal.setAllowedMidFreq(mCPUFreq.getFreqs().get(position), getActivity()));
+                    -> mMSMThermal.setAllowedMidFreq(cpuFreqs.get(position), getActivity()));
 
             items.add(allowedMidFreq);
         }
 
         if (mMSMThermal.hasAllowedMaxLow()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -528,7 +522,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView alloweMaxLow = new SeekBarView();
             alloweMaxLow.setTitle(getString(R.string.allowed_max_low));
-            alloweMaxLow.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            alloweMaxLow.setUnit(tempUnit);
             alloweMaxLow.setItems(list);
             alloweMaxLow.setProgress(mMSMThermal.getAllowedMaxLow() - 40);
             alloweMaxLow.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -546,7 +540,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasAllowedMaxHigh()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -554,7 +547,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView allowedMaxHigh = new SeekBarView();
             allowedMaxHigh.setTitle(getString(R.string.allowed_max_high));
-            allowedMaxHigh.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            allowedMaxHigh.setUnit(tempUnit);
             allowedMaxHigh.setItems(list);
             allowedMaxHigh.setProgress(mMSMThermal.getAllowedMaxHigh() - 40);
             allowedMaxHigh.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
@@ -571,13 +564,13 @@ public class ThermalFragment extends RecyclerViewFragment {
             items.add(allowedMaxHigh);
         }
 
-        if (mMSMThermal.hasAllowedMaxFreq() && mCPUFreq.getFreqs() != null) {
+        if (mMSMThermal.hasAllowedMaxFreq() && cpuFreqs != null) {
             SelectView allowedMaxFreq = new SelectView();
             allowedMaxFreq.setSummary(getString(R.string.allowed_max_freq));
-            allowedMaxFreq.setItems(mCPUFreq.getAdjustedFreq(getActivity()));
+            allowedMaxFreq.setItems(cpuAdjustedFreqs);
             allowedMaxFreq.setItem((mMSMThermal.getAllowedMaxFreq() / 1000) + getString(R.string.mhz));
             allowedMaxFreq.setOnItemSelected((selectView, position, item)
-                    -> mMSMThermal.setAllowedMaxFreq(mCPUFreq.getFreqs().get(position), getActivity()));
+                    -> mMSMThermal.setAllowedMaxFreq(cpuFreqs.get(position), getActivity()));
 
             items.add(allowedMaxFreq);
         }
@@ -604,7 +597,6 @@ public class ThermalFragment extends RecyclerViewFragment {
         }
 
         if (mMSMThermal.hasShutdownTemp()) {
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
             List<String> list = new ArrayList<>();
             for (int i = 40; i <= 100; i++) {
                 list.add(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(i) : i)));
@@ -612,7 +604,7 @@ public class ThermalFragment extends RecyclerViewFragment {
 
             SeekBarView shutDownTemp = new SeekBarView();
             shutDownTemp.setTitle(getString(R.string.shutdown_temp));
-            shutDownTemp.setUnit(getString(fahrenheit ? R.string.fahrenheit : R.string.celsius));
+            shutDownTemp.setUnit(tempUnit);
             shutDownTemp.setItems(list);
             shutDownTemp.setProgress(mMSMThermal.getShutdownTemp() - 40);
             shutDownTemp.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {

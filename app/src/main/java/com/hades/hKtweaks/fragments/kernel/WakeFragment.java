@@ -57,17 +57,17 @@ public class WakeFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
+        addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
+    }
+
+    @Override
+    protected void addItems(List<RecyclerViewItem> items) {
         mDt2w = Dt2w.getInstance();
         mS2w = S2w.getInstance();
         mT2w = T2w.getInstance();
         mDt2s = Dt2s.getInstance();
         mS2s = S2s.getInstance();
         mMisc = Misc.getInstance();
-        addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
-    }
-
-    @Override
-    protected void addItems(List<RecyclerViewItem> items) {
         if (mDt2w.supported()) {
             dt2wInit(items);
         }
@@ -135,14 +135,12 @@ public class WakeFragment extends RecyclerViewFragment {
         CardView s2wCard = new CardView(getActivity());
         s2wCard.setTitle(getString(R.string.s2w));
 
-        int n = mS2w.get();
-
         if (mS2w.supported()) {
             SelectViewCheckbox s2w = new SelectViewCheckbox();
             s2w.setTitle(getString(R.string.s2w));
             s2w.setSummary(getString(R.string.s2w_summary));
             s2w.setItems(mS2w.getMenu(getActivity()));
-            s2w.setItem(mS2w.getStringValue(getActivity(), n));
+            s2w.setItem(mS2w.getStringValue(getActivity(), mS2w.get()));
 
             s2wCard.addItem(s2w);
         }

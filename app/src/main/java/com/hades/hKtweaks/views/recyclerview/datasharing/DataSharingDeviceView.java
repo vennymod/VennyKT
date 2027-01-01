@@ -60,36 +60,34 @@ public class DataSharingDeviceView extends RecyclerViewItem {
         rank.setText(String.valueOf(mRank / 10 == 0 ? "0" + mRank : mRank));
 
         String vendor = mDeviceInfo.getVendor();
-        vendor = vendor.substring(0, 1).toUpperCase() + vendor.substring(1);
-        name.setText(vendor + " " + mDeviceInfo.getModel());
+        vendor = vendor.isEmpty() ? "" : vendor.substring(0, 1).toUpperCase() + vendor.substring(1);
+        final String displayName = vendor + " " + mDeviceInfo.getModel();
+        name.setText(displayName);
 
         board.setText(mDeviceInfo.getBoard());
         fingerprint.setText(mDeviceInfo.getFingerprint());
 
-        view.setOnClickListener(view1 -> {
-            ViewGroup parent = (ViewGroup) mDialogView.getParent();
-            if (parent != null) parent.removeView(mDialogView);
-            new Dialog(view1.getContext())
-                    .setView(mDialogView).show();
-        });
+        view.setOnClickListener(view1 -> showDialog(view1, displayName));
 
         super.onCreateView(view);
+    }
 
+    private void showDialog(View anchor, String displayName) {
         if (mDialogView == null) {
-            mDialogView = LayoutInflater.from(view.getContext()).inflate(
+            mDialogView = LayoutInflater.from(anchor.getContext()).inflate(
                     R.layout.dialog_datasharing_device, null, false);
 
             TextView title = mDialogView.findViewById(R.id.title);
             TextView androidVersion = mDialogView.findViewById(R.id.android_version);
             TextView kernelVersion = mDialogView.findViewById(R.id.kernel_version);
-            board = mDialogView.findViewById(R.id.board);
-            fingerprint = mDialogView.findViewById(R.id.fingerprint);
+            TextView board = mDialogView.findViewById(R.id.board);
+            TextView fingerprint = mDialogView.findViewById(R.id.fingerprint);
             TextView sot = mDialogView.findViewById(R.id.sot);
             TextView cpuScore = mDialogView.findViewById(R.id.cpu_score);
             TextView cpuInfo = mDialogView.findViewById(R.id.cpu_information);
             TextView settings = mDialogView.findViewById(R.id.settings);
 
-            title.setText(vendor + " " + mDeviceInfo.getModel());
+            title.setText(displayName);
             androidVersion.setText(mDeviceInfo.getAndroidVersion());
             kernelVersion.setText(mDeviceInfo.getKernelVersion());
             board.setText(mDeviceInfo.getBoard());
@@ -100,13 +98,13 @@ public class DataSharingDeviceView extends RecyclerViewItem {
             int m = (int) seconds / 60 % 60;
             int s = (int) seconds % 60;
 
-            sot.setText(h + ":" + m + ":" + s + " (" + view.getContext().getString(
+            sot.setText(h + ":" + m + ":" + s + " (" + anchor.getContext().getString(
                     R.string.screen_always_on) + ")");
-            cpuScore.setText(mDeviceInfo.getCpu() + " (" + view.getContext().getString(
+            cpuScore.setText(mDeviceInfo.getCpu() + " (" + anchor.getContext().getString(
                     R.string.lower_better) + ")");
             cpuInfo.setText(mDeviceInfo.getCpuInfo());
-            if (mDeviceInfo.getCommands().size() == 0) {
-                settings.setText(view.getContext().getString(R.string.default_settings));
+            if (mDeviceInfo.getCommands().isEmpty()) {
+                settings.setText(anchor.getContext().getString(R.string.default_settings));
             } else {
                 StringBuilder commands = new StringBuilder();
                 for (String command : mDeviceInfo.getCommands()) {
@@ -116,6 +114,9 @@ public class DataSharingDeviceView extends RecyclerViewItem {
                 settings.setText(commands.toString());
             }
         }
+        ViewGroup parent = (ViewGroup) mDialogView.getParent();
+        if (parent != null) parent.removeView(mDialogView);
+        new Dialog(anchor.getContext()).setView(mDialogView).show();
     }
 
 }

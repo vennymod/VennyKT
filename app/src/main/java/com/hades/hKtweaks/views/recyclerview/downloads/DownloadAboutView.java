@@ -57,27 +57,27 @@ public class DownloadAboutView extends RecyclerViewItem {
             view.findViewById(R.id.links_layout).setVisibility(View.VISIBLE);
 
             if (xda != null) {
-                view.findViewById(R.id.xda_button).setVisibility(View.VISIBLE);
-                view.findViewById(R.id.xda_button).setOnClickListener(v
-                        -> Utils.launchUrl(xda, v.getContext()));
+                View xdaButton = view.findViewById(R.id.xda_button);
+                xdaButton.setVisibility(View.VISIBLE);
+                xdaButton.setOnClickListener(v -> Utils.launchUrl(xda, v.getContext()));
             }
 
             if (github != null) {
-                view.findViewById(R.id.github_button).setVisibility(View.VISIBLE);
-                view.findViewById(R.id.github_button).setOnClickListener(v
-                        -> Utils.launchUrl(github, v.getContext()));
+                View githubButton = view.findViewById(R.id.github_button);
+                githubButton.setVisibility(View.VISIBLE);
+                githubButton.setOnClickListener(v -> Utils.launchUrl(github, v.getContext()));
             }
 
             if (googlePlus != null) {
-                view.findViewById(R.id.googleplus_button).setVisibility(View.VISIBLE);
-                view.findViewById(R.id.googleplus_button).setOnClickListener(v
-                        -> Utils.launchUrl(googlePlus, v.getContext()));
+                View googlePlusButton = view.findViewById(R.id.googleplus_button);
+                googlePlusButton.setVisibility(View.VISIBLE);
+                googlePlusButton.setOnClickListener(v -> Utils.launchUrl(googlePlus, v.getContext()));
             }
 
             if (paypal != null) {
-                view.findViewById(R.id.paypal_button).setVisibility(View.VISIBLE);
-                view.findViewById(R.id.paypal_button).setOnClickListener(v
-                        -> Utils.launchUrl(paypal, v.getContext()));
+                View paypalButton = view.findViewById(R.id.paypal_button);
+                paypalButton.setVisibility(View.VISIBLE);
+                paypalButton.setOnClickListener(v -> Utils.launchUrl(paypal, v.getContext()));
             }
         }
 

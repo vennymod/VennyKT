@@ -43,14 +43,15 @@ import java.util.List;
 public class ProfileEditActivity extends BaseActivity {
 
     public static final String POSITION_INTENT = "position";
+    private static final String STATE_CHANGED = "changed";
 
-    private static boolean sChanged;
+    private boolean mChanged;
     private int mPosition;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        sChanged = false;
+        mChanged = savedInstanceState != null && savedInstanceState.getBoolean(STATE_CHANGED, false);
 
         mPosition = getIntent().getIntExtra(POSITION_INTENT, 0);
 
@@ -72,11 +73,16 @@ public class ProfileEditActivity extends BaseActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean(STATE_CHANGED, mChanged);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
     public void finish() {
-        if (sChanged) {
+        if (mChanged) {
             setResult(0, new Intent());
         }
-        sChanged = false;
         super.finish();
     }
 
@@ -148,7 +154,9 @@ public class ProfileEditActivity extends BaseActivity {
                             (dialog, which) -> {
                             },
                             (dialog, which) -> {
-                                sChanged = true;
+                                if (getActivity() instanceof ProfileEditActivity) {
+                                    ((ProfileEditActivity) getActivity()).mChanged = true;
+                                }
                                 mItem.delete(commandItem);
                                 mProfiles.commit();
                                 reload();

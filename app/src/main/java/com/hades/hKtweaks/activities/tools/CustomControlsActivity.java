@@ -67,10 +67,4 @@ public class CustomControlsActivity extends BaseActivity {
         return fragment;
     }
 
-    @Override
-    public void finish() {
-        getSupportFragmentManager().beginTransaction().remove(getFragment()).commit();
-        super.finish();
-    }
-
 }

@@ -204,7 +204,7 @@ public class GrxEqualizerManager extends RecyclerViewItem
             if(view != null){
                 String value = mEquProfiles.get(mSelectedEqProfile).getBandValue(i);
                 MoroSound.setEqValues(value, i, mContext);
-                ((GrxEqualizerBandController)view).setValue(value);
+                ((GrxEqualizerBandController)view).mVerticalSeekBar.grxSetSeekBarProgress(value);
             }
         }
     }

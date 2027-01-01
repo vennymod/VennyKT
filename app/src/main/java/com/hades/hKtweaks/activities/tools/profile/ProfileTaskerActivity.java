@@ -51,7 +51,7 @@ public class ProfileTaskerActivity extends BaseActivity {
     }
 
     private Fragment getFragment() {
-        Fragment fragment = getSupportFragmentManager().findFragmentByTag("create_fragment");
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("profile_fragment");
         if (fragment == null) {
             return ProfileFragment.newInstance(true);
         }
@@ -77,12 +77,6 @@ public class ProfileTaskerActivity extends BaseActivity {
 
         setResult(RESULT_OK, resultIntent);
         finish();
-    }
-
-    @Override
-    public void finish() {
-        getSupportFragmentManager().beginTransaction().remove(getFragment()).commit();
-        super.finish();
     }
 
 }

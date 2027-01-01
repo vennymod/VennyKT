@@ -39,6 +39,8 @@ public class TemperatureView extends RecyclerViewItem {
     private TextView mGPU;
     private TextView mBattery;
 
+    private String mCPUTemp;
+    private String mGPUTemp;
     private double mBatteryTemp;
 
     @Override
@@ -58,25 +60,26 @@ public class TemperatureView extends RecyclerViewItem {
         super.onCreateView(view);
     }
 
-    public void setBattery(double temp) {
-        mBatteryTemp = temp;
+    public void setTemps(String cpuTemp, String gpuTemp, double batteryTemp) {
+        mCPUTemp = cpuTemp;
+        mGPUTemp = gpuTemp;
+        mBatteryTemp = batteryTemp;
         refresh();
     }
 
     @Override
     protected void refresh() {
         if (mCPUParent != null) {
-            Temperature temperature = Temperature.getInstance(mCPUParent.getContext());
-            if (temperature.hasCPU()) {
+            if (mCPUTemp != null) {
                 mCPUParent.setVisibility(View.VISIBLE);
-                mCPU.setText(temperature.getCPU(mCPU.getContext()));
+                mCPU.setText(mCPUTemp);
             } else {
                 mCPUParent.setVisibility(View.GONE);
             }
 
-            if (temperature.hasGPU()) {
+            if (mGPUTemp != null) {
                 mGPUParent.setVisibility(View.VISIBLE);
-                mGPU.setText(temperature.getGPU(mGPU.getContext()));
+                mGPU.setText(mGPUTemp);
             } else {
                 mGPUParent.setVisibility(View.GONE);
             }

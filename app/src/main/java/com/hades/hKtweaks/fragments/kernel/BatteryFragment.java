@@ -24,6 +24,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import androidx.core.content.ContextCompat;
 
 import com.hades.hKtweaks.R;
 import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
@@ -58,15 +59,16 @@ public class BatteryFragment extends RecyclerViewFragment {
     private StatsView mStatus;
     private StatsView mHealth;
 
-    private int mBatteryLevel;
-    private int mBatteryVoltage;
-    private int mBatteryCurrent;
-    private int mBatteryCurrentAvg;
-    private String mBatteryCharSource;
-    private String mBatteryCapacity;
-    private double mBatteryTemp;
-    private String mBatteryStatus;
-    private String mBatteryHealth;
+    private volatile int mBatteryLevel;
+    private volatile int mBatteryVoltage;
+    private volatile int mBatteryCurrent;
+    private volatile int mBatteryCurrentAvg;
+    private volatile String mBatteryCharSource;
+    private volatile String mBatteryCapacity;
+    private volatile double mBatteryTemp;
+    private volatile String mBatteryStatus;
+    private volatile String mBatteryHealth;
+    private String mMahUnit;
 
     public int getSpanCount() {
         return 3;
@@ -77,11 +79,23 @@ public class BatteryFragment extends RecyclerViewFragment {
         super.init();
 
         mBattery = Battery.getInstance(Objects.requireNonNull(getActivity()));
+        mMahUnit = getString(R.string.mah);
+        if (mBattery.hasCharge()
+                || mBattery.hasForceFastCharge()
+                || mBattery.hasBlx()
+                || mBattery.hasChargeRateEnable()
+                || mBattery.hasChargingCurrent()
+                || mBattery.hasStoreMode()
+                || mBattery.hasDisableCharging()
+                || mBattery.hasUnstableCharge()) {
+            addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
+        }
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
         if (mBattery.hasCharge()) {
+            refreshThread();
             charsourceInit(items);
             capacityInit(items);
             statusInit(items);
@@ -91,10 +105,15 @@ public class BatteryFragment extends RecyclerViewFragment {
             tempInit(items);
             levelInit(items);
             healthInit(items);
-            chargeInit(items);
         } else {
             levelInit(items);
             voltageInit(items);
+        }
+        if (mBattery.hasCharge()
+                || mBattery.hasStoreMode()
+                || mBattery.hasDisableCharging()
+                || mBattery.hasUnstableCharge()) {
+            chargeInit(items);
         }
         if (mBattery.hasForceFastCharge()) {
             forceFastChargeInit(items);
@@ -103,15 +122,6 @@ public class BatteryFragment extends RecyclerViewFragment {
             blxInit(items);
         }
         chargeRateInit(items);
-    }
-
-    @Override
-    protected void postInit() {
-        super.postInit();
-
-        if (itemsSize() > 2) {
-            addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
-        }
     }
 
     private void chargeInit(List<RecyclerViewItem> items) {
@@ -141,56 +151,60 @@ public class BatteryFragment extends RecyclerViewFragment {
         storeCard.setFullSpan(true);
 
         if (mBattery.hasStoreMode()){
-            SwitchView sMode = new SwitchView();
-            sMode.setTitle(getString(R.string.store_mode));
-            sMode.setSummary(getString(R.string.store_mode_summary));
-            sMode.setChecked(mBattery.isStoreModeEnabled());
-            sMode.addOnSwitchListener((switchView, isChecked)
-                    -> mBattery.enableStoreMode(isChecked, getActivity()));
+            if (mBattery.hasStoreModeToggle()) {
+                SwitchView sMode = new SwitchView();
+                sMode.setTitle(getString(R.string.store_mode));
+                sMode.setSummary(getString(R.string.store_mode_summary));
+                sMode.setChecked(mBattery.isStoreModeEnabled());
+                sMode.addOnSwitchListener((switchView, isChecked)
+                        -> mBattery.enableStoreMode(isChecked, getActivity()));
 
-            storeCard.addItem(sMode);
+                storeCard.addItem(sMode);
+            }
 
+            if (mBattery.hasStoreModeMax()) {
+                SeekBarView smMax = new SeekBarView();
+                smMax.setTitle(getString(R.string.store_mode_max));
+                smMax.setSummary(getString(R.string.store_mode_max_summary));
+                smMax.setMax(100);
+                smMax.setMin(1);
+                smMax.setUnit(getString(R.string.percent));
+                smMax.setProgress(Math.max(0, Utils.strToInt(mBattery.getStoreModeMax()) - 1));
+                smMax.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                    @Override
+                    public void onStop(SeekBarView seekBarView, int position, String value) {
+                        mBattery.setStoreModeMax(position + 1, getActivity());
+                    }
 
-            SeekBarView smMax = new SeekBarView();
-            smMax.setTitle(getString(R.string.store_mode_max));
-            smMax.setSummary(getString(R.string.store_mode_max_summary));
-            smMax.setMax(100);
-            smMax.setMin(1);
-            smMax.setUnit(getString(R.string.percent));
-            smMax.setProgress(Utils.strToInt(mBattery.getStoreModeMax()) -1 );
-            smMax.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
-                @Override
-                public void onStop(SeekBarView seekBarView, int position, String value) {
-                    mBattery.setStoreModeMax(position +1, getActivity());
-                }
+                    @Override
+                    public void onMove(SeekBarView seekBarView, int position, String value) {
+                    }
+                });
 
-                @Override
-                public void onMove(SeekBarView seekBarView, int position, String value) {
-                }
-            });
+                storeCard.addItem(smMax);
+            }
 
-            storeCard.addItem(smMax);
+            if (mBattery.hasStoreModeMin()) {
+                SeekBarView smMin = new SeekBarView();
+                smMin.setTitle(getString(R.string.store_mode_min));
+                smMin.setSummary(getString(R.string.store_mode_min_summary));
+                smMin.setMax(100);
+                smMin.setMin(1);
+                smMin.setUnit(getString(R.string.percent));
+                smMin.setProgress(Math.max(0, Utils.strToInt(mBattery.getStoreModeMin()) - 1));
+                smMin.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                    @Override
+                    public void onStop(SeekBarView seekBarView, int position, String value) {
+                        mBattery.setStoreModeMin(position + 1, getActivity());
+                    }
 
+                    @Override
+                    public void onMove(SeekBarView seekBarView, int position, String value) {
+                    }
+                });
 
-            SeekBarView smMin = new SeekBarView();
-            smMin.setTitle(getString(R.string.store_mode_min));
-            smMin.setSummary(getString(R.string.store_mode_min_summary));
-            smMin.setMax(100);
-            smMin.setMin(1);
-            smMin.setUnit(getString(R.string.percent));
-            smMin.setProgress(Utils.strToInt(mBattery.getStoreModeMin()) -1 );
-            smMin.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
-                @Override
-                public void onStop(SeekBarView seekBarView, int position, String value) {
-                    mBattery.setStoreModeMin(position +1, getActivity());
-                }
-
-                @Override
-                public void onMove(SeekBarView seekBarView, int position, String value) {
-                }
-            });
-
-            storeCard.addItem(smMin);
+                storeCard.addItem(smMin);
+            }
         }
 
         if (storeCard.size() > 0) {
@@ -692,20 +706,24 @@ public class BatteryFragment extends RecyclerViewFragment {
     private final BroadcastReceiver mBatteryReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Battery.BATTERY_NODE == null) {
-                Battery.setValues();
-            }
             mBatteryLevel = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
             mBatteryVoltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
-            mBatteryCurrent = Utils.strToInt(Utils.readFile(Battery.BATTERY_NODE + "/power_supply/battery/current_now"));
-            mBatteryCurrentAvg = Utils.strToInt(Utils.readFile(Battery.BATTERY_NODE + "/power_supply/battery/current_avg"));
-            mBatteryCharSource = Battery.getChargeSource(context);
-            mBatteryCapacity = Battery.getCapacity() + getString(R.string.mah);
             mBatteryTemp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10D;
-            mBatteryStatus = Utils.readFile(Battery.BATTERY_NODE + "/power_supply/battery/status");
-            mBatteryHealth = Battery.getHealthValue();
         }
     };
+
+    @Override
+    protected void refreshThread() {
+        super.refreshThread();
+        Context context = getActivity();
+        if (context == null) return;
+        mBatteryCurrent = Battery.getCurrentNow();
+        mBatteryCurrentAvg = Battery.getCurrentAvg();
+        mBatteryCharSource = Battery.getChargeSource(context);
+        mBatteryCapacity = Battery.getCapacity() + mMahUnit;
+        mBatteryStatus = Battery.getStatus(context);
+        mBatteryHealth = Battery.getHealthValue();
+    }
 
     @Override
     protected void refresh() {
@@ -719,7 +737,7 @@ public class BatteryFragment extends RecyclerViewFragment {
         if (mCurrent != null) {
             mCurrent.setStat(mBatteryCurrent + getString(R.string.ma));
         }
-        if (mCurrent != null) {
+        if (mCurrentAvg != null) {
             mCurrentAvg.setStat(mBatteryCurrentAvg + getString(R.string.ma));
         }
         if (mCharSource != null) {
@@ -728,7 +746,7 @@ public class BatteryFragment extends RecyclerViewFragment {
         if (mCapacity != null) {
             mCapacity.setStat(mBatteryCapacity);
         }
-        if (mCurrent != null) {
+        if (mTemp != null) {
             mTemp.setStat(mBatteryTemp + getString(R.string.celsius));
         }
         if (mStatus != null) {
@@ -742,9 +760,16 @@ public class BatteryFragment extends RecyclerViewFragment {
     }
 
     @Override
+    protected boolean hasPeriodicRefresh() {
+        return true;
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
-        getActivity().registerReceiver(mBatteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        ContextCompat.registerReceiver(getActivity(), mBatteryReceiver,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override

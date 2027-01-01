@@ -50,6 +50,7 @@ import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created by willi on 10.07.16.
@@ -59,6 +60,8 @@ public class BuildpropFragment extends RecyclerViewFragment {
     private LinkedHashMap<String, String> mProps;
     private String mKeyText;
     private String mValueText;
+    private Runnable mReloadRunnable;
+    private boolean mPendingReloadRead;
 
     private SearchFragment mSearchFragment;
     private Dialog mAddDialog;
@@ -108,10 +111,19 @@ public class BuildpropFragment extends RecyclerViewFragment {
     }
 
     private void reload(boolean read) {
-        getHandler().postDelayed(() -> {
-            clearItems();
-            reload(new ReloadHandler(read));
-        }, 250);
+        mPendingReloadRead |= read;
+        if (mReloadRunnable == null) {
+            mReloadRunnable = () -> {
+                boolean shouldRead = mPendingReloadRead;
+                mPendingReloadRead = false;
+                mReloadRunnable = null;
+                if (!isAdded()) return;
+                clearItems();
+                reload(new ReloadHandler(shouldRead));
+            };
+        }
+        getHandler().removeCallbacks(mReloadRunnable);
+        getHandler().postDelayed(mReloadRunnable, 250);
     }
 
     private static class ReloadHandler extends RecyclerViewFragment.ReloadHandler<BuildpropFragment> {
@@ -135,31 +147,31 @@ public class BuildpropFragment extends RecyclerViewFragment {
         super.load(items);
 
         if (mProps == null) return;
-        String[] titles = mProps.keySet().toArray(new String[mProps.size()]);
-        for (int i = 0; i < mProps.size(); i++) {
-            final String title = titles[i];
-            final String value = mProps.values().toArray(new String[mProps.size()])[i];
-            if ((mKeyText != null && !title.contains(mKeyText)
-                    || (mValueText != null && !value.contains(mValueText)))) {
+        int color = ViewUtils.getThemeAccentColor(getActivity());
+        String colorCode = String.format("#%06X", color & 0xFFFFFF);
+        String keyHighlight = mKeyText != null && !mKeyText.isEmpty()
+                ? "<b><font color=\"" + colorCode + "\">" + mKeyText + "</font></b>"
+                : null;
+        String valueHighlight = mValueText != null && !mValueText.isEmpty()
+                ? "<b><font color=\"" + colorCode + "\">" + mValueText + "</font></b>"
+                : null;
+
+        for (Map.Entry<String, String> entry : mProps.entrySet()) {
+            final String title = entry.getKey();
+            final String value = entry.getValue();
+            if ((mKeyText != null && !title.contains(mKeyText))
+                    || (mValueText != null && !value.contains(mValueText))) {
                 continue;
             }
 
-            int color = ViewUtils.getThemeAccentColor(getActivity());
-            String colorCode = "#"
-                    + Integer.toHexString(Color.red(color))
-                    + Integer.toHexString(Color.green(color))
-                    + Integer.toHexString(Color.blue(color));
-
             DescriptionView descriptionView = new DescriptionView();
-            if (mKeyText != null && !mKeyText.isEmpty()) {
-                descriptionView.setTitle(Utils.htmlFrom(title.replace(mKeyText,
-                        "<b><font color=\"" + colorCode + "\">" + mKeyText + "</font></b>")));
+            if (keyHighlight != null) {
+                descriptionView.setTitle(Utils.htmlFrom(title.replace(mKeyText, keyHighlight)));
             } else {
                 descriptionView.setTitle(title);
             }
-            if (mValueText != null && !mValueText.isEmpty()) {
-                descriptionView.setSummary(Utils.htmlFrom(value.replace(mValueText,
-                        "<b><font color=\"" + colorCode + "\">" + mValueText + "</font></b>")));
+            if (valueHighlight != null) {
+                descriptionView.setSummary(Utils.htmlFrom(value.replace(mValueText, valueHighlight)));
             } else {
                 descriptionView.setSummary(value);
             }
@@ -325,8 +337,8 @@ public class BuildpropFragment extends RecyclerViewFragment {
             if (buildpropFragment.mKeyText != null) {
                 keyEdit.append(buildpropFragment.mKeyText);
             }
-            if (buildpropFragment.mKeyText != null) {
-                valueEdit.append(buildpropFragment.mKeyText);
+            if (buildpropFragment.mValueText != null) {
+                valueEdit.append(buildpropFragment.mValueText);
             }
 
             mItemsText = rootView.findViewById(R.id.found_text);

@@ -35,6 +35,7 @@ import com.hades.hKtweaks.fragments.tools.downloads.FeaturesFragment;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.tools.SupportedDownloads;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -86,16 +87,18 @@ public class DownloadsActivity extends BaseActivity {
 
     private class PagerAdapter extends FragmentStatePagerAdapter {
 
-        private final LinkedHashMap<String, Fragment> mFragments;
+        private final List<String> mTitles;
+        private final List<Fragment> mFragments;
 
         private PagerAdapter(FragmentManager fm, LinkedHashMap<String, Fragment> fragments) {
             super(fm);
-            mFragments = fragments;
+            mTitles = new ArrayList<>(fragments.keySet());
+            mFragments = new ArrayList<>(fragments.values());
         }
 
         @Override
         public Fragment getItem(int position) {
-            return mFragments.get(mFragments.keySet().toArray(new String[mFragments.size()])[position]);
+            return mFragments.get(position);
         }
 
         @Override
@@ -105,7 +108,7 @@ public class DownloadsActivity extends BaseActivity {
 
         @Override
         public CharSequence getPageTitle(int position) {
-            return mFragments.keySet().toArray(new String[mFragments.size()])[position];
+            return mTitles.get(position);
         }
 
     }

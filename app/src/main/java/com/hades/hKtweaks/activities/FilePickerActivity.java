@@ -63,11 +63,6 @@ public class FilePickerActivity extends BaseActivity {
         mPath = getIntent().getStringExtra(PATH_INTENT);
         mExtension = getIntent().getStringExtra(EXTENSION_INTENT);
 
-        RootFile path = new RootFile(mPath);
-        if (!path.exists() || !path.isDirectory()) {
-            mPath = "/";
-        }
-
         getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, mFragment
                 = (FilePickerFragment) getFragment(), "fragment").commit();
     }
@@ -82,18 +77,12 @@ public class FilePickerActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        if (mFragment != null && !mFragment.mPath.equals("/")) {
+        if (mFragment != null && !"/".equals(mFragment.mPath)) {
             mFragment.mPath = new RootFile(mFragment.mPath).getParentFile().toString();
             mFragment.reload();
         } else {
             super.onBackPressed();
         }
-    }
-
-    @Override
-    public void finish() {
-        getSupportFragmentManager().beginTransaction().remove(getFragment()).commit();
-        super.finish();
     }
 
     public static class FilePickerFragment extends RecyclerViewFragment {
@@ -186,7 +175,11 @@ public class FilePickerActivity extends BaseActivity {
         protected void load(List<RecyclerViewItem> items) {
             super.load(items);
 
-            RootFile path = new RootFile(mPath).getRealPath();
+            RootFile path = mPath == null ? new RootFile("/") : new RootFile(mPath);
+            if (!path.exists() || !path.isDirectory()) {
+                path = new RootFile("/");
+            }
+            path = path.getRealPath();
             mPath = path.toString();
 
             if (!path.isDirectory()) {

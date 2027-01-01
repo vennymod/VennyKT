@@ -102,6 +102,11 @@ public class DownloadsFragment extends RecyclerViewFragment {
 
                                 @Override
                                 public void onFailure(String url) {
+                                    if (!isAdded()) return;
+                                    mKernelCount++;
+                                    if (mKernelCount == kernels.length()) {
+                                        addViews(contents);
+                                    }
                                 }
                             });
                             reader.get(kernels.getLink(i));
@@ -114,6 +119,7 @@ public class DownloadsFragment extends RecyclerViewFragment {
 
                 @Override
                 public void onFailure(String url) {
+                    if (!isAdded()) return;
                     error();
                 }
 

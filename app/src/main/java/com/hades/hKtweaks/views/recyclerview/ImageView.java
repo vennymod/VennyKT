@@ -28,14 +28,11 @@ public class ImageView extends RecyclerViewItem {
 
     @Override
     public void onCreateView(View view) {
-        super.onCreateView(view);
-
         mRootView = view;
         mImageView = view.findViewById(R.id.image);
         mLayoutView = view.findViewById(R.id.image_layout);
 
         super.onCreateView(view);
-
     }
 
     public void setBackgroundColor (int color){

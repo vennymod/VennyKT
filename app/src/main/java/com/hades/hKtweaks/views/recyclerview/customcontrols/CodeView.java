@@ -68,7 +68,6 @@ public class CodeView extends RecyclerViewItem {
         mTestTextView = view.findViewById(R.id.test_text);
         mTestButtonView = view.findViewById(R.id.test_button);
         mOutputParent = view.findViewById(R.id.output_parent);
-        TextView outputTitle = view.findViewById(R.id.output_title);
 
         final View progress = view.findViewById(R.id.progress);
         final TextView outputTextView = view.findViewById(R.id.output);

@@ -109,7 +109,9 @@ public class DataSharingFragment extends RecyclerViewFragment {
     @Override
     public void onResume() {
         super.onResume();
-        getActivity().registerReceiver(mDisableReceiver, new IntentFilter(Monitor.ACTION_DISABLE));
+        ContextCompat.registerReceiver(getActivity(), mDisableReceiver,
+                new IntentFilter(Monitor.ACTION_DISABLE),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override

@@ -209,22 +209,19 @@ public class SeekBarView extends RecyclerViewItem {
         if (mSeekBar != null) {
             mSeekBar.setMax(mItems.size() - 1);
             mSeekBar.setMin(0);
-            mSeekBar.setAlpha(mAlpha);
             mSeekBar.setEnabled(mEnabled);
+            mSeekBar.setAlpha(mEnabled ? 1f : 0.4f);
             if (mValue != null) {
-                try {
+                if (mProgress >= 0 && mProgress < mItems.size()) {
                     String text = mItems.get(mProgress);
-                    mSeekBar.setProgress(mProgress);
+                    if (mSeekBar.getProgress() != mProgress) {
+                        mSeekBar.setProgress(mProgress);
+                    }
                     if (mUnit != null) text += mUnit;
                     mValue.setText(text);
-                } catch (Exception ignored) {
+                } else {
                     mValue.setText(mValue.getResources().getString(R.string.not_in_range));
                 }
-            }
-            if(mEnabled){
-                mSeekBar.setAlpha(1f);
-            } else {
-                mSeekBar.setAlpha(0.4f);
             }
         }
     }

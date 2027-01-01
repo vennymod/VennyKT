@@ -27,9 +27,9 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.google.android.material.appbar.AppBarLayout;
@@ -62,6 +62,7 @@ import com.hades.hKtweaks.fragments.LoadingFragment;
 import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.ViewUtils;
+import com.hades.hKtweaks.utils.root.RootUtils;
 import com.hades.hKtweaks.views.dialog.ViewPagerDialog;
 import com.hades.hKtweaks.views.recyclerview.RecyclerViewAdapter;
 import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
@@ -70,6 +71,9 @@ import com.viewpagerindicator.CirclePageIndicator;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -80,6 +84,12 @@ import io.codetail.animation.ViewAnimationUtils;
  * Created by willi on 16.04.16.
  */
 public abstract class RecyclerViewFragment extends BaseFragment {
+
+    private static final long PAGE_ROOT_COMMAND_TIMEOUT_MS = 10_000;
+
+    static final ExecutorService sExecutor = Executors.newFixedThreadPool(
+            Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
+    static final Handler sMainHandler = new Handler(Looper.getMainLooper());
 
     private Handler mHandler;
     private ScheduledThreadPoolExecutor mPoolExecutor;
@@ -107,9 +117,9 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private AppBarLayout mAppBarLayout;
     private Toolbar mToolBar;
 
-    private AsyncTask<Void, Void, List<RecyclerViewItem>> mLoader;
-    AsyncTask<Void, Void, List<RecyclerViewItem>> mReloader;
-    AsyncTask<Void, Void, Void> mDialogLoader;
+    private LoaderTask mLoader;
+    LoadAsyncTask<?, List<RecyclerViewItem>> mReloader;
+    LoadAsyncTask<?, Void> mDialogLoader;
 
     private Animation mSlideInOutAnimation;
 
@@ -137,9 +147,12 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         mRecyclerView = mRootView.findViewById(R.id.recyclerview);
 
         if (mViewPagerFragments != null) {
-            FragmentTransaction fragmentTransaction = getChildFragmentManager().beginTransaction();
+            FragmentManager fragmentManager = getChildFragmentManager();
+            FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
             for (Fragment fragment : mViewPagerFragments) {
-                fragmentTransaction.remove(fragment);
+                if (fragment.getFragmentManager() == fragmentManager) {
+                    fragmentTransaction.remove(fragment);
+                }
             }
             fragmentTransaction.commitAllowingStateLoss();
             mViewPagerFragments.clear();
@@ -244,19 +257,40 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         return mRootView;
     }
 
-    private static class LoaderTask extends AsyncTask<Void, Void, List<RecyclerViewItem>> {
+    private static class LoaderTask {
 
         private final WeakReference<RecyclerViewFragment> mRefFragment;
         private final Bundle mSavedInstanceState;
+        private volatile boolean mCancelled;
+        private Future<?> mFuture;
 
         private LoaderTask(RecyclerViewFragment fragment, Bundle savedInstanceState) {
             mRefFragment = new WeakReference<>(fragment);
             mSavedInstanceState = savedInstanceState;
         }
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
+        private void execute() {
+            onPreExecute();
+            mFuture = sExecutor.submit(() -> {
+                List<RecyclerViewItem> items = doInBackground();
+                if (!mCancelled) {
+                    sMainHandler.post(() -> onPostExecute(items));
+                }
+            });
+        }
+
+        private void cancel(boolean mayInterruptIfRunning) {
+            mCancelled = true;
+            if (mFuture != null) {
+                mFuture.cancel(mayInterruptIfRunning);
+            }
+        }
+
+        private boolean isCancelled() {
+            return mCancelled;
+        }
+
+        private void onPreExecute() {
             RecyclerViewFragment fragment = mRefFragment.get();
 
             if (fragment != null) {
@@ -265,29 +299,32 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             }
         }
 
-        @Override
-        protected List<RecyclerViewItem> doInBackground(Void... params) {
-            RecyclerViewFragment fragment = mRefFragment.get();
+        private List<RecyclerViewItem> doInBackground() {
+            RootUtils.setCommandTimeoutForCurrentThread(PAGE_ROOT_COMMAND_TIMEOUT_MS);
+            try {
+                RecyclerViewFragment fragment = mRefFragment.get();
 
-            if (fragment != null && fragment.isAdded()
-                    && fragment.getActivity() != null) {
-                List<RecyclerViewItem> items = new ArrayList<>();
-                fragment.addItems(items);
-                return items;
+                if (fragment != null && fragment.isAdded()
+                        && fragment.getActivity() != null) {
+                    List<RecyclerViewItem> items = new ArrayList<>();
+                    fragment.addItems(items);
+                    return items;
+                }
+                return null;
+            } finally {
+                RootUtils.clearCommandTimeoutForCurrentThread();
             }
-            return null;
         }
 
-        @Override
-        protected void onPostExecute(List<RecyclerViewItem> recyclerViewItems) {
-            super.onPostExecute(recyclerViewItems);
+        private void onPostExecute(List<RecyclerViewItem> recyclerViewItems) {
             RecyclerViewFragment fragment = mRefFragment.get();
 
-            if (isCancelled() || recyclerViewItems == null || fragment == null) return;
-
-            for (RecyclerViewItem item : recyclerViewItems) {
-                fragment.addItem(item);
+            if (isCancelled() || recyclerViewItems == null || fragment == null
+                    || fragment.getView() != fragment.mRootView) {
+                return;
             }
+
+            fragment.appendItems(recyclerViewItems);
             fragment.hideProgress();
             fragment.postInit();
             if (mSavedInstanceState == null) {
@@ -295,7 +332,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
                     @Override
                     public void run() {
                         Activity activity = fragment.getActivity();
-                        if (fragment.isAdded() && activity != null) {
+                        if (fragment.isAdded() && activity != null
+                                && fragment.getView() == fragment.mRootView) {
                             fragment.mRecyclerView.startAnimation(AnimationUtils.loadAnimation(
                                     activity, R.anim.slide_in_bottom));
 
@@ -348,9 +386,14 @@ public abstract class RecyclerViewFragment extends BaseFragment {
 
         @Override
         public List<RecyclerViewItem> doInBackground(T fragment) {
-            List<RecyclerViewItem> items = new ArrayList<>();
-            fragment.load(items);
-            return items;
+            RootUtils.setCommandTimeoutForCurrentThread(PAGE_ROOT_COMMAND_TIMEOUT_MS);
+            try {
+                List<RecyclerViewItem> items = new ArrayList<>();
+                fragment.load(items);
+                return items;
+            } finally {
+                RootUtils.clearCommandTimeoutForCurrentThread();
+            }
         }
 
         @Override
@@ -358,9 +401,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
                                   List<RecyclerViewItem> items) {
             super.onPostExecute(fragment, items);
 
-            for (RecyclerViewItem item : items) {
-                fragment.addItem(item);
-            }
+            fragment.appendItems(items);
             fragment.hideProgress();
             fragment.mReloader = null;
         }
@@ -440,6 +481,19 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
     }
 
+    void appendItems(List<RecyclerViewItem> items) {
+        if (items == null || items.isEmpty()) return;
+
+        int start = mItems.size();
+        mItems.addAll(items);
+        if (mRecyclerViewAdapter != null) {
+            mRecyclerViewAdapter.notifyItemRangeInserted(start, items.size());
+        }
+        if (mLayoutManager instanceof StaggeredGridLayoutManager) {
+            ((StaggeredGridLayoutManager) mLayoutManager).setSpanCount(getSpanCount());
+        }
+    }
+
     protected RecyclerView.LayoutManager getLayoutManager() {
         return new StaggeredGridLayoutManager(getSpanCount(), StaggeredGridLayoutManager.VERTICAL);
     }
@@ -460,7 +514,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             mItems.remove(position);
             if (mRecyclerViewAdapter != null) {
                 mRecyclerViewAdapter.notifyItemRemoved(position);
-                mRecyclerViewAdapter.notifyItemRangeChanged(position, mItems.size());
+                mRecyclerViewAdapter.notifyItemRangeChanged(position, mItems.size() - position);
             }
         }
     }
@@ -469,8 +523,6 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         mItems.clear();
         if (mRecyclerViewAdapter != null) {
             mRecyclerViewAdapter.notifyDataSetChanged();
-            mRecyclerView.setAdapter(mRecyclerViewAdapter);
-            mRecyclerView.setLayoutManager(mLayoutManager = getLayoutManager());
             adjustScrollPosition();
         }
     }
@@ -892,9 +944,18 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     @Override
+    public void onDestroyView() {
+        cancelPageLoaders();
+        if (mHandler != null) {
+            mHandler.removeCallbacksAndMessages(null);
+        }
+        super.onDestroyView();
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
-        if (mPoolExecutor == null) {
+        if (hasPeriodicRefresh() && mPoolExecutor == null) {
             mPoolExecutor = new ScheduledThreadPoolExecutor(1);
             mPoolExecutor.scheduleWithFixedDelay(mScheduler, 1,
                     1, TimeUnit.SECONDS);
@@ -908,7 +969,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     public void onPause() {
         super.onPause();
         if (mPoolExecutor != null) {
-            mPoolExecutor.shutdown();
+            mPoolExecutor.shutdownNow();
             mPoolExecutor = null;
         }
         for (RecyclerViewItem item : mItems) {
@@ -940,9 +1001,21 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     protected void refresh() {
     }
 
+    protected boolean hasPeriodicRefresh() {
+        return false;
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
+        cancelPageLoaders();
+        if (mDialogLoader != null) {
+            mDialogLoader.cancel(true);
+            mDialogLoader = null;
+        }
+        for (RecyclerViewItem item : mItems) {
+            item.onDestroy();
+        }
         mItems.clear();
         mRecyclerViewAdapter = null;
         setAppBarLayoutAlpha(255);
@@ -950,6 +1023,9 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             mAppBarLayout.setTranslationY(0);
             ViewCompat.setElevation(mAppBarLayout, 0);
         }
+    }
+
+    private void cancelPageLoaders() {
         if (mLoader != null) {
             mLoader.cancel(true);
             mLoader = null;
@@ -957,13 +1033,6 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         if (mReloader != null) {
             mReloader.cancel(true);
             mReloader = null;
-        }
-        if (mDialogLoader != null) {
-            mDialogLoader.cancel(true);
-            mDialogLoader = null;
-        }
-        for (RecyclerViewItem item : mItems) {
-            item.onDestroy();
         }
     }
 

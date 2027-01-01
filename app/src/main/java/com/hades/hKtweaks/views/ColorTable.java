@@ -33,10 +33,25 @@ import com.hades.hKtweaks.R;
  */
 public class ColorTable extends View {
 
-    private static final String[][] sColors = {
-            {"#000000", "#404040", "#ed0021", "#ef6222", "#f5dc2b", "#b8ff28", "#67ff21"},
-            {"#158dd7", "#22cdbf", "#6da387", "#08d04d", "#458491", "#392069", "#8c1e91"},
-            {"#ffffff", "#808080", "#55ff92", "#67fffa", "#528dfb", "#b100fb", "#f00071"}
+    private static final int[][] sColors = {
+            {
+                    Color.parseColor("#000000"), Color.parseColor("#404040"),
+                    Color.parseColor("#ed0021"), Color.parseColor("#ef6222"),
+                    Color.parseColor("#f5dc2b"), Color.parseColor("#b8ff28"),
+                    Color.parseColor("#67ff21")
+            },
+            {
+                    Color.parseColor("#158dd7"), Color.parseColor("#22cdbf"),
+                    Color.parseColor("#6da387"), Color.parseColor("#08d04d"),
+                    Color.parseColor("#458491"), Color.parseColor("#392069"),
+                    Color.parseColor("#8c1e91")
+            },
+            {
+                    Color.parseColor("#ffffff"), Color.parseColor("#808080"),
+                    Color.parseColor("#55ff92"), Color.parseColor("#67fffa"),
+                    Color.parseColor("#528dfb"), Color.parseColor("#b100fb"),
+                    Color.parseColor("#f00071")
+            }
     };
 
     private final Paint mColorPaint;
@@ -56,19 +71,21 @@ public class ColorTable extends View {
     }
 
     @Override
-    public void draw(Canvas canvas) {
-        super.draw(canvas);
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
 
         float width = getMeasuredWidth();
         float height = getMeasuredHeight();
+        float rowHeight = height / sColors.length;
 
         for (int i = 0; i < sColors.length; i++) {
-            float top = height / sColors.length * i;
-            float bottom = height / sColors.length * (i + 1);
+            float top = rowHeight * i;
+            float bottom = rowHeight * (i + 1);
+            float colWidth = width / sColors[i].length;
             for (int x = 0; x < sColors[i].length; x++) {
-                float left = width / sColors[i].length * x;
-                float right = width / sColors[i].length * (x + 1);
-                mColorPaint.setColor(Color.parseColor(sColors[i][x]));
+                float left = colWidth * x;
+                float right = colWidth * (x + 1);
+                mColorPaint.setColor(sColors[i][x]);
                 canvas.drawRect(left, top, right, bottom, mColorPaint);
             }
         }
@@ -76,28 +93,11 @@ public class ColorTable extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-
-        float desiredWidth = getResources().getDimension(R.dimen.colortable_width);
-        float desiredHeight = getResources().getDimension(R.dimen.colortable_height);
-
-        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
-        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-        int heightMode = MeasureSpec.getMode(heightMeasureSpec);
-        int heightSize = MeasureSpec.getSize(heightMeasureSpec);
-
-        float width;
-        float height;
-
-        if (widthMode == MeasureSpec.EXACTLY) width = widthSize;
-        else if (widthMode == MeasureSpec.AT_MOST) width = Math.min(desiredWidth, widthSize);
-        else width = desiredWidth;
-
-        if (heightMode == MeasureSpec.EXACTLY) height = heightSize;
-        else if (heightMode == MeasureSpec.AT_MOST) height = Math.min(desiredHeight, heightSize);
-        else height = desiredHeight;
-
-        setMeasuredDimension((int) width, (int) height);
+        int desiredWidth = getResources().getDimensionPixelSize(R.dimen.colortable_width);
+        int desiredHeight = getResources().getDimensionPixelSize(R.dimen.colortable_height);
+        setMeasuredDimension(
+                resolveSize(desiredWidth, widthMeasureSpec),
+                resolveSize(desiredHeight, heightMeasureSpec));
     }
 
 }

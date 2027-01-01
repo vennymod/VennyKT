@@ -13,6 +13,7 @@ import com.hades.hKtweaks.views.recyclerview.TitleView;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created by MoroGoku on 10/10/2017.
@@ -49,7 +50,10 @@ public class HmpFragment  extends RecyclerViewFragment {
         hmp.setSummary(getString(R.string.hmp_desc));
         card.addItem(hmp);
 
-        if(mHmp.hasUpThreshold()) {
+        boolean hasUp = mHmp.hasUpThreshold();
+        boolean hasDown = mHmp.hasDownThreshold();
+
+        if (hasUp) {
             mUpThreshold = new SeekBarView();
             mUpThreshold.setTitle(getString(R.string.hmp_up_threshold));
             mUpThreshold.setSummary(getString(R.string.hmp_up_threshold_summary));
@@ -70,7 +74,7 @@ public class HmpFragment  extends RecyclerViewFragment {
             card.addItem(mUpThreshold);
         }
 
-        if(mHmp.hasDownThreshold()){
+        if (hasDown) {
             mDownThreshold = new SeekBarView();
             mDownThreshold.setTitle(getString(R.string.hmp_down_threshold));
             mDownThreshold.setSummary(getString(R.string.hmp_down_threshold_summary));
@@ -95,16 +99,16 @@ public class HmpFragment  extends RecyclerViewFragment {
             items.add(card);
         }
 
-        if(mHmp.hasUpThreshold() && mHmp.hasDownThreshold()){
+        if (hasUp && hasDown) {
 
             TitleView profilesTitle = new TitleView();
             profilesTitle.setText(getString(R.string.profile));
             items.add(profilesTitle);
 
-            for (int id : sProfiles.keySet()) {
+            for (Map.Entry<Integer, String> entry : sProfiles.entrySet()) {
                 DescriptionView profile = new DescriptionView();
-                profile.setTitle(getString(id));
-                profile.setSummary(sProfiles.get(id));
+                profile.setTitle(getString(entry.getKey()));
+                profile.setSummary(entry.getValue());
                 profile.setOnItemClickListener((item ) -> {
                         mHmp.setHmpProfile(((DescriptionView) item).getSummary().toString(), getActivity());
                         refreshHmpProfile();

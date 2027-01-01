@@ -173,7 +173,11 @@ public class BackupFragment extends RecyclerViewFragment {
     private void itemInit(List<RecyclerViewItem> items, final Backup.PARTITION partition) {
         File file = new File(Backup.getPath(partition));
         if (file.exists()) {
-            for (final File image : file.listFiles()) {
+            File[] files = file.listFiles();
+            if (files == null) {
+                return;
+            }
+            for (final File image : files) {
                 if (image.isFile()) {
                     DescriptionView descriptionView = new DescriptionView();
                     descriptionView.setTitle(image.getName().replace(".img", ""));

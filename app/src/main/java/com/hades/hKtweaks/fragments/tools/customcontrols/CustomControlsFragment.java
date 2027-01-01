@@ -23,8 +23,9 @@ import android.Manifest;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
-import android.os.AsyncTask;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import android.view.Menu;
@@ -64,9 +65,8 @@ public class CustomControlsFragment extends RecyclerViewFragment {
     private Dialog mOptionsDialog;
     private Dialog mItemsDialog;
     private Dialog mDeleteDialog;
-    private Dialog mDonateDialog;
 
-    private AsyncTask<Void, Void, ImportControl> mImportingThread;
+    private ImportTask mImportingThread;
     private Controls mControlsProvider;
     private Controls.ControlItem mExportItem;
 
@@ -138,9 +138,6 @@ public class CustomControlsFragment extends RecyclerViewFragment {
             }
             if (mExportItem != null) {
                 showExportDialog();
-            }
-            if (mDonateDialog != null) {
-                mDonateDialog.show();
             }
         } catch (NullPointerException ignored) {
         }
@@ -352,39 +349,40 @@ public class CustomControlsFragment extends RecyclerViewFragment {
         }
     }
 
-    private static class ImportTask extends AsyncTask<Void, Void, ImportControl> {
+    private static class ImportTask {
 
         private final WeakReference<CustomControlsFragment> mRefFragment;
         private final String mPath;
+        private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+        private volatile boolean mCancelled;
 
         private ImportTask(CustomControlsFragment fragment, String path) {
             mRefFragment = new WeakReference<>(fragment);
             mPath = path;
         }
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            CustomControlsFragment fragment = mRefFragment.get();
-            if (fragment != null) {
-                fragment.showProgress();
+        private void execute() {
+            CustomControlsFragment preFragment = mRefFragment.get();
+            if (preFragment != null) {
+                preFragment.showProgress();
             }
+            new Thread(() -> {
+                if (mCancelled) return;
+                CustomControlsFragment bgFragment = mRefFragment.get();
+                ImportControl importControl = bgFragment != null ? new ImportControl(mPath) : null;
+                if (!mCancelled) {
+                    mMainHandler.post(() -> onPostExecute(importControl));
+                }
+            }).start();
         }
 
-        @Override
-        protected ImportControl doInBackground(Void... voids) {
-            CustomControlsFragment fragment = mRefFragment.get();
-            if (fragment != null) {
-                return new ImportControl(mPath);
-            }
-            return null;
+        private void cancel(boolean mayInterruptIfRunning) {
+            mCancelled = true;
         }
 
-        @Override
-        protected void onPostExecute(ImportControl importControl) {
-            super.onPostExecute(importControl);
+        private void onPostExecute(ImportControl importControl) {
             CustomControlsFragment fragment = mRefFragment.get();
-            if (fragment == null) return;
+            if (mCancelled || fragment == null || importControl == null) return;
 
             fragment.hideProgress();
             fragment.mImportingThread = null;

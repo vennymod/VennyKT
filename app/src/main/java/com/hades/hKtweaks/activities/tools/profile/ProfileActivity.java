@@ -65,6 +65,7 @@ public class ProfileActivity extends BaseActivity {
     public static final String RESULT_COMMAND_INTENT = "result_command";
 
     private final LinkedHashMap<String, Fragment> mItems = new LinkedHashMap<>();
+    private PagerAdapter mPagerAdapter;
 
     private int mProfilePosition;
     private int mMode;
@@ -80,11 +81,16 @@ public class ProfileActivity extends BaseActivity {
         ArrayList<NavigationActivity.NavigationFragment> fragments =
                 intent.getParcelableArrayListExtra(FRAGMENTS_INTENT);
 
+        if (fragments == null || fragments.isEmpty()) {
+            finish();
+            return;
+        }
+
         for (NavigationActivity.NavigationFragment navigationFragment : fragments) {
             mItems.put(getString(navigationFragment.mId), getFragment(navigationFragment.mId,
                     navigationFragment.mFragmentClass));
         }
-        mItems.remove("Spectrum");
+        mItems.remove(getString(R.string.spectrum));
 
         if (mItems.size() < 1) {
             Utils.toast(R.string.sections_disabled, this);
@@ -142,8 +148,8 @@ public class ProfileActivity extends BaseActivity {
         }
 
         viewPager.setOffscreenPageLimit(mItems.size());
-        PagerAdapter pagerAdapter = new PagerAdapter(getSupportFragmentManager(), mItems);
-        viewPager.setAdapter(pagerAdapter);
+        mPagerAdapter = new PagerAdapter(getSupportFragmentManager(), mItems);
+        viewPager.setAdapter(mPagerAdapter);
 
         TabLayout tabLayout = findViewById(R.id.tablayout);
         tabLayout.setupWithViewPager(viewPager);
@@ -206,7 +212,11 @@ public class ProfileActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        BaseFragment fragment = (BaseFragment) mItems.values().toArray(new Fragment[mItems.size()])[mCurPosition];
+        if (mPagerAdapter == null || mCurPosition >= mPagerAdapter.getCount()) {
+            super.onBackPressed();
+            return;
+        }
+        BaseFragment fragment = (BaseFragment) mPagerAdapter.getItem(mCurPosition);
         if (!fragment.onBackPressed()) {
             super.onBackPressed();
         }
@@ -214,16 +224,18 @@ public class ProfileActivity extends BaseActivity {
 
     private class PagerAdapter extends FragmentStatePagerAdapter {
 
-        private final LinkedHashMap<String, Fragment> mFragments;
+        private final List<String> mTitles;
+        private final List<Fragment> mFragments;
 
         private PagerAdapter(FragmentManager fm, LinkedHashMap<String, Fragment> fragments) {
             super(fm);
-            mFragments = fragments;
+            mTitles = new ArrayList<>(fragments.keySet());
+            mFragments = new ArrayList<>(fragments.values());
         }
 
         @Override
         public Fragment getItem(int position) {
-            return mFragments.get(mFragments.keySet().toArray(new String[mFragments.size()])[position]);
+            return mFragments.get(position);
         }
 
         @Override
@@ -233,7 +245,7 @@ public class ProfileActivity extends BaseActivity {
 
         @Override
         public CharSequence getPageTitle(int position) {
-            return mFragments.keySet().toArray(new String[mFragments.size()])[position];
+            return mTitles.get(position);
         }
     }
 

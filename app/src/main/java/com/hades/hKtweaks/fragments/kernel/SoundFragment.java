@@ -64,12 +64,12 @@ public class SoundFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
-        mSound = Sound.getInstance();
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        mSound = Sound.getInstance();
         if (mSound.hasSoundControlEnable()) {
             soundControlEnableInit(items);
         }
@@ -616,9 +616,10 @@ public class SoundFragment extends RecyclerViewFragment {
             eqprofile.setOnItemSelected((selectView, position, item) -> {
                 AppSettings.saveInt("arizona_eq_profile", position, getActivity());
                     List<String> values = ArizonaSound.getEqProfileValues(item);
+                    List<String> limit = ArizonaSound.getEqLimit();
                     for (int i = 0; i < 8; i++) {
                         ArizonaSound.setEqValues(values.get(i), i, getActivity());
-                        mEqGain.get(i).setProgress(ArizonaSound.getEqLimit().indexOf(values.get(i)));
+                        mEqGain.get(i).setProgress(limit.indexOf(values.get(i)));
                     }
             });
             eqCard.addItem(eqprofile);
@@ -636,7 +637,7 @@ public class SoundFragment extends RecyclerViewFragment {
                 eqgain.setSummary(descriptions[i]);
                 eqgain.setEnabled(ArizonaSound.isEqSwEnabled());
                 eqgain.setItems(eqLimit);
-                eqgain.setProgress(ArizonaSound.getEqLimit().indexOf(values.get(i)));
+                eqgain.setProgress(eqLimit.indexOf(values.get(i)));
                 eqgain.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
                     @Override
                     public void onStop(SeekBarView seekBarView, int position, String value) {

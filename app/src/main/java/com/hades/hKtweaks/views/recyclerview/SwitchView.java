@@ -64,24 +64,17 @@ public class SwitchView extends RecyclerViewItem {
         mSummary = mView.findViewById(R.id.summary);
         mSwitcher = mView.findViewById(R.id.switcher);
 
+        mSwitcher.setOnCheckedChangeListener(null);
+        mView.setOnClickListener(null);
+
         super.onCreateView(mView);
 
-        mView.setEnabled(mEnabled);
-
-        mView.setOnClickListener(v -> {
-            mSwitcher.setChecked(!mChecked);
-            if (mSummary != null && mSummaryOnText != null && mSummaryOffText != null) {
-                refresh();
-            }
-        });
+        mView.setOnClickListener(v -> mSwitcher.setChecked(!mChecked));
         mSwitcher.setOnCheckedChangeListener((buttonView, isChecked) -> {
             mChecked = isChecked;
-            List<OnSwitchListener> applied = new ArrayList<>();
+            updateSummary();
             for (OnSwitchListener onSwitchListener : mOnSwitchListeners) {
-                if (applied.indexOf(onSwitchListener) == -1) {
-                    onSwitchListener.onChanged(SwitchView.this, isChecked);
-                    applied.add(onSwitchListener);
-                }
+                onSwitchListener.onChanged(SwitchView.this, isChecked);
             }
         });
     }
@@ -130,11 +123,24 @@ public class SwitchView extends RecyclerViewItem {
     }
 
     public void addOnSwitchListener(OnSwitchListener onSwitchListener) {
-        mOnSwitchListeners.add(onSwitchListener);
+        if (!mOnSwitchListeners.contains(onSwitchListener)) {
+            mOnSwitchListeners.add(onSwitchListener);
+        }
     }
 
     public void clearOnSwitchListener() {
         mOnSwitchListeners.clear();
+    }
+
+    private void updateSummary() {
+        if (mSummary == null) {
+            return;
+        }
+        if (mSummaryOnText != null && mSummaryOffText != null) {
+            mSummary.setText(mChecked ? mSummaryOnText : mSummaryOffText);
+        } else {
+            mSummary.setText(mSummaryText);
+        }
     }
 
     @Override
@@ -148,21 +154,32 @@ public class SwitchView extends RecyclerViewItem {
                 mTitle.setVisibility(View.GONE);
             }
         }
-        if (mSummary != null && mSummaryText != null) {
-            mSummary.setText(mSummaryText);
-        }
-        if (mSummary != null && mSummaryOnText != null && mSummaryOffText != null){
-            if (mChecked) {
-                mSummary.setText(mSummaryOnText);
-            }else {
-                mSummary.setText(mSummaryOffText);
-            }
-        }
+        updateSummary();
         if (mView != null) mView.setEnabled(mEnabled);
         if (mSwitcher != null) {
             mSwitcher.setChecked(mChecked);
             mSwitcher.setEnabled(mEnabled);
             mSwitcher.setAlpha(mAlpha);
         }
+    }
+
+    @Override
+    boolean recyclable() {
+        return true;
+    }
+
+    @Override
+    void onRecycle() {
+        if (mSwitcher != null) {
+            mSwitcher.setOnCheckedChangeListener(null);
+        }
+        if (mView != null) {
+            mView.setOnClickListener(null);
+        }
+        mTitle = null;
+        mSummary = null;
+        mSwitcher = null;
+        mView = null;
+        super.onRecycle();
     }
 }

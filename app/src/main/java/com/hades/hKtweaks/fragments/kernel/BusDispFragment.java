@@ -64,7 +64,9 @@ public class BusDispFragment extends RecyclerViewFragment {
         final List<String> voltages = VoltageDisp.getVoltages();
         final List<String> voltagesStock = VoltageDisp.getStockVoltages();
 
-        if (freqs != null && voltages != null && voltagesStock != null && freqs.size() == voltages.size()) {
+        if (freqs != null && voltages != null && voltagesStock != null
+                && freqs.size() == voltages.size()
+                && freqs.size() == voltagesStock.size()) {
 
             CardView freqCard = new CardView(getActivity());
             freqCard.setTitle(getString(R.string.busDisp_volt_title));
@@ -128,13 +130,7 @@ public class BusDispFragment extends RecyclerViewFragment {
         Boolean enableSeekbar = AppSettings.getBoolean("busDisp_global_volts", true, getActivity());
         int global = AppSettings.getInt("busDisp_seekbarPref_value", mDefZeroPosition, getActivity());
 
-        int value = 0;
-        for (int i = 0; i < progress.size(); i++) {
-            if (i == global){
-                value = i;
-                break;
-            }
-        }
+        int value = progress.isEmpty() ? 0 : Math.max(0, Math.min(global, progress.size() - 1));
 
         seekbar.setTitle(getString(R.string.cpu_volt_profile));
         seekbar.setSummary(getString(R.string.cpu_volt_profile_summary));
@@ -151,8 +147,8 @@ public class BusDispFragment extends RecyclerViewFragment {
                     String volt = String.valueOf(Utils.strToFloat(voltagesStock.get(i)) + Utils.strToFloat(value));
                     String freq = freqs.get(i);
                     VoltageDisp.setVoltage(freq, volt, getActivity());
-                    AppSettings.saveInt("busDisp_seekbarPref_value", position, getActivity());
                 }
+                AppSettings.saveInt("busDisp_seekbarPref_value", position, getActivity());
                 getHandler().postDelayed(BusDispFragment.this::reload, 200);
             }
             @Override
@@ -212,7 +208,9 @@ public class BusDispFragment extends RecyclerViewFragment {
         List<String> voltagesStock = VoltageDisp.getStockVoltages();
 
         if (freqs != null && voltages != null && voltagesStock != null) {
-            for (int i = 0; i < mVoltages.size(); i++) {
+            int count = Math.min(mVoltages.size(),
+                    Math.min(freqs.size(), Math.min(voltages.size(), voltagesStock.size())));
+            for (int i = 0; i < count; i++) {
                 seekbarInit(mVoltages.get(i), freqs.get(i), voltages.get(i), voltagesStock.get(i));
             }
             List<String> progress = new ArrayList<>();

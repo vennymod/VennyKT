@@ -19,16 +19,16 @@
  */
 package com.hades.hKtweaks.fragments.recyclerview;
 
-import android.os.AsyncTask;
 import androidx.annotation.NonNull;
 
 import java.lang.ref.WeakReference;
+import java.util.concurrent.Future;
 
 /**
  * Created by willi on 08.03.18.
  */
 
-class LoadAsyncTask<T extends RecyclerViewFragment, RESULT> extends AsyncTask<Void, Void, RESULT> {
+class LoadAsyncTask<T extends RecyclerViewFragment, RESULT> {
 
     public abstract static class LoadHandler<T extends RecyclerViewFragment, RESULT> {
         public void onPreExecute(T fragment) {
@@ -42,37 +42,39 @@ class LoadAsyncTask<T extends RecyclerViewFragment, RESULT> extends AsyncTask<Vo
 
     private final WeakReference<T> mRefFragment;
     private final LoadHandler<T, RESULT> mListener;
+    private volatile boolean mCancelled;
+    private Future<?> mFuture;
 
     LoadAsyncTask(T fragment, @NonNull LoadHandler<T, RESULT> listener) {
         mRefFragment = new WeakReference<>(fragment);
         mListener = listener;
     }
 
-    @Override
-    protected void onPreExecute() {
-        super.onPreExecute();
-        T fragment = mRefFragment.get();
-        if (fragment != null) {
-            mListener.onPreExecute(fragment);
+    void execute() {
+        T preFragment = mRefFragment.get();
+        if (preFragment != null) {
+            mListener.onPreExecute(preFragment);
         }
+        mFuture = RecyclerViewFragment.sExecutor.submit(() -> {
+            T fragment = mRefFragment.get();
+            RESULT result = fragment != null && !mCancelled
+                    ? mListener.doInBackground(fragment)
+                    : null;
+            if (!mCancelled) {
+                RecyclerViewFragment.sMainHandler.post(() -> {
+                    T postFragment = mRefFragment.get();
+                    if (!mCancelled && postFragment != null) {
+                        mListener.onPostExecute(postFragment, result);
+                    }
+                });
+            }
+        });
     }
 
-    @Override
-    protected RESULT doInBackground(Void... voids) {
-        T fragment = mRefFragment.get();
-        if (fragment != null) {
-            return mListener.doInBackground(fragment);
-        }
-        return null;
-    }
-
-    @Override
-    protected void onPostExecute(RESULT result) {
-        super.onPostExecute(result);
-
-        T fragment = mRefFragment.get();
-        if (fragment != null) {
-            mListener.onPostExecute(fragment, result);
+    void cancel(boolean mayInterruptIfRunning) {
+        mCancelled = true;
+        if (mFuture != null) {
+            mFuture.cancel(mayInterruptIfRunning);
         }
     }
 }

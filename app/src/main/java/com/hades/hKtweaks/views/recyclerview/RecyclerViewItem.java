@@ -84,6 +84,16 @@ public abstract class RecyclerViewItem {
 
     private void fullSpan(boolean fullspan) {
         if (mView != null) {
+            ViewGroup.LayoutParams existing = mView.getLayoutParams();
+            if (existing instanceof StaggeredGridLayoutManager.LayoutParams) {
+                StaggeredGridLayoutManager.LayoutParams layoutParams =
+                        (StaggeredGridLayoutManager.LayoutParams) existing;
+                if (layoutParams.isFullSpan() != fullspan) {
+                    layoutParams.setFullSpan(fullspan);
+                    mView.setLayoutParams(layoutParams);
+                }
+                return;
+            }
             StaggeredGridLayoutManager.LayoutParams layoutParams =
                     new StaggeredGridLayoutManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -108,8 +118,12 @@ public abstract class RecyclerViewItem {
         return true;
     }
 
-    boolean cacheable() {
+    boolean recyclable() {
         return false;
+    }
+
+    void onRecycle() {
+        mView = null;
     }
 
 }

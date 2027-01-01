@@ -19,15 +19,16 @@
  */
 package com.hades.hKtweaks.fragments.statistics;
 
+import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.AsyncTask;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -37,6 +38,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.bvalosek.cpuspy.CpuSpyApp;
 import com.bvalosek.cpuspy.CpuStateMonitor;
@@ -48,12 +50,11 @@ import com.hades.hKtweaks.utils.AppUpdaterTask;
 import com.hades.hKtweaks.utils.Log;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.kernel.cpu.CPUFreq;
-import com.hades.hKtweaks.utils.kernel.gpu.GPUFreq;
+import com.hades.hKtweaks.utils.kernel.cpu.Temperature;
 import com.hades.hKtweaks.views.XYGraph;
 import com.hades.hKtweaks.views.recyclerview.CardView;
 import com.hades.hKtweaks.views.recyclerview.DescriptionView;
 import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
-import com.hades.hKtweaks.views.recyclerview.StatsView;
 import com.hades.hKtweaks.views.recyclerview.overallstatistics.FrequencyButtonView;
 import com.hades.hKtweaks.views.recyclerview.overallstatistics.FrequencyTableView;
 import com.hades.hKtweaks.views.recyclerview.overallstatistics.TemperatureView;
@@ -61,6 +62,8 @@ import com.hades.hKtweaks.views.recyclerview.overallstatistics.TemperatureView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Created by willi on 19.04.16.
@@ -68,10 +71,11 @@ import java.util.Objects;
 public class OverallFragment extends RecyclerViewFragment {
     
     private CPUFreq mCPUFreq;
-    private GPUFreq mGPUFreq;
-
-    private StatsView mGPUFreqStatsView;
     private TemperatureView mTemperature;
+    private Boolean mHasCPU;
+    private Boolean mHasGPU;
+    private volatile String mCPUTemp;
+    private volatile String mGPUTemp;
 
     private CardView mFreqBig;
     private CardView mFreqMid;
@@ -89,7 +93,6 @@ public class OverallFragment extends RecyclerViewFragment {
         super.init();
 
         mCPUFreq = CPUFreq.getInstance();
-        mGPUFreq = GPUFreq.getInstance();
 
         addViewPagerFragment(new CPUUsageFragment());
         //setViewPagerBackgroundColor(0);
@@ -97,13 +100,24 @@ public class OverallFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (ContextCompat.checkSelfPermission(requireContext(),
+                            android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+                    }
+                } else {
+                    requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+                }
 
-        if (Build.VERSION.SDK_INT >= 23) {
-            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+                // Initialize AppUpdate check
+                AppUpdaterTask.appCheckDialog(getActivity());
+            });
         }
-
-        //Initialize AppUpdate check
-        AppUpdaterTask.appCheckDialog(getActivity());
 
         statsInit(items);
         frequenciesInit(items);
@@ -112,7 +126,9 @@ public class OverallFragment extends RecyclerViewFragment {
     private void statsInit(List<RecyclerViewItem> items) {
 
         mTemperature = new TemperatureView();
-        mTemperature.setFullSpan(mGPUFreqStatsView == null);
+        mTemperature.setFullSpan(true);
+        refreshThread();
+        mTemperature.setTemps(mCPUTemp, mGPUTemp, mBatteryRaw);
 
         items.add(mTemperature);
     }
@@ -229,15 +245,21 @@ public class OverallFragment extends RecyclerViewFragment {
         }
     }
 
-    private static class FrequencyTask extends AsyncTask<OverallFragment, Void, OverallFragment> {
+    private static class FrequencyTask {
 
+        private final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private CpuStateMonitor mBigMonitor;
         private CpuStateMonitor mMidMonitor;
         private CpuStateMonitor mLITTLEMonitor;
 
-        @Override
-        protected OverallFragment doInBackground(OverallFragment... overallFragments) {
-            OverallFragment fragment = overallFragments[0];
+        private void execute(OverallFragment fragment) {
+            new Thread(() -> {
+                doInBackground(fragment);
+                mMainHandler.post(() -> onPostExecute(fragment));
+            }).start();
+        }
+
+        private void doInBackground(OverallFragment fragment) {
             mBigMonitor = fragment.mCpuSpyBig.getCpuStateMonitor();
             if (fragment.mCPUFreq.isBigLITTLE()) {
                 mLITTLEMonitor = fragment.mCpuSpyLITTLE.getCpuStateMonitor();
@@ -260,12 +282,9 @@ public class OverallFragment extends RecyclerViewFragment {
                     Log.e("Problem getting CPU states");
                 }
             }
-            return fragment;
         }
 
-        @Override
-        protected void onPostExecute(OverallFragment fragment) {
-            super.onPostExecute(fragment);
+        private void onPostExecute(OverallFragment fragment) {
             fragment.updateView(mBigMonitor, fragment.mFreqBig);
             if (fragment.mCPUFreq.isBigLITTLE()) {
                 fragment.updateView(mLITTLEMonitor, fragment.mFreqLITTLE);
@@ -375,25 +394,34 @@ public class OverallFragment extends RecyclerViewFragment {
         frequencyCard.addItem(frequencyState);
     }
 
-    private Integer mGPUCurFreq;
-
     @Override
     protected void refreshThread() {
         super.refreshThread();
-
-        mGPUCurFreq = mGPUFreq.getCurFreq();
+        Context context = getActivity();
+        if (context == null) return;
+        Temperature temperature = Temperature.getInstance(context);
+        if (mHasCPU == null) {
+            mHasCPU = temperature.hasCPU();
+        }
+        if (mHasGPU == null) {
+            mHasGPU = temperature.hasGPU();
+        }
+        mCPUTemp = mHasCPU ? temperature.getCPU(context) : null;
+        mGPUTemp = mHasGPU ? temperature.getGPU(context) : null;
     }
 
     @Override
     protected void refresh() {
         super.refresh();
 
-        if (mGPUFreqStatsView != null && mGPUCurFreq != null) {
-            mGPUFreqStatsView.setStat(mGPUCurFreq / mGPUFreq.getCurFreqOffset() + getString(R.string.mhz));
-        }
         if (mTemperature != null) {
-            mTemperature.setBattery(mBatteryRaw);
+            mTemperature.setTemps(mCPUTemp, mGPUTemp, mBatteryRaw);
         }
+    }
+
+    @Override
+    protected boolean hasPeriodicRefresh() {
+        return true;
     }
 
     private final BroadcastReceiver mBatteryReceiver = new BroadcastReceiver() {
@@ -406,7 +434,9 @@ public class OverallFragment extends RecyclerViewFragment {
     @Override
     public void onResume() {
         super.onResume();
-        Objects.requireNonNull(getActivity()).registerReceiver(mBatteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        ContextCompat.registerReceiver(Objects.requireNonNull(getActivity()), mBatteryReceiver,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -429,18 +459,39 @@ public class OverallFragment extends RecyclerViewFragment {
 
     public static class CPUUsageFragment extends BaseFragment {
 
-        private Handler mHandler;
+        private static class CoreViews {
+            final TextView offlineText;
+            final TextView loadText;
+            final TextView freqText;
+            final XYGraph graph;
 
-        private List<View> mUsages;
-        private Thread mThread;
-        private float[] mCPUUsages;
-        private int[] mFreqs;
+            CoreViews(View view) {
+                offlineText = view.findViewById(R.id.usage_offline_text);
+                loadText = view.findViewById(R.id.usage_load_text);
+                freqText = view.findViewById(R.id.usage_freq_text);
+                graph = view.findViewById(R.id.usage_graph);
+            }
+        }
+
+        private static class CpuSnapshot {
+            final float[] usages;
+            final int[] freqs;
+
+            CpuSnapshot(float[] usages, int[] freqs) {
+                this.usages = usages;
+                this.freqs = freqs;
+            }
+        }
+
+        private Handler mHandler;
+        private List<CoreViews> mUsages;
+        private ScheduledThreadPoolExecutor mPollExecutor;
 
         @Nullable
         @Override
         public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                                  @Nullable Bundle savedInstanceState) {
-            mHandler = new Handler();
+            mHandler = new Handler(Looper.getMainLooper());
             mUsages = new ArrayList<>();
             LinearLayout rootView = new LinearLayout(getActivity());
             rootView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -462,7 +513,7 @@ public class OverallFragment extends RecyclerViewFragment {
                         .LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT, 1));
                 ((TextView) view.findViewById(R.id.usage_core_text)).setText(getString(R.string.core, i + 1));
-                mUsages.add(view);
+                mUsages.add(new CoreViews(view));
                 subView.addView(view);
             }
             return rootView;
@@ -471,73 +522,62 @@ public class OverallFragment extends RecyclerViewFragment {
         @Override
         public void onResume() {
             super.onResume();
-            mHandler.post(mRefresh);
+            if (mPollExecutor == null) {
+                mPollExecutor = new ScheduledThreadPoolExecutor(1);
+                mPollExecutor.scheduleAtFixedRate(this::pollCpuUsage, 0, 1, TimeUnit.SECONDS);
+            }
         }
 
         @Override
         public void onPause() {
             super.onPause();
-            mHandler.removeCallbacks(mRefresh);
-            if (mThread != null) {
-                mThread.interrupt();
-                mThread = null;
+            if (mPollExecutor != null) {
+                mPollExecutor.shutdownNow();
+                mPollExecutor = null;
+            }
+            if (mHandler != null) {
+                mHandler.removeCallbacksAndMessages(null);
             }
         }
 
-        private final Runnable mRefresh = new Runnable() {
-            @Override
-            public void run() {
-                refresh();
-                mHandler.postDelayed(this, 1000);
+        private void pollCpuUsage() {
+            try {
+                Activity activity = getActivity();
+                if (activity == null) return;
+                CPUFreq cpuFreq = CPUFreq.getInstance(activity);
+                float[] usages = cpuFreq.getCpuUsage();
+                int[] freqs = new int[cpuFreq.getCpuCount()];
+                for (int i = 0; i < freqs.length; i++) {
+                    if (Thread.currentThread().isInterrupted()) return;
+                    freqs[i] = cpuFreq.getCurFreq(i);
+                }
+                CpuSnapshot snapshot = new CpuSnapshot(usages, freqs);
+                mHandler.post(() -> applySnapshot(snapshot));
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
             }
-        };
+        }
 
-        public void refresh() {
-            if (mThread == null) {
-                mThread = new Thread(() -> {
-                    while (true) {
-                        if (mThread == null) break;
-                        try {
-                            CPUFreq cpuFreq = CPUFreq.getInstance(getActivity());
-                            mCPUUsages = cpuFreq.getCpuUsage();
-                            if (mFreqs == null) {
-                                mFreqs = new int[cpuFreq.getCpuCount()];
-                            }
-                            for (int i = 0; i < mFreqs.length; i++) {
-                                if (getActivity() == null) break;
-                                mFreqs[i] = cpuFreq.getCurFreq(i);
-                            }
-
-                            if (getActivity() == null) {
-                                mThread = null;
-                            }
-                        } catch (InterruptedException ignored) {
-                            mThread = null;
-                        }
-                    }
-                });
-                mThread.start();
-            }
-
-            if (mFreqs == null || mCPUUsages == null || mUsages == null) return;
-            for (int i = 0; i < mUsages.size(); i++) {
-                View usageView = mUsages.get(i);
-                TextView usageOfflineText = usageView.findViewById(R.id.usage_offline_text);
-                TextView usageLoadText = usageView.findViewById(R.id.usage_load_text);
-                TextView usageFreqText = usageView.findViewById(R.id.usage_freq_text);
-                XYGraph usageGraph = usageView.findViewById(R.id.usage_graph);
-                if (mFreqs[i] == 0) {
-                    usageOfflineText.setVisibility(View.VISIBLE);
-                    usageLoadText.setVisibility(View.GONE);
-                    usageFreqText.setVisibility(View.GONE);
-                    usageGraph.addPercentage(0);
+        private void applySnapshot(CpuSnapshot snapshot) {
+            if (!isAdded() || mUsages == null || snapshot.usages == null) return;
+            String mhz = getString(R.string.mhz);
+            for (int i = 0; i < mUsages.size() && i < snapshot.freqs.length; i++) {
+                CoreViews core = mUsages.get(i);
+                if (snapshot.freqs[i] == 0) {
+                    core.offlineText.setVisibility(View.VISIBLE);
+                    core.loadText.setVisibility(View.GONE);
+                    core.freqText.setVisibility(View.GONE);
+                    core.graph.addPercentage(0);
                 } else {
-                    usageOfflineText.setVisibility(View.GONE);
-                    usageLoadText.setVisibility(View.VISIBLE);
-                    usageFreqText.setVisibility(View.VISIBLE);
-                    usageFreqText.setText(Utils.strFormat("%d" + getString(R.string.mhz), mFreqs[i] / 1000));
-                    usageLoadText.setText(Utils.strFormat("%d%%", Math.round(mCPUUsages[i + 1])));
-                    usageGraph.addPercentage(Math.round(mCPUUsages[i + 1]));
+                    int load = i + 1 < snapshot.usages.length
+                            ? Math.round(snapshot.usages[i + 1])
+                            : 0;
+                    core.offlineText.setVisibility(View.GONE);
+                    core.loadText.setVisibility(View.VISIBLE);
+                    core.freqText.setVisibility(View.VISIBLE);
+                    core.freqText.setText((snapshot.freqs[i] / 1000) + mhz);
+                    core.loadText.setText(load + "%");
+                    core.graph.addPercentage(load);
                 }
             }
         }

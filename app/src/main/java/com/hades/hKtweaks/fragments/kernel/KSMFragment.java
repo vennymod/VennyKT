@@ -50,12 +50,12 @@ public class KSMFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
-        mKSM = KSM.getInstance();
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        mKSM = KSM.getInstance();
         infoInit(items);
 
         CardView ksm = new CardView(getActivity());
@@ -171,7 +171,8 @@ public class KSMFragment extends RecyclerViewFragment {
 
     private void infoInit(List<RecyclerViewItem> items) {
         mInfos.clear();
-        for (int i = 0; i < mKSM.getInfosSize(); i++) {
+        int infosSize = mKSM.getInfosSize();
+        for (int i = 0; i < infosSize; i++) {
             if (mKSM.hasInfo(i)) {
                 DescriptionView info = new DescriptionView();
                 info.setTitle(mKSM.getInfoText(i, getActivity()));
@@ -182,26 +183,35 @@ public class KSMFragment extends RecyclerViewFragment {
         }
     }
 
-    private final List<String> mInfoSummaries = new ArrayList<>();
+    private volatile List<String> mInfoSummaries = new ArrayList<>();
 
     @Override
     protected void refreshThread() {
         super.refreshThread();
+        if (mKSM == null) return;
 
-        mInfoSummaries.clear();
-        for (int i = 0; i < mInfos.size(); i++) {
-            mInfoSummaries.add(mKSM.getInfo(i));
+        int size = mInfos.size();
+        List<String> summaries = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            summaries.add(mKSM.getInfo(i));
         }
+        mInfoSummaries = summaries;
     }
 
     @Override
     protected void refresh() {
         super.refresh();
 
-        if (mInfos.size() > 0 && mInfos.size() == mInfoSummaries.size()) {
+        List<String> summaries = mInfoSummaries;
+        if (!mInfos.isEmpty() && mInfos.size() == summaries.size()) {
             for (int i = 0; i < mInfos.size(); i++) {
-                mInfos.get(i).setSummary(mInfoSummaries.get(i));
+                mInfos.get(i).setSummary(summaries.get(i));
             }
         }
+    }
+
+    @Override
+    protected boolean hasPeriodicRefresh() {
+        return true;
     }
 }

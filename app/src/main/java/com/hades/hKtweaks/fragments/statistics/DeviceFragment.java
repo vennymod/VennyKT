@@ -42,7 +42,9 @@ public class DeviceFragment extends RecyclerViewFragment {
         super.init();
 
         String vendor = Device.getVendor();
-        vendor = vendor.substring(0, 1).toUpperCase() + vendor.substring(1);
+        if (!vendor.isEmpty()) {
+            vendor = vendor.substring(0, 1).toUpperCase() + vendor.substring(1);
+        }
 
         addViewPagerFragment(DescriptionFragment.newInstance(vendor + " " + Device.getModel(),
                 Device.getBoard().toUpperCase()));
@@ -60,7 +62,7 @@ public class DeviceFragment extends RecyclerViewFragment {
                 {getString(R.string.fingerprint), Device.getFingerprint()},
                 {getString(R.string.rom), Device.ROMInfo.getInstance().getVersion()},
                 {getString(R.string.kernel), Device.getKernelVersion(true)},
-                {"GPU " + getString(R.string.gpu_driver_version), GPUFreqExynos.getInstance().getDriverVersion()},
+                {"GPU " + getString(R.string.gpu_driver_version), GPUFreqExynos.getDriverVersion()},
                 {"GPU " + getString(R.string.gpu_lib_version), AppSettings.getString("gpu_lib_version", "", getActivity())},
                 {getString(R.string.trustzone), Device.TrustZone.getInstance().getVersion()}
         };
@@ -72,7 +74,7 @@ public class DeviceFragment extends RecyclerViewFragment {
                         R.string.cores : R.string.cores_singular, Device.getCoreCount())},
                 {getString(R.string.ram), (int) Device.MemInfo.getInstance().getTotalMem() + getString(R.string.mb)},
                 {getString(R.string.uptime), Device.getUptime()},
-                {getString(R.string.battery_health), Battery.getHealthValue()},
+                {getString(R.string.battery_health), Battery.getHealthValue(requireContext())},
                 {getString(R.string.asv), Device.getAsv()},
                 {getString(R.string.cpu_features), Device.CPUInfo.getInstance().getFeatures()}
         };
@@ -84,7 +86,7 @@ public class DeviceFragment extends RecyclerViewFragment {
         hwCard.setTitle(getString(R.string.hwInfo));
 
         for (String[] softwareInfo : swInfo) {
-            if (softwareInfo[1] != null && softwareInfo[1].isEmpty()) {
+            if (softwareInfo[1] == null || softwareInfo[1].isEmpty()) {
                 continue;
             }
             DescriptionView info = new DescriptionView();
@@ -94,7 +96,7 @@ public class DeviceFragment extends RecyclerViewFragment {
         }
 
         for (String[] hardwareInfo : hwInfo) {
-            if (hardwareInfo[1] != null && hardwareInfo[1].isEmpty()) {
+            if (hardwareInfo[1] == null || hardwareInfo[1].isEmpty()) {
                 continue;
             }
             DescriptionView info = new DescriptionView();

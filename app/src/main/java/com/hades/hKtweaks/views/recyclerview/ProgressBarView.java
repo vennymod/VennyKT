@@ -95,15 +95,15 @@ public class ProgressBarView extends RecyclerViewItem {
     }
 
     public void setItems(long total, long progress) {
-        try {
-            mProgress = (progress * 100) / total;
-            mTotalText = String.valueOf(total);
-            mUsedText = String.valueOf(progress);
-            mFreeText = String.valueOf(total - progress);
-            mPercentText = mProgress + " %";
-            refresh();
-        }catch (Exception ignored) {
+        if (total == 0) {
+            return;
         }
+        mProgress = (progress * 100) / total;
+        mTotalText = String.valueOf(total);
+        mUsedText = String.valueOf(progress);
+        mFreeText = String.valueOf(total - progress);
+        mPercentText = mProgress + " %";
+        refresh();
     }
 
     public void showUsedLabel(boolean bool) {

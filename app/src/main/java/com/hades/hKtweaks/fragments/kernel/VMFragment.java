@@ -54,6 +54,10 @@ public class VMFragment extends RecyclerViewFragment {
     private Device.MemInfo mMemInfo;
     private ProgressBarView swap;
     private ProgressBarView mem;
+    private volatile long mSwapTotal;
+    private volatile long mSwapProgress;
+    private volatile long mMemTotal;
+    private volatile long mMemProgress;
 
     @Override
     protected void init() {
@@ -78,6 +82,7 @@ public class VMFragment extends RecyclerViewFragment {
         CardView card = new CardView(getActivity());
         card.setTitle(getString(R.string.memory));
 
+        mMemInfo.load();
         long swap_total = mMemInfo.getItemMb("SwapTotal");
         long swap_progress = swap_total - mMemInfo.getItemMb("SwapFree");
 
@@ -313,19 +318,36 @@ public class VMFragment extends RecyclerViewFragment {
         }, 250);
     }
 
+    @Override
+    protected void refreshThread() {
+        super.refreshThread();
+        if (mMemInfo == null) return;
+        mMemInfo.load();
+        if (swap != null) {
+            mSwapTotal = mMemInfo.getItemMb("SwapTotal");
+            mSwapProgress = mSwapTotal - mMemInfo.getItemMb("SwapFree");
+        }
+        if (mem != null) {
+            mMemTotal = mMemInfo.getItemMb("MemTotal");
+            mMemProgress = mMemTotal - (mMemInfo.getItemMb("Cached") + mMemInfo.getItemMb("MemFree"));
+        }
+    }
+
+    @Override
     protected void refresh() {
         super.refresh();
 
         if (swap != null) {
-            long total = mMemInfo.getItemMb("SwapTotal");
-            long progress = total - mMemInfo.getItemMb("SwapFree");
-            swap.setItems(total, progress);
+            swap.setItems(mSwapTotal, mSwapProgress);
         }
         if (mem != null) {
-            long total = mMemInfo.getItemMb("MemTotal");
-            long progress = total - (mMemInfo.getItemMb("Cached") + mMemInfo.getItemMb("MemFree"));
-            mem.setItems(total, progress);
+            mem.setItems(mMemTotal, mMemProgress);
         }
+    }
+
+    @Override
+    protected boolean hasPeriodicRefresh() {
+        return true;
     }
 
 }

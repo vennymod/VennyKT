@@ -68,16 +68,16 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
-        mCPUFreq = CPUFreq.getInstance(getActivity());
-        mIntelliPlug = IntelliPlug.getInstance();
-        mMSMHotplug = MSMHotplug.getInstance();
-        mMBHotplug = MBHotplug.getInstance();
-        mCoreCtl = CoreCtl.getInstance();
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        mCPUFreq = CPUFreq.getInstance(getActivity());
+        mIntelliPlug = IntelliPlug.getInstance();
+        mMSMHotplug = MSMHotplug.getInstance();
+        mMBHotplug = MBHotplug.getInstance();
+        mCoreCtl = CoreCtl.getInstance();
         mEnableViews.clear();
 
         if (SamsungPlug.supported()) {
@@ -145,54 +145,61 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
 
     private void samsungPlugInit(List<RecyclerViewItem> items) {
         final CardView samsungPlug = new CardView(getActivity());
-        samsungPlug.setTitle(getString(R.string.samsungPlug));
+        int title = SamsungPlug.isDynamicHotplug() ? R.string.cpu_hotplug : R.string.samsungPlug;
+        samsungPlug.setTitle(getString(title));
 
-        SwitchView enable = new SwitchView();
-        enable.setTitle(getString(R.string.samsungPlug));
-        enable.setSummary(getString(R.string.samsungPlug_summary));
-        enable.setChecked(SamsungPlug.isSamsungPlugEnabled());
-        enable.addOnSwitchListener((switchView, isChecked)
-                -> SamsungPlug.enableSamsungPlug(isChecked, getActivity()));
+        if (SamsungPlug.hasEnable()) {
+            SwitchView enable = new SwitchView();
+            enable.setTitle(getString(title));
+            enable.setSummary(getString(R.string.samsungPlug_summary));
+            enable.setChecked(SamsungPlug.isSamsungPlugEnabled());
+            enable.addOnSwitchListener((switchView, isChecked)
+                    -> SamsungPlug.enableSamsungPlug(isChecked, getActivity()));
 
-        samsungPlug.addItem(enable);
-        mEnableViews.add(enable);
-/*
-		SeekBarView max = new SeekBarView();
-        max.setTitle(getString(R.string.samsungPlug_max_cpu));
-        max.setMax(8);
-        max.setMin(1);
-        max.setProgress(Utils.strToInt(SamsungPlug.getMaxOnlineCpu()) - 1);
-        max.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
-            @Override
-            public void onStop(SeekBarView seekBarView, int position, String value) {
-                SamsungPlug.setMaxOnlineCpu((position + 1), getActivity());
-            }
+            samsungPlug.addItem(enable);
+            mEnableViews.add(enable);
+        }
 
-            @Override
-            public void onMove(SeekBarView seekBarView, int position, String value) {
-            }
-        });
+        if (SamsungPlug.hasMaxOnlineCpu()) {
+            SeekBarView max = new SeekBarView();
+            max.setTitle(getString(R.string.samsungPlug_max_cpu));
+            max.setMax(mCPUFreq.getCpuCount());
+            max.setMin(1);
+            max.setProgress(Math.max(0, Utils.strToInt(SamsungPlug.getMaxOnlineCpu()) - 1));
+            max.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                @Override
+                public void onStop(SeekBarView seekBarView, int position, String value) {
+                    SamsungPlug.setMaxOnlineCpu((position + 1), getActivity());
+                }
 
-        samsungPlug.addItem(max);
+                @Override
+                public void onMove(SeekBarView seekBarView, int position, String value) {
+                }
+            });
 
-        SeekBarView min = new SeekBarView();
-        min.setTitle(getString(R.string.samsungPlug_min_cpu));
-        min.setMax(8);
-        min.setMin(1);
-        min.setProgress(Utils.strToInt(SamsungPlug.getMinOnlineCpu()) - 1);
-        min.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
-            @Override
-            public void onStop(SeekBarView seekBarView, int position, String value) {
-                SamsungPlug.setMinOnlineCpu((position + 1), getActivity());
-            }
+            samsungPlug.addItem(max);
+        }
 
-            @Override
-            public void onMove(SeekBarView seekBarView, int position, String value) {
-            }
-        });
+        if (SamsungPlug.hasMinOnlineCpu()) {
+            SeekBarView min = new SeekBarView();
+            min.setTitle(getString(R.string.samsungPlug_min_cpu));
+            min.setMax(mCPUFreq.getCpuCount());
+            min.setMin(1);
+            min.setProgress(Math.max(0, Utils.strToInt(SamsungPlug.getMinOnlineCpu()) - 1));
+            min.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                @Override
+                public void onStop(SeekBarView seekBarView, int position, String value) {
+                    SamsungPlug.setMinOnlineCpu((position + 1), getActivity());
+                }
 
-        samsungPlug.addItem(min);
-*/
+                @Override
+                public void onMove(SeekBarView seekBarView, int position, String value) {
+                }
+            });
+
+            samsungPlug.addItem(min);
+        }
+
         if (samsungPlug.size() > 0) {
             items.add(samsungPlug);
         }
@@ -1960,7 +1967,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
             freq_2_0.setItem((AlucardHotplug.getAlucardHotplugFreq_2_0() / 1000)
                     + getString(R.string.mhz));
             freq_2_0.setOnItemSelected((selectView, position, item)
-                    -> AlucardHotplug.setAlucardHotplugFreq_1_1(
+                    -> AlucardHotplug.setAlucardHotplugFreq_2_0(
                     mCPUFreq.getFreqs().get(position), getActivity()));
 
             alucardHotplug.addItem(freq_2_0);
@@ -1974,7 +1981,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
             freq_2_1.setItem((AlucardHotplug.getAlucardHotplugFreq_2_1() / 1000)
                     + getString(R.string.mhz));
             freq_2_1.setOnItemSelected((selectView, position, item)
-                    -> AlucardHotplug.setAlucardHotplugFreq_1_1(
+                    -> AlucardHotplug.setAlucardHotplugFreq_2_1(
                     mCPUFreq.getFreqs().get(position), getActivity()));
 
             alucardHotplug.addItem(freq_2_1);
@@ -1988,7 +1995,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
             freq_3_0.setItem((AlucardHotplug.getAlucardHotplugFreq_3_0() / 1000)
                     + getString(R.string.mhz));
             freq_3_0.setOnItemSelected((selectView, position, item)
-                    -> AlucardHotplug.setAlucardHotplugFreq_1_1(
+                    -> AlucardHotplug.setAlucardHotplugFreq_3_0(
                     mCPUFreq.getFreqs().get(position), getActivity()));
 
             alucardHotplug.addItem(freq_3_0);
@@ -2002,7 +2009,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
             freq_3_1.setItem((AlucardHotplug.getAlucardHotplugFreq_3_1() / 1000)
                     + getString(R.string.mhz));
             freq_3_1.setOnItemSelected((selectView, position, item)
-                    -> AlucardHotplug.setAlucardHotplugFreq_1_1(
+                    -> AlucardHotplug.setAlucardHotplugFreq_3_1(
                     mCPUFreq.getFreqs().get(position), getActivity()));
 
             alucardHotplug.addItem(freq_3_1);
@@ -2016,7 +2023,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
             freq_4_0.setItem((AlucardHotplug.getAlucardHotplugFreq_4_0() / 1000)
                     + getString(R.string.mhz));
             freq_4_0.setOnItemSelected((selectView, position, item)
-                    -> AlucardHotplug.setAlucardHotplugFreq_1_1(
+                    -> AlucardHotplug.setAlucardHotplugFreq_4_0(
                     mCPUFreq.getFreqs().get(position), getActivity()));
 
             alucardHotplug.addItem(freq_4_0);
@@ -2169,7 +2176,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
 
                 @Override
                 public void onStop(SeekBarView seekBarView, int position, String value) {
-                    AlucardHotplug.setAlucardHotplugRate_1_1(position, getActivity());
+                    AlucardHotplug.setAlucardHotplugRQ_1_1(position, getActivity());
                 }
             });
 
@@ -2301,7 +2308,7 @@ public class CPUHotplugFragment extends RecyclerViewFragment {
 
                 @Override
                 public void onStop(SeekBarView seekBarView, int position, String value) {
-                    AlucardHotplug.setAlucardHotplugRate_1_1(position, getActivity());
+                    AlucardHotplug.setAlucardHotplugRQ_1_1(position, getActivity());
                 }
             });
 

@@ -20,17 +20,19 @@
 package com.hades.hKtweaks.activities;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
-import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import com.google.android.material.navigation.NavigationView;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -120,16 +122,29 @@ import com.hades.hKtweaks.utils.tools.SupportedDownloads;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class NavigationActivity extends BaseActivity
         implements NavigationView.OnNavigationItemSelectedListener {
 
     private static final String PACKAGE = NavigationActivity.class.getCanonicalName();
+    private static final long STARTUP_ROOT_COMMAND_TIMEOUT_MS = 10_000;
+    private static final long OPTIONAL_FRAGMENT_SCAN_DELAY_MS = 500;
+    private static final String STATE_FRAGMENTS_COMPLETE = "fragments_complete";
+    private static final String FRAGMENT_CACHE = "navigation_fragment_cache";
+    private static final String FRAGMENT_CACHE_FORMAT = "navigation_fragment_cache_format";
+    private static final String FRAGMENT_CACHE_FORMAT_CURRENT = "5";
+    private static final String FRAGMENT_CACHE_APP_VERSION = "navigation_fragment_cache_app_version";
+    private static final String FRAGMENT_CACHE_INSTALL_TIME = "navigation_fragment_cache_install_time";
+    private static final String FRAGMENT_CACHE_KERNEL_VERSION = "navigation_fragment_cache_kernel_version";
     public static final String INTENT_SECTION = PACKAGE + ".INTENT.SECTION";
+
+    private static ArrayList<NavigationFragment> sDetectedFragments;
 
     private ArrayList<NavigationFragment> mFragments = new ArrayList<>();
     private final Map<Integer, Class<? extends Fragment>> mActualFragments = new LinkedHashMap<>();
@@ -137,6 +152,11 @@ public class NavigationActivity extends BaseActivity
     private DrawerLayout mDrawer;
     private NavigationView mNavigationView;
     private long mLastTimeBackbuttonPressed;
+    private boolean mFragmentsComplete;
+    private boolean mMiuiWarningChecked;
+    private ArrayList<NavigationFragment> mPendingFragments;
+    private final ExecutorService mShortcutExecutor = Executors.newSingleThreadExecutor();
+    private volatile int mShortcutGeneration;
 
     private int mSelection;
 
@@ -150,149 +170,329 @@ public class NavigationActivity extends BaseActivity
         super.onCreate(savedInstanceState);
 
         if (savedInstanceState == null) {
-            new FragmentLoader(this).execute();
+            if (sDetectedFragments == null) {
+                ArrayList<NavigationFragment> cachedFragments = readFragmentCache();
+                if (cachedFragments == null) {
+                    mFragments = createInitialFragments();
+                } else {
+                    mFragments = cachedFragments;
+                    mFragmentsComplete = true;
+                }
+            } else {
+                mFragments = new ArrayList<>(sDetectedFragments);
+                mFragmentsComplete = true;
+            }
+            init(null);
+            if (!mFragmentsComplete) {
+                scheduleOptionalFragmentScan();
+            }
         } else {
             mFragments = savedInstanceState.getParcelableArrayList("fragments");
+            mFragmentsComplete = savedInstanceState.getBoolean(STATE_FRAGMENTS_COMPLETE, true);
+            if (mFragments == null || mFragments.isEmpty()) {
+                ArrayList<NavigationFragment> restored = mFragmentsComplete
+                        ? (sDetectedFragments == null
+                                ? readFragmentCache()
+                                : new ArrayList<>(sDetectedFragments))
+                        : null;
+                mFragments = restored != null ? restored : createInitialFragments();
+            }
             init(savedInstanceState);
+            if (!mFragmentsComplete) {
+                scheduleOptionalFragmentScan();
+            }
         }
     }
 
-    private static class FragmentLoader extends AsyncTask<Void, Void, Void> {
+    @Nullable
+    private ArrayList<NavigationFragment> readFragmentCache() {
+        String cacheFormat = AppSettings.getString(FRAGMENT_CACHE_FORMAT, "", this);
+        String appVersion = AppSettings.getString(FRAGMENT_CACHE_APP_VERSION, "", this);
+        String installTime = AppSettings.getString(FRAGMENT_CACHE_INSTALL_TIME, "", this);
+        String kernelVersion = AppSettings.getString(FRAGMENT_CACHE_KERNEL_VERSION, "", this);
+        if (!FRAGMENT_CACHE_FORMAT_CURRENT.equals(cacheFormat)
+                || !Utils.appVersion().equals(appVersion)
+                || !getPackageInstallTime().equals(installTime)
+                || !getCachedKernelVersion().equals(kernelVersion)) {
+            return null;
+        }
+
+        String cache = AppSettings.getString(FRAGMENT_CACHE, "", this);
+        if (cache.isEmpty()) return null;
+
+        ArrayList<NavigationFragment> fragments = new ArrayList<>();
+        try {
+            for (String line : cache.split("\n")) {
+                String[] values = line.split(",", 3);
+                if (values.length != 3) return null;
+
+                int id = Integer.parseInt(values[0]);
+                int drawable = Integer.parseInt(values[1]);
+                Class<? extends Fragment> fragmentClass = null;
+                if (!values[2].isEmpty()) {
+                    Class<?> cachedClass = Class.forName(values[2]);
+                    if (!Fragment.class.isAssignableFrom(cachedClass)) {
+                        return null;
+                    }
+                    fragmentClass = cachedClass.asSubclass(Fragment.class);
+                }
+                fragments.add(new NavigationFragment(id, fragmentClass, drawable));
+            }
+        } catch (ClassNotFoundException | NumberFormatException exception) {
+            return null;
+        }
+        return fragments.isEmpty() ? null : fragments;
+    }
+
+    private void saveFragmentCache(ArrayList<NavigationFragment> fragments) {
+        StringBuilder cache = new StringBuilder();
+        for (NavigationFragment fragment : fragments) {
+            if (cache.length() > 0) {
+                cache.append('\n');
+            }
+            cache.append(fragment.mId)
+                    .append(',')
+                    .append(fragment.mDrawable)
+                    .append(',');
+            if (fragment.mFragmentClass != null) {
+                cache.append(fragment.mFragmentClass.getCanonicalName());
+            }
+        }
+        AppSettings.saveString(FRAGMENT_CACHE, cache.toString(), this);
+        AppSettings.saveString(FRAGMENT_CACHE_FORMAT, FRAGMENT_CACHE_FORMAT_CURRENT, this);
+        AppSettings.saveString(FRAGMENT_CACHE_APP_VERSION, Utils.appVersion(), this);
+        AppSettings.saveString(FRAGMENT_CACHE_INSTALL_TIME, getPackageInstallTime(), this);
+        AppSettings.saveString(FRAGMENT_CACHE_KERNEL_VERSION, getCachedKernelVersion(), this);
+    }
+
+    private String getPackageInstallTime() {
+        try {
+            return Long.toString(getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).lastUpdateTime);
+        } catch (PackageManager.NameNotFoundException exception) {
+            return "";
+        }
+    }
+
+    private String getCachedKernelVersion() {
+        return AppSettings.getString("kernel_version_old", "", this);
+    }
+
+    private void scheduleOptionalFragmentScan() {
+        mDrawer.postDelayed(() -> {
+            if (!isFinishing() && !isDestroyed() && !mFragmentsComplete) {
+                new FragmentLoader(this).execute();
+            }
+        }, OPTIONAL_FRAGMENT_SCAN_DELAY_MS);
+    }
+
+    private static class FragmentLoader {
 
         private final WeakReference<NavigationActivity> mRefActivity;
+        private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
         private FragmentLoader(NavigationActivity activity) {
             mRefActivity = new WeakReference<>(activity);
         }
 
-        @Override
-        protected Void doInBackground(Void... voids) {
-            NavigationActivity activity = mRefActivity.get();
-            if (activity == null) return null;
-            activity.initFragments();
-            return null;
+        private void execute() {
+            new Thread(() -> {
+                ArrayList<NavigationFragment> fragments = doInBackground();
+                mMainHandler.post(() -> onPostExecute(fragments));
+            }).start();
         }
 
-        @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
+        private ArrayList<NavigationFragment> doInBackground() {
             NavigationActivity activity = mRefActivity.get();
-            if (activity == null) return;
-            activity.init(null);
+            if (activity == null) return null;
+            RootUtils.setCommandTimeoutForCurrentThread(STARTUP_ROOT_COMMAND_TIMEOUT_MS);
+            try {
+                return activity.createDetectedFragments();
+            } finally {
+                RootUtils.clearCommandTimeoutForCurrentThread();
+            }
+        }
+
+        private void onPostExecute(ArrayList<NavigationFragment> fragments) {
+            NavigationActivity activity = mRefActivity.get();
+            if (activity == null || fragments == null
+                    || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            activity.onDetectedFragmentsLoaded(fragments);
         }
     }
 
-    private void initFragments() {
-        mFragments.clear();
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.statistics));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.overall, OverallFragment.class, R.drawable.ic_chart));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.device, DeviceFragment.class, R.drawable.ic_device));
+    private ArrayList<NavigationFragment> createInitialFragments() {
+        ArrayList<NavigationFragment> fragments = new ArrayList<>();
+        fragments.add(new NavigationFragment(R.string.statistics));
+        fragments.add(new NavigationFragment(R.string.overall, OverallFragment.class, R.drawable.ic_chart));
+        fragments.add(new NavigationFragment(R.string.device, DeviceFragment.class, R.drawable.ic_device));
+        fragments.add(new NavigationFragment(R.string.kernel));
+        fragments.add(new NavigationFragment(R.string.cpu, CPUFragment.class, R.drawable.ic_cpu));
+        fragments.add(new NavigationFragment(R.string.virtual_memory, VMFragment.class, R.drawable.ic_server));
+        fragments.add(new NavigationFragment(R.string.misc, MiscFragment.class, R.drawable.ic_clear));
+        fragments.add(new NavigationFragment(R.string.tools));
+        fragments.add(new NavigationFragment(R.string.custom_controls, CustomControlsFragment.class, R.drawable.ic_console));
+        fragments.add(new NavigationFragment(R.string.build_prop_editor, BuildpropFragment.class, R.drawable.ic_edit));
+        fragments.add(new NavigationFragment(R.string.profile, ProfileFragment.class, R.drawable.ic_layers));
+        fragments.add(new NavigationFragment(R.string.recovery, RecoveryFragment.class, R.drawable.ic_security));
+        fragments.add(new NavigationFragment(R.string.initd, InitdFragment.class, R.drawable.ic_shell));
+        fragments.add(new NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
+        fragments.add(new NavigationFragment(R.string.other));
+        fragments.add(new NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
+        fragments.add(new NavigationFragment(R.string.donation_title, DonationFragment.class, R.drawable.ic_donation));
+        fragments.add(new NavigationFragment(R.string.about, AboutFragment.class, R.drawable.ic_about));
+        return fragments;
+    }
+
+    private ArrayList<NavigationFragment> createDetectedFragments() {
+        ArrayList<NavigationFragment> fragments = new ArrayList<>();
+        fragments.add(new NavigationFragment(R.string.statistics));
+        fragments.add(new NavigationFragment(R.string.overall, OverallFragment.class, R.drawable.ic_chart));
+        fragments.add(new NavigationFragment(R.string.device, DeviceFragment.class, R.drawable.ic_device));
         if (Device.MemInfo.getInstance().getItems().size() > 0) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.memory, MemoryFragment.class, R.drawable.ic_save));
+            fragments.add(new NavigationFragment(R.string.memory, MemoryFragment.class, R.drawable.ic_save));
         }
         if (Device.Input.getInstance().supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.inputs, InputsFragment.class, R.drawable.ic_keyboard));
+            fragments.add(new NavigationFragment(R.string.inputs, InputsFragment.class, R.drawable.ic_keyboard));
         }
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.kernel));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu, CPUFragment.class, R.drawable.ic_cpu));
+        fragments.add(new NavigationFragment(R.string.kernel));
+        fragments.add(new NavigationFragment(R.string.cpu, CPUFragment.class, R.drawable.ic_cpu));
         if (Hotplug.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu_hotplug, CPUHotplugFragment.class, R.drawable.ic_switch));
+            fragments.add(new NavigationFragment(R.string.cpu_hotplug, CPUHotplugFragment.class, R.drawable.ic_switch));
         }
         if (Hmp.getInstance().supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.hmp, HmpFragment.class, R.drawable.ic_cpu));
+            fragments.add(new NavigationFragment(R.string.hmp, HmpFragment.class, R.drawable.ic_cpu));
         }
         if (Thermal.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.thermal, ThermalFragment.class, R.drawable.ic_temperature));
+            fragments.add(new NavigationFragment(R.string.thermal, ThermalFragment.class, R.drawable.ic_temperature));
         }
         if (GPU.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.gpu, GPUFragment.class, R.drawable.ic_gpu));
+            fragments.add(new NavigationFragment(R.string.gpu, GPUFragment.class, R.drawable.ic_gpu));
         }
         if (Dvfs.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.dvfs_nav, DvfsFragment.class, R.drawable.ic_dvfs));
+            fragments.add(new NavigationFragment(R.string.dvfs_nav, DvfsFragment.class, R.drawable.ic_dvfs));
         }
         if (Screen.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.screen, ScreenFragment.class, R.drawable.ic_display));
+            fragments.add(new NavigationFragment(R.string.screen, ScreenFragment.class, R.drawable.ic_display));
         }
         if (Wake.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.gestures, WakeFragment.class, R.drawable.ic_touch));
+            fragments.add(new NavigationFragment(R.string.gestures, WakeFragment.class, R.drawable.ic_touch));
         }
         if (Sound.getInstance().supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.sound, SoundFragment.class, R.drawable.ic_music));
+            fragments.add(new NavigationFragment(R.string.sound, SoundFragment.class, R.drawable.ic_music));
         }
         if (Spectrum.supported(this)) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.spectrum, SpectrumFragment.class, R.drawable.ic_spectrum_logo));
+            fragments.add(new NavigationFragment(R.string.spectrum, SpectrumFragment.class, R.drawable.ic_spectrum_logo));
         }
         if (Battery.getInstance(this).supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.battery, BatteryFragment.class, R.drawable.ic_battery));
+            fragments.add(new NavigationFragment(R.string.battery, BatteryFragment.class, R.drawable.ic_battery));
         }
         if (LED.getInstance().supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.led, LEDFragment.class, R.drawable.ic_led));
+            fragments.add(new NavigationFragment(R.string.led, LEDFragment.class, R.drawable.ic_led));
         }
         if (IO.getInstance().supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.io_scheduler, IOFragment.class, R.drawable.ic_sdcard));
+            fragments.add(new NavigationFragment(R.string.io_scheduler, IOFragment.class, R.drawable.ic_sdcard));
         }
         if (KSM.getInstance().supported()) {
             if (KSM.getInstance().isUKSM()) {
-                mFragments.add(new NavigationActivity.NavigationFragment(R.string.uksm_name, KSMFragment.class, R.drawable.ic_merge));
+                fragments.add(new NavigationFragment(R.string.uksm_name, KSMFragment.class, R.drawable.ic_merge));
             } else {
-                mFragments.add(new NavigationActivity.NavigationFragment(R.string.ksm_name, KSMFragment.class, R.drawable.ic_merge));
+                fragments.add(new NavigationFragment(R.string.ksm_name, KSMFragment.class, R.drawable.ic_merge));
             }
         }
         if (LMK.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.lmk, LMKFragment.class, R.drawable.ic_stackoverflow));
+            fragments.add(new NavigationFragment(R.string.lmk, LMKFragment.class, R.drawable.ic_stackoverflow));
         }
         if (Wakelock.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.wakelock_nav, WakelockFragment.class, R.drawable.ic_unlock));
+            fragments.add(new NavigationFragment(R.string.wakelock_nav, WakelockFragment.class, R.drawable.ic_unlock));
         }
         if (BoefflaWakelock.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.boeffla_wakelock, BoefflaWakelockFragment.class, R.drawable.ic_unlock));
+            fragments.add(new NavigationFragment(R.string.boeffla_wakelock, BoefflaWakelockFragment.class, R.drawable.ic_unlock));
         }
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.virtual_memory, VMFragment.class, R.drawable.ic_server));
+        fragments.add(new NavigationFragment(R.string.virtual_memory, VMFragment.class, R.drawable.ic_server));
         if (Entropy.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.entropy, EntropyFragment.class, R.drawable.ic_numbers));
+            fragments.add(new NavigationFragment(R.string.entropy, EntropyFragment.class, R.drawable.ic_numbers));
         }
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.misc, MiscFragment.class, R.drawable.ic_clear));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.voltage_control));
-        if (VoltageCl1.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpucl1_voltage, CPUVoltageCl1Fragment.class, R.drawable.ic_bolt));
+        fragments.add(new NavigationFragment(R.string.misc, MiscFragment.class, R.drawable.ic_clear));
+        boolean hasCpuCl1Voltage = VoltageCl1.supported();
+        boolean hasCpuCl0Voltage = VoltageCl0.supported();
+        boolean hasBusMifVoltage = VoltageMif.supported();
+        boolean hasBusIntVoltage = VoltageInt.supported();
+        boolean hasBusDispVoltage = VoltageDisp.supported();
+        boolean hasBusCamVoltage = VoltageCam.supported();
+        if (hasCpuCl1Voltage || hasCpuCl0Voltage || hasBusMifVoltage
+                || hasBusIntVoltage || hasBusDispVoltage || hasBusCamVoltage) {
+            fragments.add(new NavigationFragment(R.string.voltage_control));
         }
-        if (VoltageCl0.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpucl0_voltage, CPUVoltageCl0Fragment.class, R.drawable.ic_bolt));
+        if (hasCpuCl1Voltage) {
+            fragments.add(new NavigationFragment(R.string.cpucl1_voltage, CPUVoltageCl1Fragment.class, R.drawable.ic_bolt));
         }
-        if (VoltageMif.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.busMif_voltage, BusMifFragment.class, R.drawable.ic_bolt));
+        if (hasCpuCl0Voltage) {
+            fragments.add(new NavigationFragment(hasCpuCl1Voltage
+                    ? R.string.cpucl0_voltage
+                    : R.string.cpu_voltage, CPUVoltageCl0Fragment.class, R.drawable.ic_bolt));
         }
-        if (VoltageInt.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.busInt_voltage, BusIntFragment.class, R.drawable.ic_bolt));
+        if (hasBusMifVoltage) {
+            fragments.add(new NavigationFragment(R.string.busMif_voltage, BusMifFragment.class, R.drawable.ic_bolt));
         }
-        if (VoltageDisp.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.busDisp_voltage, BusDispFragment.class, R.drawable.ic_bolt));
+        if (hasBusIntVoltage) {
+            fragments.add(new NavigationFragment(R.string.busInt_voltage, BusIntFragment.class, R.drawable.ic_bolt));
         }
-        if (VoltageCam.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.busCam_voltage, BusCamFragment.class, R.drawable.ic_bolt));
+        if (hasBusDispVoltage) {
+            fragments.add(new NavigationFragment(R.string.busDisp_voltage, BusDispFragment.class, R.drawable.ic_bolt));
         }
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.tools));
-        //mFragments.add(new NavigationActivity.NavigationFragment(R.string.data_sharing, DataSharingFragment.class, R.drawable.ic_database));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.custom_controls, CustomControlsFragment.class, R.drawable.ic_console));
+        if (hasBusCamVoltage) {
+            fragments.add(new NavigationFragment(R.string.busCam_voltage, BusCamFragment.class, R.drawable.ic_bolt));
+        }
+        fragments.add(new NavigationFragment(R.string.tools));
+        //fragments.add(new NavigationFragment(R.string.data_sharing, DataSharingFragment.class, R.drawable.ic_database));
+        fragments.add(new NavigationFragment(R.string.custom_controls, CustomControlsFragment.class, R.drawable.ic_console));
 
         SupportedDownloads supportedDownloads = new SupportedDownloads(this);
         if (supportedDownloads.getLink() != null) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.downloads, DownloadsFragment.class, R.drawable.ic_download));
+            fragments.add(new NavigationFragment(R.string.downloads, DownloadsFragment.class, R.drawable.ic_download));
         }
         if (Backup.hasBackup()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.backup, BackupFragment.class, R.drawable.ic_restore));
+            fragments.add(new NavigationFragment(R.string.backup, BackupFragment.class, R.drawable.ic_restore));
         }
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.build_prop_editor, BuildpropFragment.class, R.drawable.ic_edit));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.profile, ProfileFragment.class, R.drawable.ic_layers));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.recovery, RecoveryFragment.class, R.drawable.ic_security));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.initd, InitdFragment.class, R.drawable.ic_shell));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.other));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.donation_title, DonationFragment.class, R.drawable.ic_donation));
-        mFragments.add(new NavigationActivity.NavigationFragment(R.string.about, AboutFragment.class, R.drawable.ic_about));
-        //mFragments.add(new NavigationActivity.NavigationFragment(R.string.contributors, ContributorsFragment.class, R.drawable.ic_people));
-        //mFragments.add(new NavigationActivity.NavigationFragment(R.string.help, HelpFragment.class, R.drawable.ic_help));
+        fragments.add(new NavigationFragment(R.string.build_prop_editor, BuildpropFragment.class, R.drawable.ic_edit));
+        fragments.add(new NavigationFragment(R.string.profile, ProfileFragment.class, R.drawable.ic_layers));
+        fragments.add(new NavigationFragment(R.string.recovery, RecoveryFragment.class, R.drawable.ic_security));
+        fragments.add(new NavigationFragment(R.string.initd, InitdFragment.class, R.drawable.ic_shell));
+        fragments.add(new NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
+        fragments.add(new NavigationFragment(R.string.other));
+        fragments.add(new NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
+        fragments.add(new NavigationFragment(R.string.donation_title, DonationFragment.class, R.drawable.ic_donation));
+        fragments.add(new NavigationFragment(R.string.about, AboutFragment.class, R.drawable.ic_about));
+        //fragments.add(new NavigationFragment(R.string.contributors, ContributorsFragment.class, R.drawable.ic_people));
+        //fragments.add(new NavigationFragment(R.string.help, HelpFragment.class, R.drawable.ic_help));
+        return fragments;
+    }
+
+    private void onDetectedFragmentsLoaded(ArrayList<NavigationFragment> fragments) {
+        if (getSupportFragmentManager().isStateSaved()) {
+            mPendingFragments = fragments;
+            return;
+        }
+        applyDetectedFragments(fragments);
+    }
+
+    private void applyDetectedFragments(ArrayList<NavigationFragment> fragments) {
+        saveFragmentCache(fragments);
+        sDetectedFragments = new ArrayList<>(fragments);
+        int selectedSection = mSelection;
+        mFragments = fragments;
+        mFragmentsComplete = true;
+        appendFragments(true);
+        if (mActualFragments.get(selectedSection) != null) {
+            mSelection = selectedSection;
+            mNavigationView.setCheckedItem(selectedSection);
+        }
+        if (selectRequestedSection()) {
+            onItemSelected(mSelection, false);
+        }
     }
 
     private void init(Bundle savedInstanceState) {
@@ -318,17 +518,7 @@ public class NavigationActivity extends BaseActivity
         }
 
         appendFragments(false);
-        String section = getIntent().getStringExtra(INTENT_SECTION);
-        if (section != null) {
-            for (Map.Entry<Integer, Class<? extends Fragment>> entry : mActualFragments.entrySet()) {
-                Class<? extends Fragment> fragmentClass = entry.getValue();
-                if (fragmentClass != null && fragmentClass.getCanonicalName().equals(section)) {
-                    mSelection = entry.getKey();
-                    break;
-                }
-            }
-            getIntent().removeExtra(INTENT_SECTION);
-        }
+        selectRequestedSection();
 
         if (mSelection == 0 || mActualFragments.get(mSelection) == null) {
             mSelection = firstTab();
@@ -338,6 +528,29 @@ public class NavigationActivity extends BaseActivity
         if (AppSettings.isDataSharing(this)) {
             startService(new Intent(this, Monitor.class));
         }
+
+        if (!mMiuiWarningChecked) {
+            mMiuiWarningChecked = true;
+            Utils.showMiuiAutostartWarningIfNeeded(this);
+        }
+    }
+
+    private boolean selectRequestedSection() {
+        String section = getIntent().getStringExtra(INTENT_SECTION);
+        if (section == null) return false;
+
+        for (Map.Entry<Integer, Class<? extends Fragment>> entry : mActualFragments.entrySet()) {
+            Class<? extends Fragment> fragmentClass = entry.getValue();
+            if (fragmentClass != null && fragmentClass.getCanonicalName().equals(section)) {
+                mSelection = entry.getKey();
+                getIntent().removeExtra(INTENT_SECTION);
+                return true;
+            }
+        }
+        if (mFragmentsComplete) {
+            getIntent().removeExtra(INTENT_SECTION);
+        }
+        return false;
     }
 
     private int firstTab() {
@@ -364,9 +577,9 @@ public class NavigationActivity extends BaseActivity
             int id = navigationFragment.mId;
 
             Drawable drawable = ContextCompat.getDrawable(this,
-                        AppSettings.isSectionIcons(this)
-                        && navigationFragment.mDrawable != 0 ? navigationFragment.mDrawable :
-                        R.drawable.ic_blank);
+                    AppSettings.isSectionIcons(this)
+                            && navigationFragment.mDrawable != 0 ? navigationFragment.mDrawable :
+                            R.drawable.ic_blank);
 
             if (fragmentClass == null) {
                 lastSubMenu = menu.addSubMenu(id);
@@ -376,66 +589,70 @@ public class NavigationActivity extends BaseActivity
                         lastSubMenu.add(0, id, 0, id);
                 menuItem.setIcon(drawable);
                 menuItem.setCheckable(true);
-                if (mSelection != 0) {
-                    mNavigationView.setCheckedItem(mSelection);
-                }
                 mActualFragments.put(id, fragmentClass);
             }
         }
-        if (setShortcuts) {
+        if (mSelection != 0 && mActualFragments.get(mSelection) != null) {
+            mNavigationView.setCheckedItem(mSelection);
+        }
+        if (setShortcuts && mFragmentsComplete) {
             setShortcuts();
         }
     }
 
-    private NavigationFragment findNavigationFragmentByClass(Class<? extends Fragment> fragmentClass) {
-        if (fragmentClass == null) return null;
-        for (NavigationFragment navigationFragment : mFragments) {
-            if (fragmentClass == navigationFragment.mFragmentClass) {
-                return navigationFragment;
+    private void setShortcuts() {
+        Map<Class<? extends Fragment>, NavigationFragment> fragmentsByClass =
+                new HashMap<>(mFragments.size());
+        for (NavigationFragment fragment : mFragments) {
+            if (fragment.mFragmentClass != null) {
+                fragmentsByClass.put(fragment.mFragmentClass, fragment);
             }
         }
-        return null;
-    }
-
-    private void setShortcuts() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
-
-        PriorityQueue<Class<? extends Fragment>> queue = new PriorityQueue<>(
-                (o1, o2) -> {
-                    int opened1 = AppSettings.getFragmentOpened(o1, this);
-                    int opened2 = AppSettings.getFragmentOpened(o2, this);
-                    return opened2 - opened1;
-                });
-
-        for (Map.Entry<Integer, Class<? extends Fragment>> entry : mActualFragments.entrySet()) {
-            Class<? extends Fragment> fragmentClass = entry.getValue();
+        List<NavigationFragment> candidates = new ArrayList<>();
+        for (Class<? extends Fragment> fragmentClass : mActualFragments.values()) {
             if (fragmentClass == null || fragmentClass == SettingsFragment.class) continue;
-
-            queue.offer(fragmentClass);
+            NavigationFragment fragment = fragmentsByClass.get(fragmentClass);
+            if (fragment != null) {
+                candidates.add(fragment);
+            }
         }
-
-        List<ShortcutInfo> shortcutInfos = new ArrayList<>();
+        int generation = ++mShortcutGeneration;
         ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
-        shortcutManager.removeAllDynamicShortcuts();
-        for (int i = 0; i < 4; i++) {
-            NavigationFragment fragment = findNavigationFragmentByClass(queue.poll());
-            if (fragment == null || fragment.mFragmentClass == null) continue;
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.setAction(Intent.ACTION_VIEW);
-            intent.putExtra(INTENT_SECTION, fragment.mFragmentClass.getCanonicalName());
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        mShortcutExecutor.execute(() -> {
+            if (generation != mShortcutGeneration || shortcutManager == null) return;
 
-            ShortcutInfo shortcut = new ShortcutInfo.Builder(this,
-                    fragment.mFragmentClass.getSimpleName())
-                    .setShortLabel(getString(fragment.mId))
-                    .setLongLabel(Utils.strFormat(getString(R.string.open), getString(fragment.mId)))
-                    .setIcon(Icon.createWithResource(this, fragment.mDrawable == 0 ?
-                            R.drawable.ic_blank : fragment.mDrawable))
-                    .setIntent(intent)
-                    .build();
-            shortcutInfos.add(shortcut);
-        }
-        shortcutManager.setDynamicShortcuts(shortcutInfos);
+            Map<NavigationFragment, Integer> openedCounts = new HashMap<>(candidates.size());
+            for (NavigationFragment fragment : candidates) {
+                openedCounts.put(fragment,
+                        AppSettings.getFragmentOpened(fragment.mFragmentClass, this));
+            }
+            candidates.sort((o1, o2) ->
+                    Integer.compare(openedCounts.get(o2), openedCounts.get(o1)));
+
+            int count = Math.min(4, candidates.size());
+            List<ShortcutInfo> shortcutInfos = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                NavigationFragment fragment = candidates.get(i);
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.setAction(Intent.ACTION_VIEW);
+                intent.putExtra(INTENT_SECTION, fragment.mFragmentClass.getCanonicalName());
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(this,
+                        fragment.mFragmentClass.getSimpleName())
+                        .setShortLabel(getString(fragment.mId))
+                        .setLongLabel(Utils.strFormat(getString(R.string.open), getString(fragment.mId)))
+                        .setIcon(Icon.createWithResource(this, fragment.mDrawable == 0 ?
+                                R.drawable.ic_blank : fragment.mDrawable))
+                        .setIntent(intent)
+                        .setRank(i)
+                        .build();
+                shortcutInfos.add(shortcut);
+            }
+            if (generation == mShortcutGeneration) {
+                shortcutManager.setDynamicShortcuts(shortcutInfos);
+            }
+        });
     }
 
     public ArrayList<NavigationFragment> getFragments() {
@@ -477,7 +694,23 @@ public class NavigationActivity extends BaseActivity
             }
         }
         fragmentTransaction.commitAllowingStateLoss();
-        RootUtils.closeSU();
+        new Thread(RootUtils::closeSU).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        mShortcutExecutor.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        if (mPendingFragments != null) {
+            ArrayList<NavigationFragment> fragments = mPendingFragments;
+            mPendingFragments = null;
+            applyDetectedFragments(fragments);
+        }
     }
 
     @Override
@@ -486,6 +719,7 @@ public class NavigationActivity extends BaseActivity
 
         outState.putParcelableArrayList("fragments", mFragments);
         outState.putInt(INTENT_SECTION, mSelection);
+        outState.putBoolean(STATE_FRAGMENTS_COMPLETE, mFragmentsComplete);
     }
 
     @Override
@@ -495,18 +729,23 @@ public class NavigationActivity extends BaseActivity
     }
 
     private void onItemSelected(final int res, boolean saveOpened) {
+        if (mActualFragments.get(res) == null) return;
+
         mDrawer.closeDrawer(GravityCompat.START);
         getSupportActionBar().setTitle(getString(res));
         mNavigationView.setCheckedItem(res);
         mSelection = res;
         final Fragment fragment = getFragment(res);
+        if (fragment == null) return;
 
         if (saveOpened) {
             AppSettings.saveFragmentOpened(fragment.getClass(),
                     AppSettings.getFragmentOpened(fragment.getClass(), this) + 1,
                     this);
         }
-        setShortcuts();
+        if (mFragmentsComplete) {
+            setShortcuts();
+        }
 
         mDrawer.postDelayed(()
                         -> {
@@ -565,7 +804,7 @@ public class NavigationActivity extends BaseActivity
             dest.writeInt(mDrawable);
         }
 
-        public static final Creator CREATOR = new Creator<NavigationFragment>() {
+        public static final Creator<NavigationFragment> CREATOR = new Creator<NavigationFragment>() {
             @Override
             public NavigationFragment createFromParcel(Parcel source) {
                 return new NavigationFragment(source);
@@ -573,7 +812,7 @@ public class NavigationActivity extends BaseActivity
 
             @Override
             public NavigationFragment[] newArray(int size) {
-                return new NavigationFragment[0];
+                return new NavigationFragment[size];
             }
         };
     }

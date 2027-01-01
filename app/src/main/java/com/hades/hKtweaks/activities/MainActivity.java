@@ -21,15 +21,15 @@ package com.hades.hKtweaks.activities;
 
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import android.view.View;
 import android.widget.TextView;
 
 import com.hades.hKtweaks.R;
-import com.hades.hKtweaks.database.tools.profiles.Profiles;
 import com.hades.hKtweaks.fragments.kernel.BusCamFragment;
 import com.hades.hKtweaks.fragments.kernel.BusDispFragment;
 import com.hades.hKtweaks.fragments.kernel.BusIntFragment;
@@ -37,34 +37,21 @@ import com.hades.hKtweaks.fragments.kernel.BusMifFragment;
 import com.hades.hKtweaks.fragments.kernel.CPUVoltageCl0Fragment;
 import com.hades.hKtweaks.fragments.kernel.CPUVoltageCl1Fragment;
 import com.hades.hKtweaks.fragments.kernel.GPUFragment;
-import com.hades.hKtweaks.services.profile.Tile;
 import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.Device;
+import com.hades.hKtweaks.utils.Log;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.kernel.battery.Battery;
 import com.hades.hKtweaks.utils.kernel.bus.VoltageCam;
 import com.hades.hKtweaks.utils.kernel.bus.VoltageDisp;
 import com.hades.hKtweaks.utils.kernel.bus.VoltageInt;
 import com.hades.hKtweaks.utils.kernel.bus.VoltageMif;
-import com.hades.hKtweaks.utils.kernel.cpu.CPUBoost;
 import com.hades.hKtweaks.utils.kernel.cpu.CPUFreq;
-import com.hades.hKtweaks.utils.kernel.cpu.MSMPerformance;
-import com.hades.hKtweaks.utils.kernel.cpu.Temperature;
-import com.hades.hKtweaks.utils.kernel.cpuhotplug.Hotplug;
-import com.hades.hKtweaks.utils.kernel.cpuhotplug.QcomBcl;
 import com.hades.hKtweaks.utils.kernel.cpuvoltage.VoltageCl0;
 import com.hades.hKtweaks.utils.kernel.cpuvoltage.VoltageCl1;
-import com.hades.hKtweaks.utils.kernel.gpu.GPU;
 import com.hades.hKtweaks.utils.kernel.gpu.GPUFreqExynos;
-import com.hades.hKtweaks.utils.kernel.io.IO;
-import com.hades.hKtweaks.utils.kernel.ksm.KSM;
-import com.hades.hKtweaks.utils.kernel.misc.Vibration;
-import com.hades.hKtweaks.utils.kernel.screen.Screen;
-import com.hades.hKtweaks.utils.kernel.sound.Sound;
 import com.hades.hKtweaks.utils.kernel.spectrum.Spectrum;
-import com.hades.hKtweaks.utils.kernel.thermal.Thermal;
 import com.hades.hKtweaks.utils.kernel.vm.ZSwap;
-import com.hades.hKtweaks.utils.kernel.wake.Wake;
 import com.hades.hKtweaks.utils.kernel.boefflawakelock.BoefflaWakelock;
 import com.hades.hKtweaks.utils.root.RootUtils;
 
@@ -74,6 +61,8 @@ import java.lang.ref.WeakReference;
  * Created by willi on 14.04.16.
  */
 public class MainActivity extends BaseActivity {
+
+    private static final long STARTUP_ROOT_COMMAND_TIMEOUT_MS = 10_000;
 
     private TextView mRootAccess;
     private TextView mBusybox;
@@ -132,24 +121,54 @@ public class MainActivity extends BaseActivity {
 
     private void launch() {
         Intent intent = new Intent(this, NavigationActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (getIntent().getExtras() != null) {
             intent.putExtras(getIntent().getExtras());
         }
         startActivity(intent);
-        finish();
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
-    private static class CheckingTask extends AsyncTask<Void, Integer, Void> {
+    private static class CheckingTask {
+
+        private static final int CHECK_ROOT = 0;
+        private static final int CHECK_BUSYBOX = 1;
+        private static final int CHECK_INFO = 2;
 
         private final WeakReference<MainActivity> mRefActivity;
-
-        private boolean mHasRoot;
-        private boolean mHasBusybox;
+        private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
         private CheckingTask(MainActivity activity) {
             mRefActivity = new WeakReference<>(activity);
+        }
+
+        private void execute() {
+            new Thread(() -> {
+                StartupResult result = doInBackground();
+                mMainHandler.post(() -> onPostExecute(result));
+            }).start();
+        }
+
+        private void publishProgress(CheckProgress progress) {
+            mMainHandler.post(() -> onProgressUpdate(progress));
+        }
+
+        private enum StartupResult {
+            NO_ROOT,
+            NO_BUSYBOX,
+            READY
+        }
+
+        private static class CheckProgress {
+
+            private final int stage;
+            private final boolean success;
+
+            private CheckProgress(int stage, boolean success) {
+                this.stage = stage;
+                this.success = success;
+            }
         }
 
         private void checkInitVariables(){
@@ -158,9 +177,6 @@ public class MainActivity extends BaseActivity {
             if(BoefflaWakelock.supported()) {
                 BoefflaWakelock.CopyWakelockBlockerDefault();
             }
-
-            // If voltages are saved on Service.java, mVoltageSaved = 1
-            int mVoltageSaved = Utils.strToInt(RootUtils.getProp("hKtweaks.voltage_saved"));
 
             // Check if system is rebooted
             boolean mIsBooted = AppSettings.getBoolean("is_booted", true, mRefActivity.get());
@@ -209,6 +225,8 @@ public class MainActivity extends BaseActivity {
                 AppSettings.saveBoolean("memory_pool_percent_saved", false, mRefActivity.get());
                 AppSettings.saveString("kernel_version_old", kernel_new, mRefActivity.get());
 
+                // If voltages are saved on Service.java, mVoltageSaved = 1
+                int mVoltageSaved = Utils.strToInt(RootUtils.getProp("hKtweaks.voltage_saved"));
                 if (mVoltageSaved != 1) {
                     // Reset voltage_saved to recopy voltage stock files
                     AppSettings.saveBoolean("cl0_voltage_saved", false, mRefActivity.get());
@@ -227,11 +245,8 @@ public class MainActivity extends BaseActivity {
             // Check if hKtweaks version is changed
             String appVersionOld = AppSettings.getString("app_version_old", "", mRefActivity.get());
             String appVersionNew = Utils.appVersion();
-            AppSettings.saveBoolean("show_changelog", true, mRefActivity.get());
-
-            if (appVersionOld.equals(appVersionNew)){
-                AppSettings.saveBoolean("show_changelog", false, mRefActivity.get());
-            } else {
+            if (!appVersionOld.equals(appVersionNew)) {
+                AppSettings.saveBoolean("show_changelog", true, mRefActivity.get());
                 AppSettings.saveString("app_version_old", appVersionNew, mRefActivity.get());
             }
 
@@ -240,68 +255,81 @@ public class MainActivity extends BaseActivity {
                 Battery.getInstance(mRefActivity.get()).saveStockValues(mRefActivity.get());
             }
 
+            StringBuilder backupCommands = new StringBuilder();
+
             // Save backup of Cluster0 stock voltages
-            if (!Utils.existFile(VoltageCl0.BACKUP) || !AppSettings.getBoolean("cl0_voltage_saved", false, mRefActivity.get()) ){
+            if (!AppSettings.getBoolean("cl0_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageCl0.BACKUP))) {
                 if (VoltageCl0.supported()){
-                    RootUtils.runCommand("cp " + VoltageCl0.CL0_VOLTAGE + " " + VoltageCl0.BACKUP);
-                    AppSettings.saveBoolean("cl0_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(VoltageCl0.getPath()).append(" ").append(VoltageCl0.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("cl0_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of Cluster1 stock voltages
-            if (!Utils.existFile(VoltageCl1.BACKUP) || !AppSettings.getBoolean("cl1_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("cl1_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageCl1.BACKUP))) {
                 if (VoltageCl1.supported()){
-                    RootUtils.runCommand("cp " + VoltageCl1.CL1_VOLTAGE + " " + VoltageCl1.BACKUP);
-                    AppSettings.saveBoolean("cl1_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(VoltageCl1.getPath()).append(" ").append(VoltageCl1.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("cl1_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of Bus Mif stock voltages
-            if (!Utils.existFile(VoltageMif.BACKUP) || !AppSettings.getBoolean("busMif_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("busMif_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageMif.BACKUP))) {
                 if (VoltageMif.supported()){
-                    RootUtils.runCommand("cp " + VoltageMif.VOLTAGE + " " + VoltageMif.BACKUP);
-                    AppSettings.saveBoolean("busMif_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(VoltageMif.getPath()).append(" ").append(VoltageMif.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("busMif_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of Bus Int stock voltages
-            if (!Utils.existFile(VoltageInt.BACKUP) || !AppSettings.getBoolean("busInt_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("busInt_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageInt.BACKUP))) {
                 if (VoltageInt.supported()){
-                    RootUtils.runCommand("cp " + VoltageInt.VOLTAGE + " " + VoltageInt.BACKUP);
-                    AppSettings.saveBoolean("busInt_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(VoltageInt.getPath()).append(" ").append(VoltageInt.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("busInt_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of Bus Disp stock voltages
-            if (!Utils.existFile(VoltageDisp.BACKUP) || !AppSettings.getBoolean("busDisp_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("busDisp_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageDisp.BACKUP))) {
                 if (VoltageDisp.supported()){
-                    RootUtils.runCommand("cp " + VoltageDisp.VOLTAGE + " " + VoltageDisp.BACKUP);
-                    AppSettings.saveBoolean("busDisp_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(VoltageDisp.getPath()).append(" ").append(VoltageDisp.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("busDisp_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of Bus Cam stock voltages
-            if (!Utils.existFile(VoltageCam.BACKUP) || !AppSettings.getBoolean("busCam_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("busCam_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(VoltageCam.BACKUP))) {
                 if (VoltageCam.supported()){
-                    RootUtils.runCommand("cp " + VoltageCam.VOLTAGE + " " + VoltageCam.BACKUP);
-                    AppSettings.saveBoolean("busCam_voltage_saved", true,mRefActivity.get() );
+                    backupCommands.append("cp ").append(VoltageCam.getPath()).append(" ").append(VoltageCam.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("busCam_voltage_saved", true, mRefActivity.get());
             }
 
             // Save backup of GPU stock voltages
-            if (!Utils.existFile(GPUFreqExynos.BACKUP) || !AppSettings.getBoolean("gpu_voltage_saved", false, mRefActivity.get())){
+            if (!AppSettings.getBoolean("gpu_voltage_saved", false, mRefActivity.get())
+                    || (mIsBooted && !Utils.existFile(GPUFreqExynos.BACKUP))) {
                 if (GPUFreqExynos.getInstance().supported() && GPUFreqExynos.getInstance().hasVoltage()){
-                    RootUtils.runCommand("cp " + GPUFreqExynos.getInstance().AVAILABLE_VOLTS + " " + GPUFreqExynos.BACKUP);
-                    AppSettings.saveBoolean("gpu_voltage_saved", true, mRefActivity.get());
+                    backupCommands.append("cp ").append(GPUFreqExynos.getInstance().AVAILABLE_VOLTS).append(" ").append(GPUFreqExynos.BACKUP).append("; ");
                 }
+                AppSettings.saveBoolean("gpu_voltage_saved", true, mRefActivity.get());
+            }
+
+            if (backupCommands.length() > 0) {
+                RootUtils.runCommand(backupCommands.toString());
             }
 
             // If has MaxPoolPercent save file
             if (!AppSettings.getBoolean("max_pool_percent_saved", false, mRefActivity.get())) {
                 if (ZSwap.hasMaxPoolPercent()) {
                     RootUtils.runCommand("cp /sys/module/zswap/parameters/max_pool_percent /data/.hKtweaks/max_pool_percent");
-                    AppSettings.saveBoolean("max_pool_percent_saved", true, mRefActivity.get());
                 }
+                AppSettings.saveBoolean("max_pool_percent_saved", true, mRefActivity.get());
             }
 
             //Check memory pool percent unit
@@ -312,98 +340,91 @@ public class MainActivity extends BaseActivity {
                 AppSettings.saveBoolean("memory_pool_percent_saved", true, mRefActivity.get());
             }
 
-            // Save GPU libs version
-            AppSettings.saveString("gpu_lib_version",
-                    RootUtils.runCommand("dumpsys SurfaceFlinger | grep GLES | head -n 1 | cut -f 3,4,5 -d ','"), mRefActivity.get());
+            // SurfaceFlinger data changes after a reboot, not while reopening the app.
+            MainActivity activity = mRefActivity.get();
+            if (activity != null && (mIsBooted || AppSettings.getString(
+                    "gpu_lib_version", "", activity).isEmpty())) {
+                final android.content.Context appContext = activity.getApplicationContext();
+                new Thread(() -> {
+                    RootUtils.setCommandTimeoutForCurrentThread(STARTUP_ROOT_COMMAND_TIMEOUT_MS);
+                    try {
+                        AppSettings.saveString("gpu_lib_version",
+                                RootUtils.runCommand("dumpsys SurfaceFlinger | grep GLES | head -n 1"
+                                        + " | cut -f 3,4,5 -d ','"), appContext);
+                    } finally {
+                        RootUtils.clearCommandTimeoutForCurrentThread();
+                    }
+                }).start();
+            }
         }
 
-        @Override
-        protected Void doInBackground(Void... params) {
-            mHasRoot = RootUtils.rootAccess();
-            publishProgress(0);
-
-            if (mHasRoot) {
-                mHasBusybox = RootUtils.busyboxInstalled();
-                publishProgress(1);
-
-                if (mHasBusybox) {
-                    collectData();
-                    publishProgress(2);
+        private StartupResult doInBackground() {
+            RootUtils.setCommandTimeoutForCurrentThread(STARTUP_ROOT_COMMAND_TIMEOUT_MS);
+            try {
+                boolean hasRoot = RootUtils.rootAccess();
+                publishProgress(new CheckProgress(CHECK_ROOT, hasRoot));
+                if (!hasRoot) {
+                    return StartupResult.NO_ROOT;
                 }
 
-                checkInitVariables();
+                boolean hasBusybox = RootUtils.busyboxInstalled();
+                publishProgress(new CheckProgress(CHECK_BUSYBOX, hasBusybox));
+                if (!hasBusybox) {
+                    return StartupResult.NO_BUSYBOX;
+                }
+
+                try {
+                    prepareStartupData();
+                } catch (RuntimeException exception) {
+                    Log.e("Startup data collection failed: " + exception);
+                }
+
+                try {
+                    checkInitVariables();
+                } catch (RuntimeException exception) {
+                    Log.e("Startup initialization failed: " + exception);
+                }
+                publishProgress(new CheckProgress(CHECK_INFO, true));
+                return StartupResult.READY;
+            } finally {
+                RootUtils.clearCommandTimeoutForCurrentThread();
             }
-            return null;
         }
 
-        /**
-         * Determinate what sections are supported
-         */
-        private void collectData() {
+        private void prepareStartupData() {
             MainActivity activity = mRefActivity.get();
             if (activity == null) return;
 
-            Battery.getInstance(activity);
-            CPUBoost.getInstance();
-
-            // Assign core ctl min cpu
+            // Preserve the stored core-ctl value before fragments call getInstance() without context.
             CPUFreq.getInstance(activity);
-
-            Device.CPUInfo.getInstance();
-            Device.Input.getInstance();
-            Device.MemInfo.getInstance();
-            Device.ROMInfo.getInstance();
-            Device.TrustZone.getInstance();
-            GPU.supported();
-            Hotplug.supported();
-            IO.getInstance();
-            KSM.getInstance();
-            MSMPerformance.getInstance();
-            QcomBcl.supported();
-            Screen.supported();
-            Sound.getInstance();
-            Temperature.getInstance(activity);
-            Thermal.supported();
-            Tile.publishProfileTile(new Profiles(activity).getAllProfiles(), activity);
-            Vibration.getInstance();
-            VoltageCl0.supported();
-            VoltageCl1.supported();
-            Wake.supported();
-
         }
 
         /**
          * Let the user know what we are doing right now
          *
-         * @param values progress
-         *               0: Checking root
-         *               1: Checking busybox/toybox
-         *               2: Collecting information
+         * @param values progress updates
          */
-        @Override
-        protected void onProgressUpdate(Integer... values) {
-            super.onProgressUpdate(values);
+        private void onProgressUpdate(CheckProgress... values) {
             MainActivity activity = mRefActivity.get();
-            if (activity == null) return;
+            if (activity == null || values.length == 0) return;
 
             int red = ContextCompat.getColor(activity, R.color.red);
             int green = ContextCompat.getColor(activity, R.color.green);
-            switch (values[0]) {
-                case 0:
-                    activity.mRootAccess.setTextColor(mHasRoot ? green : red);
+            CheckProgress progress = values[0];
+            switch (progress.stage) {
+                case CHECK_ROOT:
+                    activity.mRootAccess.setTextColor(progress.success ? green : red);
                     break;
-                case 1:
-                    activity.mBusybox.setTextColor(mHasBusybox ? green : red);
+                case CHECK_BUSYBOX:
+                    activity.mBusybox.setTextColor(progress.success ? green : red);
                     break;
-                case 2:
+                case CHECK_INFO:
                     activity.mCollectInfo.setTextColor(green);
                     break;
             }
         }
 
-        @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
+        private void onPostExecute(StartupResult result) {
             MainActivity activity = mRefActivity.get();
             if (activity == null) return;
 
@@ -412,15 +433,18 @@ public class MainActivity extends BaseActivity {
              * launch text activity which let the user know
              * what the problem is.
              */
-            if (!mHasRoot || !mHasBusybox) {
+            if (result != StartupResult.READY) {
+                boolean hasRoot = result != StartupResult.NO_ROOT;
                 Intent intent = new Intent(activity, TextActivity.class);
-                intent.putExtra(TextActivity.MESSAGE_INTENT, activity.getString(mHasRoot ?
+                intent.putExtra(TextActivity.MESSAGE_INTENT, activity.getString(hasRoot ?
                         R.string.no_busybox : R.string.no_root));
                 intent.putExtra(TextActivity.SUMMARY_INTENT,
-                        mHasRoot ? "https://play.google.com/store/apps/details?id=stericson.busybox" :
+                        hasRoot ? "https://github.com/Magisk-Modules-Repo/busybox-ndk" :
                                 "https://www.google.com/search?site=&source=hp&q=root+"
                                         + Device.getVendor() + "+" + Device.getModel());
                 activity.startActivity(intent);
+                activity.overridePendingTransition(
+                        android.R.anim.fade_in, android.R.anim.fade_out);
                 activity.finish();
 
                 return;

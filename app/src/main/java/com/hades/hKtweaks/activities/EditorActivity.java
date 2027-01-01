@@ -39,7 +39,6 @@ public class EditorActivity extends BaseActivity {
 
     public static final String TITLE_INTENT = "title";
     public static final String TEXT_INTENT = "text";
-    private static final String EDITTEXT_INTENT = "edittext";
 
     private AppCompatEditText mEditText;
 
@@ -54,17 +53,13 @@ public class EditorActivity extends BaseActivity {
             getSupportActionBar().setTitle(title);
         }
 
-        CharSequence text = getIntent().getCharSequenceExtra(TEXT_INTENT);
         mEditText = findViewById(R.id.edittext);
-        if (text != null) {
-            mEditText.append(text);
+        if (savedInstanceState == null) {
+            CharSequence text = getIntent().getCharSequenceExtra(TEXT_INTENT);
+            if (text != null) {
+                mEditText.append(text);
+            }
         }
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putCharSequence(EDITTEXT_INTENT, mEditText.getText());
     }
 
     @Override

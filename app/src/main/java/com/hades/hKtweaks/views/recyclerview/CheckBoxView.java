@@ -47,26 +47,18 @@ public class CheckBoxView extends RecyclerViewItem {
         mSummary = mView.findViewById(R.id.summary);
         mCheckbox = mView.findViewById(R.id.chbox);
 
+        mCheckbox.setOnCheckedChangeListener(null);
+        mView.setOnClickListener(null);
+
         super.onCreateView(mView);
 
-        mView.setEnabled(mEnabled);
-
-        mView.setOnClickListener(v -> {
-            mCheckbox.setChecked(!mChecked);
-            if (mSummary != null && mSummaryOnText != null && mSummaryOffText != null) {
-                refresh();
-            }
-        });
-
+        mView.setOnClickListener(v -> mCheckbox.setChecked(!mChecked));
 
         mCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
             mChecked = isChecked;
-            List<OnCheckboxListener> applied = new ArrayList<>();
-            for (OnCheckboxListener OnCheckboxListener : mOnCheckboxListeners) {
-                if (applied.indexOf(OnCheckboxListener) == -1) {
-                    OnCheckboxListener.onChanged(CheckBoxView.this, isChecked);
-                    applied.add(OnCheckboxListener);
-                }
+            updateSummary();
+            for (OnCheckboxListener onCheckboxListener : mOnCheckboxListeners) {
+                onCheckboxListener.onChanged(CheckBoxView.this, isChecked);
             }
         });
     }
@@ -114,12 +106,25 @@ public class CheckBoxView extends RecyclerViewItem {
         return mChecked;
     }
 
-    public void addOnCheckboxListener(OnCheckboxListener OnCheckboxListener) {
-        mOnCheckboxListeners.add(OnCheckboxListener);
+    public void addOnCheckboxListener(OnCheckboxListener onCheckboxListener) {
+        if (!mOnCheckboxListeners.contains(onCheckboxListener)) {
+            mOnCheckboxListeners.add(onCheckboxListener);
+        }
     }
 
     public void clearOnCheckboxListener() {
         mOnCheckboxListeners.clear();
+    }
+
+    private void updateSummary() {
+        if (mSummary == null) {
+            return;
+        }
+        if (mSummaryOnText != null && mSummaryOffText != null) {
+            mSummary.setText(mChecked ? mSummaryOnText : mSummaryOffText);
+        } else {
+            mSummary.setText(mSummaryText);
+        }
     }
 
     @Override
@@ -133,22 +138,33 @@ public class CheckBoxView extends RecyclerViewItem {
                 mTitle.setVisibility(View.GONE);
             }
         }
-        if (mSummary != null && mSummaryText != null) {
-            mSummary.setText(mSummaryText);
-        }
-        if (mSummary != null && mSummaryOnText != null && mSummaryOffText != null){
-            if (mChecked) {
-                mSummary.setText(mSummaryOnText);
-            }else {
-                mSummary.setText(mSummaryOffText);
-            }
-        }
+        updateSummary();
         if (mView != null) mView.setEnabled(mEnabled);
         if (mCheckbox != null) {
             mCheckbox.setChecked(mChecked);
             mCheckbox.setEnabled(mEnabled);
             mCheckbox.setAlpha(mAlpha);
         }
+    }
+
+    @Override
+    boolean recyclable() {
+        return true;
+    }
+
+    @Override
+    void onRecycle() {
+        if (mCheckbox != null) {
+            mCheckbox.setOnCheckedChangeListener(null);
+        }
+        if (mView != null) {
+            mView.setOnClickListener(null);
+        }
+        mTitle = null;
+        mSummary = null;
+        mCheckbox = null;
+        mView = null;
+        super.onRecycle();
     }
 
 

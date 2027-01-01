@@ -95,7 +95,6 @@ public class ProfileFragment extends RecyclerViewFragment {
     private Dialog mApplyDialog;
     private Profiles.ProfileItem mExportProfile;
     private Dialog mOptionsDialog;
-    private Dialog mDonateDialog;
     private ImportProfile mImportProfile;
     private Dialog mSelectDialog;
 
@@ -177,9 +176,6 @@ public class ProfileFragment extends RecyclerViewFragment {
         }
         if (mOptionsDialog != null) {
             mOptionsDialog.show();
-        }
-        if (mDonateDialog != null) {
-            mDonateDialog.show();
         }
         if (mImportProfile != null) {
             showImportDialog(mImportProfile);
@@ -539,7 +535,7 @@ public class ProfileFragment extends RecyclerViewFragment {
             for (Profiles.ProfileItem.CommandItem command : commands) {
                 CPUFreq.ApplyCpu applyCpu;
                 if (command.getCommand().startsWith("#")
-                        & ((applyCpu =
+                        && ((applyCpu =
                         new CPUFreq.ApplyCpu(command.getCommand().substring(1))).toString() != null)) {
                     for (String applyCpuCommand : ApplyOnBoot.getApplyCpu(applyCpu, RootUtils.getSU())) {
                         commandsText.append(applyCpuCommand).append("\n");
@@ -548,7 +544,9 @@ public class ProfileFragment extends RecyclerViewFragment {
                     commandsText.append(command.getCommand()).append("\n");
                 }
             }
-            commandsText.setLength(commandsText.length() - 1);
+            if (commandsText.length() > 0) {
+                commandsText.setLength(commandsText.length() - 1);
+            }
 
             if (mCodeText != null) {
                 mCodeText.setText(commandsText.toString());

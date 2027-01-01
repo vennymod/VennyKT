@@ -63,10 +63,14 @@ public class CPUVoltageCl0Fragment extends RecyclerViewFragment {
         final List<String> voltages = VoltageCl0.getVoltages();
         final List<String> voltagesStock = VoltageCl0.getStockVoltages();
 
-        if (freqs != null && voltages != null && voltagesStock != null && freqs.size() == voltages.size()) {
+        if (freqs != null && voltages != null && voltagesStock != null
+                && freqs.size() == voltages.size()
+                && freqs.size() == voltagesStock.size()) {
 
             CardView freqCard = new CardView(getActivity());
-            freqCard.setTitle(getString(R.string.cpuCl0_volt_control));
+            freqCard.setTitle(getString(VoltageCl0.isSingleCluster()
+                    ? R.string.cpu_voltage
+                    : R.string.cpuCl0_volt_control));
 
             List<String> progress = new ArrayList<>();
             for (float i = mVoltMinValue; i < (mVoltMaxValue + mVoltStep); i += mVoltStep) {
@@ -105,7 +109,9 @@ public class CPUVoltageCl0Fragment extends RecyclerViewFragment {
             }
 
             TitleView tunables = new TitleView();
-            tunables.setText(getString(R.string.cpuCl0_volt));
+            tunables.setText(getString(VoltageCl0.isSingleCluster()
+                    ? R.string.cpu_voltage
+                    : R.string.cpuCl0_volt));
             items.add(tunables);
 
             for (int i = 0; i < freqs.size(); i++) {
@@ -123,13 +129,7 @@ public class CPUVoltageCl0Fragment extends RecyclerViewFragment {
         Boolean enableSeekbar = AppSettings.getBoolean("CpuCl0_global_volts", true, getActivity());
         int global = AppSettings.getInt("CpuCl0_seekbarPref_value", mDefZeroPosition, getActivity());
 
-        int value = 0;
-        for (int i = 0; i < progress.size(); i++) {
-            if (i == global){
-                value = i;
-                break;
-            }
-        }
+        int value = progress.isEmpty() ? 0 : Math.max(0, Math.min(global, progress.size() - 1));
 
         seekbar.setTitle(getString(R.string.cpu_volt_profile));
         seekbar.setSummary(getString(R.string.cpu_volt_profile_summary));
@@ -146,8 +146,8 @@ public class CPUVoltageCl0Fragment extends RecyclerViewFragment {
                     String volt = String.valueOf(Utils.strToFloat(voltagesStock.get(i)) + Utils.strToFloat(value));
                     String freq = freqs.get(i);
                     VoltageCl0.setVoltage(freq, volt, getActivity());
-                    AppSettings.saveInt("CpuCl0_seekbarPref_value", position, getActivity());
                 }
+                AppSettings.saveInt("CpuCl0_seekbarPref_value", position, getActivity());
                 getHandler().postDelayed(CPUVoltageCl0Fragment.this::reload, 200);
             }
             @Override
@@ -207,7 +207,9 @@ public class CPUVoltageCl0Fragment extends RecyclerViewFragment {
         List<String> voltagesStock = VoltageCl0.getStockVoltages();
 
         if (freqs != null && voltages != null && voltagesStock != null) {
-            for (int i = 0; i < mVoltages.size(); i++) {
+            int count = Math.min(mVoltages.size(),
+                    Math.min(freqs.size(), Math.min(voltages.size(), voltagesStock.size())));
+            for (int i = 0; i < count; i++) {
                 seekbarInit(mVoltages.get(i), freqs.get(i), voltages.get(i), voltagesStock.get(i));
             }
             List<String> progress = new ArrayList<>();

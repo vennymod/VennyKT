@@ -20,7 +20,6 @@
 package com.hades.hKtweaks.fragments;
 
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -53,7 +52,7 @@ public abstract class BaseFragment extends Fragment {
                 .OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
-                view.getViewTreeObserver().removeGlobalOnLayoutListener(this);
+                view.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                 if (getActivity() == null) return;
                 onViewFinished();
             }
@@ -79,18 +78,16 @@ public abstract class BaseFragment extends Fragment {
     }
 
     public void requestPermission(int request, String... permissions) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            List<String> needrequest = new ArrayList<>();
-            for (String permission : permissions) {
-                if (ContextCompat.checkSelfPermission(getActivity(), permission)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    needrequest.add(permission);
-                }
+        List<String> needrequest = new ArrayList<>();
+        for (String permission : permissions) {
+            if (ContextCompat.checkSelfPermission(getActivity(), permission)
+                    != PackageManager.PERMISSION_GRANTED) {
+                needrequest.add(permission);
             }
-            if (needrequest.size() > 0) {
-                requestPermissions(needrequest.toArray(new String[needrequest.size()]), request);
-                return;
-            }
+        }
+        if (needrequest.size() > 0) {
+            requestPermissions(needrequest.toArray(new String[needrequest.size()]), request);
+            return;
         }
         onPermissionGranted(request);
     }

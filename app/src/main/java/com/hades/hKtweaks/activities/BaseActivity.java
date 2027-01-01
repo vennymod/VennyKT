@@ -23,7 +23,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.LocaleList;
 import androidx.annotation.Nullable;
@@ -62,7 +61,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         setTheme(theme.getStyle());
         super.onCreate(savedInstanceState);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && setStatusBarColor()) {
+        if (setStatusBarColor()) {
             Window window = getWindow();
             window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -73,35 +72,22 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context newBase) {
         if (AppSettings.isForceEnglish(newBase)) {
-            super.attachBaseContext(wrap(newBase, new Locale("en_US")));
+            super.attachBaseContext(wrap(newBase, Locale.US));
         } else {
             super.attachBaseContext(newBase);
         }
     }
 
     public static ContextWrapper wrap(Context context, Locale newLocale) {
-
         Resources res = context.getResources();
         Configuration configuration = res.getConfiguration();
+        configuration.setLocale(newLocale);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            configuration.setLocale(newLocale);
+        LocaleList localeList = new LocaleList(newLocale);
+        LocaleList.setDefault(localeList);
+        configuration.setLocales(localeList);
 
-            LocaleList localeList = new LocaleList(newLocale);
-            LocaleList.setDefault(localeList);
-            configuration.setLocales(localeList);
-
-            context = context.createConfigurationContext(configuration);
-
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            configuration.setLocale(newLocale);
-            context = context.createConfigurationContext(configuration);
-        } else {
-            configuration.locale = newLocale;
-            res.updateConfiguration(configuration, res.getDisplayMetrics());
-        }
-
-        return new ContextWrapper(context);
+        return new ContextWrapper(context.createConfigurationContext(configuration));
     }
 
     public AppBarLayout getAppBarLayout() {
