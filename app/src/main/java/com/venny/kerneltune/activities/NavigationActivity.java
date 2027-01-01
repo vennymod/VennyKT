@@ -644,7 +644,7 @@ public class NavigationActivity extends BaseActivity
     private void initTopTabs(Toolbar toolbar) {
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
-            actionBar.setTitle(R.string.app_name);
+            actionBar.setDisplayShowTitleEnabled(false);
         }
         mTabLayout = findViewById(R.id.navigation_tabs);
         mViewPager = findViewById(R.id.navigation_viewpager);
