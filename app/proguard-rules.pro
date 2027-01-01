@@ -30,3 +30,8 @@
     public <init>(android.content.Context, android.util.AttributeSet, int);
     public <init>(android.content.Context, android.util.AttributeSet, int, int);
 }
+
+# Keep libsu RootService subclasses instantiated by reflection in the root process.
+-keep class * extends com.topjohnwu.superuser.ipc.RootService {
+    public <init>();
+}

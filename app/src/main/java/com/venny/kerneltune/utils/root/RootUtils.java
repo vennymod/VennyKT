@@ -19,40 +19,93 @@
  */
 package com.venny.kerneltune.utils.root;
 
-import com.venny.kerneltune.utils.Log;
-import com.venny.kerneltune.utils.Utils;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.RemoteException;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import com.topjohnwu.superuser.Shell;
+import com.topjohnwu.superuser.ipc.RootService;
+import com.topjohnwu.superuser.nio.FileSystemManager;
+import com.venny.kerneltune.services.root.RootFileService;
+import com.venny.kerneltune.utils.Log;
+
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Created by willi on 30.12.15.
  */
 public class RootUtils {
 
-    private static final long ROOT_ACCESS_TIMEOUT_MS = 15_000;
-    private static final ScheduledExecutorService sTimeoutExecutor =
-            Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "RootUtils-Timeout");
-                t.setDaemon(true);
-                return t;
-            });
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean sBindRequested = new AtomicBoolean();
 
+    private static volatile Context sAppContext;
+    private static volatile FileSystemManager sRemoteFs;
     private static volatile SU sInstance;
     private static final ThreadLocal<Long> sCommandTimeoutMillis = new ThreadLocal<>();
 
+    private static final ServiceConnection sFsConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            try {
+                sRemoteFs = FileSystemManager.getRemote(binder);
+            } catch (RemoteException e) {
+                Log.e("Failed to connect RootFileService: " + e.getMessage());
+                sBindRequested.set(false);
+            }
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            sRemoteFs = null;
+            sBindRequested.set(false);
+        }
+    };
+
+    public static void init(Context context) {
+        sAppContext = context.getApplicationContext();
+    }
+
+    public static void bindRootService() {
+        if (sRemoteFs != null || sAppContext == null) {
+            return;
+        }
+        if (!sBindRequested.compareAndSet(false, true)) {
+            return;
+        }
+        Intent intent = new Intent(sAppContext, RootFileService.class);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            RootService.bind(intent, sFsConnection);
+        } else {
+            sMainHandler.post(() -> RootService.bind(intent, sFsConnection));
+        }
+    }
+
+    public static FileSystemManager getRemoteFileSystem() {
+        FileSystemManager fs = sRemoteFs;
+        if (fs == null && sAppContext != null && Boolean.TRUE.equals(Shell.isAppGrantedRoot())) {
+            bindRootService();
+        }
+        return fs;
+    }
+
     public static boolean rootAccess() {
-        SU su = getSU();
-        String result = su.runCommand("echo /testRoot/", ROOT_ACCESS_TIMEOUT_MS);
-        return !su.mDenied && result.contains("/testRoot/");
+        Shell shell = Shell.getShell();
+        boolean granted = shell.isRoot();
+        if (granted) {
+            bindRootService();
+        }
+        return granted;
     }
 
     public static boolean busyboxInstalled() {
@@ -89,8 +142,10 @@ public class RootUtils {
     }
 
     public static synchronized void closeSU() {
-        if (sInstance != null) sInstance.close();
-        sInstance = null;
+        if (sInstance != null) {
+            sInstance.close(true);
+            sInstance = null;
+        }
     }
 
     public static String runCommand(String command) {
@@ -115,54 +170,46 @@ public class RootUtils {
     }
 
     public static synchronized SU getSU() {
-        if (sInstance == null || sInstance.mClosed || sInstance.mDenied) {
-            if (sInstance != null && !sInstance.mClosed) {
-                sInstance.close();
-            }
-            sInstance = new SU();
+        if (sInstance == null || sInstance.isClosed() || sInstance.mDenied) {
+            sInstance = new SU(Shell.getShell(), true, false);
         }
         return sInstance;
     }
 
-    /*
-     * Based on AndreiLux's SU code in Synapse
-     * https://github.com/AndreiLux/Synapse/blob/master/src/main/java/com/af/synapse/utils/Utils.java#L238
-     */
     public static class SU {
 
-        private Process mProcess;
-        private BufferedWriter mWriter;
-        private BufferedReader mReader;
-        private final boolean mRoot;
+        private final Shell mShell;
+        private final boolean mShared;
+        private final boolean mLog;
         private volatile boolean mClosed;
         public volatile boolean mDenied;
-        private boolean mFirstTry;
-        private boolean mLog;
-
-        private final ReentrantLock mLock = new ReentrantLock();
 
         public SU() {
             this(true, false);
         }
 
         public SU(boolean root, boolean log) {
-            mRoot = root;
-            try {
-                if (log) {
-                    Log.i(String.format("%s initialized", root ? "SU" : "SH"));
-                }
-                mFirstTry = true;
-                mProcess = Runtime.getRuntime().exec(root ? "su" : "sh");
-                mWriter = new BufferedWriter(new OutputStreamWriter(mProcess.getOutputStream()));
-                mReader = new BufferedReader(new InputStreamReader(mProcess.getInputStream()));
-                mLog = log;
-            } catch (IOException ignored) {
-                if (log) {
-                    Log.e(root ? "Failed to run shell as su" : "Failed to run shell as sh");
-                }
-                mDenied = true;
-                mClosed = true;
+            mShared = false;
+            mLog = log;
+            mShell = Shell.Builder.create()
+                    .setFlags(root ? Shell.FLAG_MOUNT_MASTER : Shell.FLAG_NON_ROOT_SHELL)
+                    .setTimeout(15)
+                    .build();
+            mDenied = root && !mShell.isRoot();
+            if (log) {
+                Log.i(String.format("%s initialized", root ? "SU" : "SH"));
             }
+        }
+
+        private SU(Shell shell, boolean shared, boolean log) {
+            mShell = shell;
+            mShared = shared;
+            mLog = log;
+            mDenied = !shell.isRoot();
+        }
+
+        private boolean isClosed() {
+            return mClosed || !mShell.isAlive();
         }
 
         public String runCommand(final String command) {
@@ -170,99 +217,42 @@ public class RootUtils {
         }
 
         public String runCommand(final String command, long timeoutMillis) {
-            if (mClosed) return "";
+            if (isClosed()) return "";
             try {
-                mLock.lock();
-
-                StringBuilder sb = new StringBuilder();
-                String callback = "/shellCallback/";
-                mWriter.write(command + "\necho " + callback + "\n");
-                mWriter.flush();
-
-                int i;
-                char[] buffer = new char[4096];
-                ScheduledFuture<?> timeout = null;
+                List<String> out = new ArrayList<>();
+                Shell.Job job = mShell.newJob().add(command).to(out, null);
                 if (timeoutMillis > 0) {
-                    timeout = sTimeoutExecutor.schedule(() -> {
-                        mDenied = true;
-                        abort();
-                        Log.e("Timed out waiting for root command: " + command);
-                    }, timeoutMillis, TimeUnit.MILLISECONDS);
+                    job.enqueue().get(timeoutMillis, TimeUnit.MILLISECONDS);
+                } else {
+                    job.exec();
                 }
-                try {
-                    while (!mClosed) {
-                        int count = mReader.read(buffer);
-                        if (count < 0) {
-                            throw new IOException("Shell closed before returning command output");
-                        }
-                        sb.append(buffer, 0, count);
-                        int searchFrom = Math.max(0, sb.length() - count - callback.length());
-                        if ((i = sb.indexOf(callback, searchFrom)) > -1) {
-                            sb.delete(i, i + callback.length());
-                            break;
-                        }
-                    }
-                } finally {
-                    if (timeout != null) {
-                        timeout.cancel(false);
-                    }
-                }
-                mFirstTry = false;
+                String output = out.isEmpty() ? "" : String.join("\n", out).trim();
                 if (mLog) {
-                    Log.i("run: " + command + " output: " + sb.toString().trim());
+                    Log.i("run: " + command + " output: " + output);
                 }
-
-                return sb.toString().trim();
-            } catch (IOException e) {
-                mClosed = true;
-                e.printStackTrace();
-                if (mFirstTry) mDenied = true;
-            } finally {
-                mLock.unlock();
+                return output;
+            } catch (TimeoutException e) {
+                Log.e("Timed out waiting for root command: " + command);
+                close(true);
+            } catch (Exception e) {
+                Log.e("Root command failed: " + command + " (" + e.getMessage() + ")");
             }
             return "";
         }
 
-        private void abort() {
-            mClosed = true;
-            if (mProcess != null) {
-                mProcess.destroy();
-            }
-        }
-
         public void close() {
-            mLock.lock();
-            try {
-                mClosed = true;
-                if (mWriter != null) {
-                    mWriter.write("exit\n");
-                    mWriter.flush();
-                    mWriter.close();
-                }
-                if (mReader != null) {
-                    mReader.close();
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            } finally {
-                mLock.unlock();
-            }
+            close(false);
+        }
 
-            if (mProcess != null) {
+        private void close(boolean force) {
+            if (mClosed) return;
+            mClosed = true;
+            if (force || !mShared || !mShell.isAlive()) {
                 try {
-                    mProcess.waitFor();
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-
-                mProcess.destroy();
-                if (mLog) {
-                    Log.i(Utils.strFormat("%s mClosed: %d",
-                            mRoot ? "SU" : "SH", mProcess.exitValue()));
+                    mShell.close();
+                } catch (IOException ignored) {
                 }
             }
         }
-
     }
-
 }
