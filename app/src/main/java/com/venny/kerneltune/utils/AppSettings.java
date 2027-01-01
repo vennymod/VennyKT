@@ -177,7 +177,7 @@ public class AppSettings {
     }
 
     public static int getRecoveryOption(Context context) {
-        return Prefs.getInt(RECOVERY_OPTION, 0, context);
+        return Prefs.getInt(RECOVERY_OPTION, 1, context);
     }
 
     public static void saveRecoveryOption(int value, Context context) {
