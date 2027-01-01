@@ -40,9 +40,10 @@ public class SupportedDownloads {
 
     public SupportedDownloads(Context context) {
         try {
-            String json = Utils.existFile(context.getFilesDir() + "/downloads.json") ?
-                    Utils.readFile(context.getFilesDir() + "/downloads.json", false) :
-                    Utils.readAssetFile(context, "downloads.json");
+            String json = Utils.readFile(context.getFilesDir() + "/downloads.json", false);
+            if (json == null) {
+                json = Utils.readAssetFile(context, "downloads.json");
+            }
             JSONArray devices = new JSONArray(json);
             for (int i = 0; i < devices.length(); i++) {
                 JSONObject device = devices.getJSONObject(i);

@@ -63,10 +63,9 @@ public class Recovery {
                 return recoveryType.getWipeData();
             case WIPE_CACHE:
                 return recoveryType.getWipeCache();
-            case FLASH_ZIP:
+            default:
                 return recoveryType.getFlashZip(mFile);
         }
-        return null;
     }
 
     private abstract class RecoveryType {

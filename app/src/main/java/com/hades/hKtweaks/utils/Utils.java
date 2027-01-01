@@ -31,14 +31,14 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
-import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
-import androidx.appcompat.app.AlertDialog;
 import android.text.Html;
 import android.util.Base64;
 import android.view.Display;
@@ -51,6 +51,7 @@ import com.hades.hKtweaks.activities.StartActivity;
 import com.hades.hKtweaks.activities.StartActivityMaterial;
 import com.hades.hKtweaks.utils.root.RootFile;
 import com.hades.hKtweaks.utils.root.RootUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -61,7 +62,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
@@ -69,7 +69,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -101,7 +101,7 @@ public class Utils {
         } catch (JSONException ignored) {
             Log.e("Can't read changelog, no release information provided");
         }
-        AlertDialog.Builder alert = new AlertDialog.Builder(context);
+        MaterialAlertDialogBuilder alert = new MaterialAlertDialogBuilder(context);
         alert.setTitle(String.format(context.getString(R.string.changelog), versionName ));
         alert.setMessage(changelog.toString());
         alert.setPositiveButton(context.getString(R.string.close), (dialog, id) -> {
@@ -112,11 +112,7 @@ public class Utils {
     }
 
     public static void startService(Context context, Intent intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent);
-        } else {
-            context.startService(intent);
-        }
+        context.startForegroundService(intent);
     }
 
     public static String upperCaseEachWord(String text) {
@@ -133,22 +129,17 @@ public class Utils {
     }
 
     public static boolean isScreenOn(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-            DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-            for (Display display : dm.getDisplays()) {
-                if (display.getState() != Display.STATE_OFF) {
-                    return true;
-                }
+        DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+        for (Display display : dm.getDisplays()) {
+            if (display.getState() != Display.STATE_OFF) {
+                return true;
             }
-            return false;
-        } else {
-            PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            return powerManager.isScreenOn();
         }
+        return false;
     }
 
     public static String getRandomString(int length) {
-        Random random = new Random();
+        ThreadLocalRandom random = ThreadLocalRandom.current();
         StringBuilder text = new StringBuilder();
         String chars = "abcdefghijklmnopqrstuvwxyz0123456789";
         for (int i = 0; i < length; i++) {
@@ -183,10 +174,10 @@ public class Utils {
     public static void setupStartActivity(Context context) {
         PackageManager pm = context.getPackageManager();
         if (Utils.hideStartActivity()) {
-            pm.setComponentEnabledSetting(new ComponentName(context, StartActivity.class),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(new ComponentName(context, StartActivityMaterial.class),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            setComponentEnabled(pm, new ComponentName(context, StartActivity.class),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+            setComponentEnabled(pm, new ComponentName(context, StartActivityMaterial.class),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
         } else {
             setStartActivity(Prefs.getBoolean("materialicon", false, context), context);
         }
@@ -194,19 +185,22 @@ public class Utils {
 
     public static void setStartActivity(boolean material, Context context) {
         PackageManager pm = context.getPackageManager();
-        pm.setComponentEnabledSetting(new ComponentName(context, StartActivity.class),
+        setComponentEnabled(pm, new ComponentName(context, StartActivity.class),
                 material ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED :
-                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-        pm.setComponentEnabledSetting(new ComponentName(context, StartActivityMaterial.class),
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+        setComponentEnabled(pm, new ComponentName(context, StartActivityMaterial.class),
                 material ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+    }
+
+    private static void setComponentEnabled(PackageManager pm, ComponentName component, int state) {
+        if (pm.getComponentEnabledSetting(component) != state) {
+            pm.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP);
+        }
     }
 
     public static boolean hideStartActivity() {
-        RootUtils.SU su = new RootUtils.SU(false, false);
-        String prop = su.runCommand("getprop ro.kerneladiutor.hide");
-        su.close();
-        return prop != null && prop.equals("true");
+        return "true".equals(RootUtils.getProp("ro.kerneladiutor.hide"));
     }
 
     public static boolean isServiceRunning(Class<?> serviceClass, Context context) {
@@ -232,11 +226,7 @@ public class Utils {
     }
 
     public static CharSequence htmlFrom(String text) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            return Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY);
-        } else {
-            return Html.fromHtml(text);
-        }
+        return Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY);
     }
 
     public static String getPath(Uri uri, Context context) {
@@ -288,17 +278,9 @@ public class Utils {
             return null;
         }
 
-        InputStream is;
-        try {
-            is = new FileInputStream(updateFile);
-        } catch (FileNotFoundException e) {
-            Log.e("Exception while getting FileInputStream " + e.getMessage());
-            return null;
-        }
-
         byte[] buffer = new byte[8192];
         int read;
-        try {
+        try (InputStream is = new FileInputStream(updateFile)) {
             while ((read = is.read(buffer)) > 0) {
                 digest.update(buffer, 0, read);
             }
@@ -308,14 +290,11 @@ public class Utils {
             // Fill to 32 chars
             output = String.format("%32s", output).replace(' ', '0');
             return output;
+        } catch (FileNotFoundException e) {
+            Log.e("Exception while getting FileInputStream " + e.getMessage());
+            return null;
         } catch (IOException e) {
             throw new RuntimeException("Unable to process file for MD5", e);
-        } finally {
-            try {
-                is.close();
-            } catch (IOException e) {
-                Log.e("Exception on closing MD5 input stream " + e.getMessage());
-            }
         }
     }
 
@@ -325,13 +304,9 @@ public class Utils {
     }
 
     public static String readAssetFile(Context context, String file) {
-        InputStream input = null;
-        BufferedReader buf = null;
-        try {
+        try (InputStream input = context.getAssets().open(file);
+             BufferedReader buf = new BufferedReader(new InputStreamReader(input))) {
             StringBuilder s = new StringBuilder();
-            input = context.getAssets().open(file);
-            buf = new BufferedReader(new InputStreamReader(input));
-
             String str;
             while ((str = buf.readLine()) != null) {
                 s.append(str).append("\n");
@@ -339,13 +314,6 @@ public class Utils {
             return s.toString().trim();
         } catch (IOException e) {
             Log.e("Unable to read " + file);
-        } finally {
-            try {
-                if (input != null) input.close();
-                if (buf != null) buf.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
         }
         return null;
     }
@@ -435,7 +403,7 @@ public class Utils {
     }
 
     public static int getOrientation(Activity activity) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInMultiWindowMode() ?
+        return activity.isInMultiWindowMode() ?
                 Configuration.ORIENTATION_PORTRAIT : activity.getResources().getConfiguration().orientation;
     }
 
@@ -444,11 +412,7 @@ public class Utils {
     }
 
     public static boolean isPropRunning(String key, RootUtils.SU su) {
-        try {
-            return su.runCommand("getprop | grep " + key).split("]:")[1].contains("running");
-        } catch (Exception ignored) {
-            return false;
-        }
+        return "running".equals(su.runCommand("getprop init.svc." + key));
     }
 
     public static boolean hasProp(String key) {
@@ -456,11 +420,7 @@ public class Utils {
     }
 
     public static boolean hasProp(String key, RootUtils.SU su) {
-        try {
-            return !su.runCommand("getprop | grep " + key).isEmpty();
-        } catch (Exception ignored) {
-            return false;
-        }
+        return !su.runCommand("getprop init.svc." + key).isEmpty();
     }
 
     public static void writeFile(String path, String text, boolean append, boolean asRoot) {
@@ -469,23 +429,26 @@ public class Utils {
             return;
         }
 
-        FileWriter writer = null;
-        try {
-            writer = new FileWriter(path, append);
+        try (FileWriter writer = new FileWriter(path, append)) {
             writer.write(text);
             writer.flush();
         } catch (IOException e) {
             Log.e("Failed to write " + path);
-        } finally {
-            try {
-                if (writer != null) writer.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
         }
     }
 
     public static String readFile(String file) {
+        String value = readFile(file, false);
+        if (value != null) {
+            return value;
+        }
+        try {
+            Os.stat(file);
+        } catch (ErrnoException e) {
+            if (e.errno == OsConstants.ENOENT || e.errno == OsConstants.ENOTDIR) {
+                return "";
+            }
+        }
         return readFile(file, true);
     }
 
@@ -498,10 +461,7 @@ public class Utils {
             return new RootFile(file, su).readFile();
         }
 
-        BufferedReader buf = null;
-        try {
-            buf = new BufferedReader(new FileReader(file));
-
+        try (BufferedReader buf = new BufferedReader(new FileReader(file))) {
             StringBuilder stringBuilder = new StringBuilder();
             String line;
             while ((line = buf.readLine()) != null) {
@@ -510,17 +470,19 @@ public class Utils {
 
             return stringBuilder.toString().trim();
         } catch (IOException ignored) {
-        } finally {
-            try {
-                if (buf != null) buf.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
         }
         return null;
     }
 
     public static boolean existFile(String file) {
+        try {
+            Os.stat(file);
+            return true;
+        } catch (ErrnoException e) {
+            if (e.errno == OsConstants.ENOENT || e.errno == OsConstants.ENOTDIR) {
+                return false;
+            }
+        }
         return existFile(file, true);
     }
 
@@ -530,6 +492,56 @@ public class Utils {
 
     public static boolean existFile(String file, RootUtils.SU su) {
         return su == null ? new File(file).exists() : new RootFile(file, su).exists();
+    }
+
+    private static Boolean sMiuiOrHyperOs;
+
+    public static boolean isMiuiOrHyperOs() {
+        if (sMiuiOrHyperOs == null) {
+            boolean detected = false;
+            try {
+                Class<?> systemProperties = Class.forName("android.os.SystemProperties");
+                String miui = (String) systemProperties.getMethod("get", String.class)
+                        .invoke(null, "ro.miui.ui.version.name");
+                String hyperOs = (String) systemProperties.getMethod("get", String.class)
+                        .invoke(null, "ro.mi.os.version.name");
+                detected = (miui != null && !miui.isEmpty())
+                        || (hyperOs != null && !hyperOs.isEmpty());
+            } catch (Exception ignored) {
+            }
+            sMiuiOrHyperOs = detected;
+        }
+        return sMiuiOrHyperOs;
+    }
+
+    public static void openMiuiAutostartSettings(Context context) {
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName("com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+        try {
+            context.startActivity(intent);
+        } catch (ActivityNotFoundException ignored) {
+            Intent appSettings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            appSettings.setData(Uri.parse("package:" + context.getPackageName()));
+            context.startActivity(appSettings);
+        }
+    }
+
+    public static void showMiuiAutostartWarningIfNeeded(Context context) {
+        if (context == null || !isMiuiOrHyperOs()
+                || AppSettings.getBoolean("miui_autostart_warned", false, context)) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.miui_autostart_warning_title)
+                .setMessage(R.string.miui_autostart_warning_message)
+                .setPositiveButton(R.string.miui_autostart_open, (dialog, which) -> {
+                    AppSettings.saveBoolean("miui_autostart_warned", true, context);
+                    openMiuiAutostartSettings(context);
+                })
+                .setNegativeButton(R.string.close, (dialog, which) ->
+                        AppSettings.saveBoolean("miui_autostart_warned", true, context))
+                .show();
     }
 
 }

@@ -50,9 +50,10 @@ public class DownloadTask {
     private final Activity mActivity;
     private final OnDownloadListener onDownloadListener;
     private PowerManager.WakeLock mWakelock;
-    private HttpURLConnection mConnection;
-    private boolean mCancelled;
-    private boolean mPause;
+    private volatile HttpURLConnection mConnection;
+    private final Object mPauseLock = new Object();
+    private volatile boolean mCancelled;
+    private volatile boolean mPause;
 
     public DownloadTask(Activity activity, OnDownloadListener onDownloadListener) {
         mActivity = activity;
@@ -87,11 +88,33 @@ public class DownloadTask {
                 byte[] data = new byte[4096];
                 int currentSize = 0;
                 int count;
+                long lastUpdateTime = 0;
+                int lastPercent = -1;
                 while (true) {
-                    if (!mPause) {
-                        if ((count = input.read(data)) != -1) {
-                            currentSize += count;
-                            if (totalSize > 0) {
+                    synchronized (mPauseLock) {
+                        while (mPause && !mCancelled) {
+                            try {
+                                mPauseLock.wait();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            }
+                        }
+                    }
+                    if (mCancelled) {
+                        mActivity.runOnUiThread(() -> onDownloadListener.onCancel(link));
+                        mCancelled = false;
+                        break;
+                    }
+                    if ((count = input.read(data)) != -1) {
+                        currentSize += count;
+                        fileOutput.write(data, 0, count);
+                        if (totalSize > 0) {
+                            long now = System.currentTimeMillis();
+                            int percent = (int) ((currentSize * 100L) / totalSize);
+                            if (percent != lastPercent || now - lastUpdateTime >= 100) {
+                                lastPercent = percent;
+                                lastUpdateTime = now;
                                 final int cs = currentSize;
                                 final int ts = totalSize;
                                 mActivity.runOnUiThread(() -> {
@@ -100,11 +123,10 @@ public class DownloadTask {
                                     }
                                 });
                             }
-                            fileOutput.write(data, 0, count);
-                        } else {
-                            success(link, path);
-                            break;
                         }
+                    } else {
+                        success(link, path);
+                        break;
                     }
                 }
             } catch (IOException ignored) {
@@ -138,16 +160,28 @@ public class DownloadTask {
     }
 
     public void pause() {
-        mPause = true;
+        synchronized (mPauseLock) {
+            mPause = true;
+        }
     }
 
     public void resume() {
-        mPause = false;
+        synchronized (mPauseLock) {
+            mPause = false;
+            mPauseLock.notifyAll();
+        }
     }
 
     public void cancel() {
-        mCancelled = true;
-        new Thread(() -> mConnection.disconnect()).start();
+        synchronized (mPauseLock) {
+            mCancelled = true;
+            mPause = false;
+            mPauseLock.notifyAll();
+        }
+        HttpURLConnection connection = mConnection;
+        if (connection != null) {
+            new Thread(connection::disconnect).start();
+        }
     }
 
     private void releaseWakelock() {

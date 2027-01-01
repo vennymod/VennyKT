@@ -33,8 +33,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,6 +48,10 @@ public class Device {
 
     private static int CPUcount;
     private static final String CPU_PRESENT = "/sys/devices/system/cpu/present";
+    private static final Pattern KERNEL_VERSION_PATTERN = Pattern.compile("Linux version (\\S+).+");
+    private static final Pattern NON_DIGIT_PATTERN = Pattern.compile("[^\\d]");
+    private static final Pattern LINE_SPLIT_PATTERN = Pattern.compile("\\r?\\n");
+    private static final Pattern OMAP_PATTERN = Pattern.compile("omap+\\d");
 
     public static class Input {
 
@@ -66,13 +72,18 @@ public class Device {
             String value = Utils.readFile(BUS_INPUT);
             if (value == null) return;
             List<String> input = new ArrayList<>();
-            for (String line : value.split("\\r?\\n")) {
+            for (String line : LINE_SPLIT_PATTERN.split(value)) {
                 if (line.isEmpty()) {
-                    mItems.add(new Item(input));
-                    input = new ArrayList<>();
+                    if (!input.isEmpty()) {
+                        mItems.add(new Item(input));
+                        input = new ArrayList<>();
+                    }
                 } else {
                     input.add(line);
                 }
+            }
+            if (!input.isEmpty()) {
+                mItems.add(new Item(input));
             }
         }
 
@@ -181,12 +192,12 @@ public class Device {
         private String mROMVersion;
 
         private ROMInfo() {
+            StringBuilder cmd = new StringBuilder("for p in");
             for (String prop : sProps) {
-                mROMVersion = RootUtils.getProp(prop);
-                if (mROMVersion != null && !mROMVersion.isEmpty()) {
-                    break;
-                }
+                cmd.append(' ').append(prop);
             }
+            cmd.append("; do v=$(getprop \"$p\"); [ -n \"$v\" ] && echo \"$v\" && break; done");
+            mROMVersion = RootUtils.runCommand(cmd.toString());
         }
 
         public String getVersion() {
@@ -207,55 +218,63 @@ public class Device {
         }
 
         private static final String MEMINFO_PROC = "/proc/meminfo";
-        private String MEMINFO;
+        private final Map<String, String> mItems = new LinkedHashMap<>();
+        private long mTotalMem;
 
         private MemInfo() {
-            MEMINFO = Utils.readFile(MEMINFO_PROC);
+            load();
         }
 
         public long getTotalMem() {
-            try {
-                return Long.parseLong(getItem("MemTotal").replaceAll("[^\\d]", "")) / 1024L;
-            } catch (NumberFormatException ignored) {
-                return 0;
+            if (mTotalMem == 0) {
+                mTotalMem = getItemMb("MemTotal");
             }
+            return mTotalMem;
         }
 
-        public long getItemMb( String prefix) {
+        public long getItemMb(String prefix) {
             try {
-                return Long.parseLong(getItem(prefix).replaceAll("[^\\d]", "")) / 1024L;
+                return Long.parseLong(NON_DIGIT_PATTERN.matcher(getItem(prefix)).replaceAll("")) / 1024L;
             } catch (NumberFormatException ignored) {
                 return 0;
             }
         }
 
         public List<String> getItems() {
-            List<String> list = new ArrayList<>();
-            try {
+            if (mItems.isEmpty()) {
                 load();
-                for (String line : MEMINFO.split("\\r?\\n")) {
-                    list.add(line.split(":")[0]);
-                }
-            } catch (Exception ignored) {
             }
-            return list;
+            return new ArrayList<>(mItems.keySet());
         }
 
         public String getItem(String prefix) {
-            try {
+            if (mItems.isEmpty()) {
                 load();
-                for (String line : MEMINFO.split("\\r?\\n")) {
-                    if (line.startsWith(prefix)) {
-                        return line.split(":")[1].trim();
-                    }
+            }
+            String value = mItems.get(prefix);
+            if (value != null) {
+                return value;
+            }
+            for (Map.Entry<String, String> entry : mItems.entrySet()) {
+                if (entry.getKey().startsWith(prefix)) {
+                    return entry.getValue();
                 }
-            } catch (Exception ignored) {
             }
             return "";
         }
 
-        public void load() {
-            MEMINFO = Utils.readFile(MEMINFO_PROC);
+        public synchronized void load() {
+            String meminfo = Utils.readFile(MEMINFO_PROC);
+            mItems.clear();
+            if (meminfo == null || meminfo.isEmpty()) {
+                return;
+            }
+            for (String line : LINE_SPLIT_PATTERN.split(meminfo)) {
+                int colon = line.indexOf(':');
+                if (colon > 0) {
+                    mItems.put(line.substring(0, colon), line.substring(colon + 1).trim());
+                }
+            }
         }
 
     }
@@ -303,7 +322,7 @@ public class Device {
 
         private String getString(String prefix) {
             try {
-                for (String line : mCPUInfo.split("\\r?\\n")) {
+                for (String line : LINE_SPLIT_PATTERN.split(mCPUInfo)) {
                     if (line.startsWith(prefix)) {
                         return line.split(":")[1].trim();
                     }
@@ -348,7 +367,7 @@ public class Device {
             if (partition == null) return;
             String prefix = PARTITIONS.get(partition);
             String raw = RootUtils.runCommand("strings " + partition + " | grep " + prefix);
-            for (String line : raw.split("\\r?\\n")) {
+            for (String line : LINE_SPLIT_PATTERN.split(raw)) {
                 if (line.startsWith(prefix)) {
                     mVersion = line.replace(prefix, "");
                     break;
@@ -361,20 +380,24 @@ public class Device {
         }
     }
 
-    public static String getKernelVersion(boolean extended) {
-        return getKernelVersion(extended, true);
-    }
-
-    public static String getKernelVersion(boolean extended, boolean root) {
-        String version = Utils.readFile("/proc/version", root);
+    private static String parseKernelVersion(String version, boolean extended, String fallback) {
         if (extended) {
             return version;
         }
-        Matcher matcher = Pattern.compile("Linux version (\\S+).+").matcher(version);
+        Matcher matcher = KERNEL_VERSION_PATTERN.matcher(version);
         if (matcher.matches() && matcher.groupCount() == 1) {
             return matcher.group(1);
         }
-        return "unknown";
+        return fallback;
+    }
+
+    public static String getKernelVersion(boolean extended) {
+        String version = Utils.readFile("/proc/version");
+        return parseKernelVersion(version, extended, version);
+    }
+
+    public static String getKernelVersion(boolean extended, boolean root) {
+        return parseKernelVersion(Utils.readFile("/proc/version", root), extended, "unknown");
     }
 
     public static String getArchitecture() {
@@ -427,7 +450,7 @@ public class Device {
             int fieldValue = -1;
 
             try {
-                fieldValue = field.getInt(new Object());
+                fieldValue = field.getInt(null);
             } catch (IllegalArgumentException | IllegalAccessException | NullPointerException ignored) {
             }
 
@@ -465,8 +488,8 @@ public class Device {
         String format(String board);
     }
 
-    private static final HashMap<String, BoardFormatter> sBoardFormatters = new HashMap<>();
-    private static final HashMap<String, String> sBoardAliases = new HashMap<>();
+    private static final LinkedHashMap<String, BoardFormatter> sBoardFormatters = new LinkedHashMap<>();
+    private static final LinkedHashMap<String, String> sBoardAliases = new LinkedHashMap<>();
 
     static {
         sBoardFormatters.put(".*msm.+.\\d+.*", board
@@ -479,7 +502,7 @@ public class Device {
                 -> "apq" + board.split("apq")[1].trim().split(" ")[0]);
 
         sBoardFormatters.put(".*omap+\\d.*", board -> {
-            Matcher matcher = Pattern.compile("omap+\\d").matcher(board);
+            Matcher matcher = OMAP_PATTERN.matcher(board);
             if (matcher.find()) {
                 return matcher.group();
             }
@@ -503,15 +526,17 @@ public class Device {
         }
         String hardware = CPUInfo.getInstance().getVendor().toLowerCase();
         String ret = null;
-        for (String boardregex : sBoardFormatters.keySet()) {
-            if (hardware.matches(boardregex)) {
-                ret = sBoardFormatters.get(boardregex).format(hardware);
+        for (Map.Entry<String, BoardFormatter> entry : sBoardFormatters.entrySet()) {
+            if (hardware.matches(entry.getKey())) {
+                ret = entry.getValue().format(hardware);
+                break;
             }
         }
         if (ret != null) {
-            for (String alias : sBoardAliases.keySet()) {
-                if (ret.matches(alias)) {
-                    ret = sBoardAliases.get(alias);
+            for (Map.Entry<String, String> entry : sBoardAliases.entrySet()) {
+                if (ret.matches(entry.getKey())) {
+                    ret = entry.getValue();
+                    break;
                 }
             }
         }
@@ -526,16 +551,12 @@ public class Device {
         return Build.FINGERPRINT;
     }
 
-    public static String getUptime(){
-    	long uptime = SystemClock.elapsedRealtime();
-    	// TODO: find a better way to return uptime as hh:mm:ss
-        String h = String.valueOf(TimeUnit.MILLISECONDS.toHours(uptime));
-        String m = String.valueOf((TimeUnit.MILLISECONDS.toMinutes(uptime) - TimeUnit.HOURS.toMinutes(Long.parseLong(h))));
-        String s = String.valueOf((TimeUnit.MILLISECONDS.toSeconds(uptime) - TimeUnit.HOURS.toSeconds(Long.parseLong(h)) - TimeUnit.MINUTES.toSeconds(Long.parseLong(m))));
-        if (h.length() == 1) h = "0" + h;
-        if (m.length() == 1) m = "0" + m;
-        if (s.length() == 1) s = "0" + s;
-        return(h + ":" + m + ":" + s);
+    public static String getUptime() {
+        long totalSeconds = TimeUnit.MILLISECONDS.toSeconds(SystemClock.elapsedRealtime());
+        long h = totalSeconds / 3600;
+        long m = (totalSeconds % 3600) / 60;
+        long s = totalSeconds % 60;
+        return String.format(Locale.US, "%02d:%02d:%02d", h, m, s);
     }
 
     public static String getManufacturedDate() {
@@ -546,11 +567,8 @@ public class Device {
             return date;
         } else {
             try {
-                String loc = RootUtils.getProp("persist.sys.localedefault").isEmpty() ? RootUtils.getProp("persist.sys.locale") : RootUtils.getProp("persist.sys.localedefault");
-                loc = loc.isEmpty() ? "en-US" : loc;
-                Locale locale = new Locale.Builder().setLanguageTag(loc).build();
-                Date tmpdate = new SimpleDateFormat(pattern).parse(date);
-                date = DateFormat.getDateInstance(DateFormat.SHORT, locale).format(tmpdate);
+                Date tmpdate = new SimpleDateFormat(pattern, Locale.US).parse(date);
+                date = DateFormat.getDateInstance(DateFormat.SHORT, Locale.getDefault()).format(tmpdate);
             } catch (Exception e) {
                 date = String.valueOf(R.string.not_supported);
             }

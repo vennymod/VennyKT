@@ -37,7 +37,6 @@ public class AppSettings {
     private static final String BANNER_SIZE = "banner_size";
     private static final String HIDE_BANNER = "hide_banner";
     private static final String FORCE_CARDS = "forcecards";
-    private static final String GH_AD_SHOWN_POSTFIX = "%s_shown";
     private static final String CORE_CTL_MIN_CPUS_BIG = "core_ctl_min_cpus_big";
     private static final String INITD_ONBOOT = "initd_onboot";
     private static final String PROFILE_TILE = "profiletile";
@@ -57,8 +56,6 @@ public class AppSettings {
     private static final String APPLY_ON_BOOT_SCRIPT = "applyonbootscript";
     private static final String PREVIEW_PICTURE = "previewpicture";
     private static final String PREVIEW_PICTURE_EMPTY = "previewpictureempty";
-    private static final String CPU_GLOBAL_OFFSET_CL0 = "globalOffset_Cl0";
-    private static final String CPU_GLOBAL_OFFSET_CL1 = "globalOffset_Cl1";
 
     public static boolean getBoolean(String key, boolean defaults, Context context) {
         return Prefs.getBoolean(key, defaults, context);
@@ -86,22 +83,6 @@ public class AppSettings {
 
     public static void remove (String name, Context context){
         Prefs.remove(name, context);
-    }
-
-    public static int getCpuGlobalOffsetCl0(Context context){
-        return Prefs.getInt(CPU_GLOBAL_OFFSET_CL0, 0, context);
-    }
-
-    public static void saveCpuGlobalOffsetCl0(int value, Context context){
-        Prefs.saveInt(CPU_GLOBAL_OFFSET_CL0, value, context);
-    }
-
-    public static int getCpuGlobalOffsetCl1(Context context){
-        return Prefs.getInt(CPU_GLOBAL_OFFSET_CL1, 0, context);
-    }
-
-    public static void saveCpuGlobalOffsetCl1(int value, Context context){
-        Prefs.saveInt(CPU_GLOBAL_OFFSET_CL1, value, context);
     }
 
     public static boolean isForceEnglish(Context context) {
@@ -143,10 +124,10 @@ public class AppSettings {
                 R.dimen.banner_default_height)), context);
         if (height > max) {
             height = max;
-            Prefs.saveInt("banner_size", max, context);
+            Prefs.saveInt(BANNER_SIZE, max, context);
         } else if (height < min) {
             height = min;
-            Prefs.saveInt("banner_size", min, context);
+            Prefs.saveInt(BANNER_SIZE, min, context);
         }
 
         return height;
@@ -162,14 +143,6 @@ public class AppSettings {
 
     public static boolean isForceCards(Context context) {
         return Prefs.getBoolean(FORCE_CARDS, false, context);
-    }
-
-    public static int getGHAdShown(String name, Context context) {
-        return Prefs.getInt(String.format(GH_AD_SHOWN_POSTFIX, name), 0, context);
-    }
-
-    public static void saveGHAdShown(String name, int shown, Context context) {
-        Prefs.saveInt(String.format(GH_AD_SHOWN_POSTFIX, name), shown, context);
     }
 
     public static int getCoreCtlMinCpusBig(Context context) {
@@ -293,7 +266,7 @@ public class AppSettings {
         return Prefs.getString(PREVIEW_PICTURE, null, context);
     }
 
-    public static Boolean isPreviewPictureEmpty(Context context){
+    public static boolean isPreviewPictureEmpty(Context context){
         return Prefs.getBoolean(PREVIEW_PICTURE_EMPTY, false, context);
     }
 

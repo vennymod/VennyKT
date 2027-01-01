@@ -30,6 +30,7 @@ public class Log {
     private static final String TAG = "hKtweaks";
 
     public static void i(String message) {
+        if (!BuildConfig.DEBUG) return;
         android.util.Log.i(TAG, getMessage(message));
     }
 
@@ -41,10 +42,8 @@ public class Log {
         StackTraceElement element = Thread.currentThread().getStackTrace()[4];
         String className = element.getClassName();
 
-        return Utils.strFormat("[%s][%s] %s",
-                className.substring(className.lastIndexOf(".") + 1),
-                element.getMethodName(),
-                message);
+        return "[" + className.substring(className.lastIndexOf('.') + 1)
+                + "][" + element.getMethodName() + "] " + message;
     }
 
 }

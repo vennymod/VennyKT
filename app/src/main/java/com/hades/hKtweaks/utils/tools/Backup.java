@@ -32,6 +32,7 @@ import java.io.File;
  */
 public class Backup {
 
+    private static final String NOT_FOUND = "";
     private static String boot;
     private static String recovery;
     private static String fota;
@@ -130,46 +131,39 @@ public class Backup {
         if (file.exists() && file.isFile()) {
             file.delete();
         }
-        file.mkdirs();
-        if (Utils.existFile(file.toString())) return file.toString();
+        if (file.mkdirs() || file.isDirectory()) return file.toString();
         return Utils.getInternalDataStorage().replace(
                 Environment.getExternalStorageDirectory().toString(), "/sdcard") + "/backup/" + folder;
     }
 
-    public static String getBootPartition() {
-        if (boot == null) {
-            for (String partition : Boot) {
-                if (Utils.existFile(partition)) {
-                    boot = partition;
-                    return partition;
-                }
+    private static String resolvePartition(String[] candidates) {
+        for (String partition : candidates) {
+            if (Utils.existFile(partition)) {
+                return partition;
             }
         }
-        return boot;
+        return NOT_FOUND;
+    }
+
+    public static String getBootPartition() {
+        if (boot == null) {
+            boot = resolvePartition(Boot);
+        }
+        return boot.isEmpty() ? null : boot;
     }
 
     public static String getRecoveryPartition() {
         if (recovery == null) {
-            for (String partition : Recovery) {
-                if (Utils.existFile(partition)) {
-                    recovery = partition;
-                    return partition;
-                }
-            }
+            recovery = resolvePartition(Recovery);
         }
-        return recovery;
+        return recovery.isEmpty() ? null : recovery;
     }
 
     public static String getFotaPartition() {
         if (fota == null) {
-            for (String partition : Fota) {
-                if (Utils.existFile(partition)) {
-                    fota = partition;
-                    return partition;
-                }
-            }
+            fota = resolvePartition(Fota);
         }
-        return fota;
+        return fota.isEmpty() ? null : fota;
     }
 
     public static boolean hasBackup() {

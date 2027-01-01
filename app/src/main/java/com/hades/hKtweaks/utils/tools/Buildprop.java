@@ -60,16 +60,10 @@ public class Buildprop {
         String[] values = Utils.readFile(BUILD_PROP).split("\\r?\\n");
         for (String prop : values) {
             if (!prop.isEmpty() && !prop.startsWith("#")) {
-                String[] line = prop.split("=");
-
-                StringBuilder value = new StringBuilder();
-                if (line.length > 1) {
-                    for (int i = 1; i < line.length; i++) {
-                        value.append(line[i]).append("=");
-                    }
-                    value.setLength(value.length() - 1);
-                }
-                list.put(line.length > 0 ? line[0].trim() : "", value.toString().trim());
+                String[] line = prop.split("=", 2);
+                String key = line[0].trim();
+                String value = line.length > 1 ? line[1].trim() : "";
+                list.put(key, value);
             }
         }
         return list;

@@ -23,7 +23,7 @@ import com.hades.hKtweaks.database.tools.customcontrols.Controls;
 import com.hades.hKtweaks.utils.root.RootUtils;
 
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Created by willi on 02.07.16.
@@ -63,16 +63,15 @@ public class Values {
             throw new CustomControlException("Script is null!");
         }
         String result = RootUtils.runScript(script);
-        if (result != null && !result.isEmpty() && result.matches("[10]")) {
-            return result.equals("1");
+        if ("1".equals(result) || "0".equals(result)) {
+            return "1".equals(result);
         } else {
             throw new CustomControlException("Boolean script can only return 1 or 0 !");
         }
     }
 
     public static int getUniqueId(List<Controls.ControlItem> items) {
-        Random random = new Random();
-        int r = random.nextInt(10000) + 1;
+        int r = ThreadLocalRandom.current().nextInt(10000) + 1;
         for (Controls.ControlItem item : items) {
             if (item.getUniqueId() == r) {
                 return getUniqueId(items);

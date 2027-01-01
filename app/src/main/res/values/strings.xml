@@ -1346,4 +1346,7 @@
     <string name="swInfo">Software Info</string>
     <string name="hwInfo">Hardware Info</string>
     <string name="cpu_features">CPU Features/Extensions</string>
+    <string name="miui_autostart_warning_title">Enable Autostart</string>
+    <string name="miui_autostart_warning_message">On MIUI and HyperOS, apply on boot may be blocked unless Autostart is enabled for this app.</string>
+    <string name="miui_autostart_open">Open settings</string>
 </resources>

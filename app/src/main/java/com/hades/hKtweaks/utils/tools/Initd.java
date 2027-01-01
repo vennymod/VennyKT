@@ -36,7 +36,6 @@ public class Initd {
         RootUtils.mount(true, "/system");
         RootFile f = new RootFile(INITD + "/" + file);
         f.write(text, false);
-        RootUtils.chmod(INITD + "/" + file, "755");
         RootUtils.mount(false, "/system");
     }
 
