@@ -1,5 +1,7 @@
 package com.venny.kerneltune.fragments.other;
 
+import androidx.core.content.ContextCompat;
+
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.Utils;
@@ -17,6 +19,7 @@ import java.util.Objects;
 
 public class DonationFragment extends RecyclerViewFragment {
 
+    private static final String KOFI_URL = "https://ko-fi.com/lavenly";
 
     @Override
     protected boolean showViewPager() {
@@ -33,13 +36,13 @@ public class DonationFragment extends RecyclerViewFragment {
         DescriptionView desc1 = new DescriptionView();
         desc1.setSummary(getString(R.string.donation_summary));
         desc1.setOnItemClickListener(item
-                -> Utils.launchUrl("https://www.paypal.me/corsicanu", Objects.requireNonNull(getActivity())));
+                -> Utils.launchUrl(KOFI_URL, Objects.requireNonNull(getActivity())));
         donate.addItem(desc1);
 
         ImageView img1 = new ImageView();
-            img1.setDrawable(getResources().getDrawable(R.drawable.ic_paypal));
+        img1.setDrawable(ContextCompat.getDrawable(requireContext(), R.drawable.ic_kofi));
         img1.setOnItemClickListener(item
-                -> Utils.launchUrl("https://www.paypal.me/corsicanu", Objects.requireNonNull(getActivity())));
+                -> Utils.launchUrl(KOFI_URL, Objects.requireNonNull(getActivity())));
         donate.addItem(img1);
         items.add(donate);
 

@@ -20,7 +20,6 @@
 package com.venny.kerneltune.fragments.statistics;
 
 import com.venny.kerneltune.R;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.kernel.battery.Battery;
@@ -38,20 +37,20 @@ import java.util.List;
 public class DeviceFragment extends RecyclerViewFragment {
 
     @Override
-    protected void init() {
-        super.init();
-
+    protected void addItems(List<RecyclerViewItem> items) {
         String vendor = Device.getVendor();
         if (!vendor.isEmpty()) {
             vendor = vendor.substring(0, 1).toUpperCase() + vendor.substring(1);
         }
+        CardView headerCard = new CardView(getActivity());
+        headerCard.setExpandable(false);
+        headerCard.setFullSpan(true);
+        DescriptionView header = new DescriptionView();
+        header.setTitle(vendor + " " + Device.getModel());
+        header.setSummary(Device.getBoard().toUpperCase());
+        headerCard.addItem(header);
+        items.add(headerCard);
 
-        addViewPagerFragment(DescriptionFragment.newInstance(vendor + " " + Device.getModel(),
-                Device.getBoard().toUpperCase()));
-    }
-
-    @Override
-    protected void addItems(List<RecyclerViewItem> items) {
         String[][] swInfo = {
                 {getString(R.string.android_version), Device.getVersion()},
                 {getString(R.string.android_api_level), String.valueOf(Device.getSDK())},

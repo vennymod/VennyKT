@@ -107,6 +107,8 @@ public class EntropyFragment extends RecyclerViewFragment {
 
     private volatile int mPoolSize;
     private volatile Integer mAvailable;
+    private int mLastAvailable = Integer.MIN_VALUE;
+    private int mLastPoolSize = Integer.MIN_VALUE;
 
     @Override
     protected void refreshThread() {
@@ -120,7 +122,10 @@ public class EntropyFragment extends RecyclerViewFragment {
         super.refresh();
 
         Integer available = mAvailable;
-        if (available != null && mAvailableView != null) {
+        if (available != null && mAvailableView != null
+                && (available != mLastAvailable || mPoolSize != mLastPoolSize)) {
+            mLastAvailable = available;
+            mLastPoolSize = mPoolSize;
             mAvailableView.setSummary(getAvailableDescription(available, mPoolSize));
         }
     }

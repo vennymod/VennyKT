@@ -27,6 +27,7 @@ import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Device;
+import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.kernel.vm.VM;
 import com.venny.kerneltune.utils.kernel.vm.ZRAM;
 import com.venny.kerneltune.utils.kernel.vm.ZSwap;
@@ -58,6 +59,10 @@ public class VMFragment extends RecyclerViewFragment {
     private volatile long mSwapProgress;
     private volatile long mMemTotal;
     private volatile long mMemProgress;
+    private long mLastSwapTotal = -1;
+    private long mLastSwapProgress = -1;
+    private long mLastMemTotal = -1;
+    private long mLastMemProgress = -1;
 
     @Override
     protected void init() {
@@ -90,7 +95,8 @@ public class VMFragment extends RecyclerViewFragment {
         swap.setTitle("SWAP");
         swap.setItems(swap_total, swap_progress);
         swap.setUnit(getResources().getString(R.string.mb));
-        swap.setProgressColor(getResources().getColor(R.color.blueAccent));
+        swap.setProgressColor(ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorSecondary));
         card.addItem(swap);
 
         long mem_total = mMemInfo.getItemMb("MemTotal");
@@ -100,7 +106,8 @@ public class VMFragment extends RecyclerViewFragment {
         mem.setTitle("RAM");
         mem.setItems(mem_total, mem_progress);
         mem.setUnit(getResources().getString(R.string.mb));
-        mem.setProgressColor(getResources().getColor(R.color.orangeAccent));
+        mem.setProgressColor(ViewUtils.getThemeColor(
+                requireContext(), androidx.appcompat.R.attr.colorPrimary));
         card.addItem(mem);
         card.setFullSpan(true);
         items.add(card);
@@ -337,10 +344,14 @@ public class VMFragment extends RecyclerViewFragment {
     protected void refresh() {
         super.refresh();
 
-        if (swap != null) {
+        if (swap != null && (mSwapTotal != mLastSwapTotal || mSwapProgress != mLastSwapProgress)) {
+            mLastSwapTotal = mSwapTotal;
+            mLastSwapProgress = mSwapProgress;
             swap.setItems(mSwapTotal, mSwapProgress);
         }
-        if (mem != null) {
+        if (mem != null && (mMemTotal != mLastMemTotal || mMemProgress != mLastMemProgress)) {
+            mLastMemTotal = mMemTotal;
+            mLastMemProgress = mMemProgress;
             mem.setItems(mMemTotal, mMemProgress);
         }
     }

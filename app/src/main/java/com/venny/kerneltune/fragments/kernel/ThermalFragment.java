@@ -21,12 +21,13 @@ package com.venny.kerneltune.fragments.kernel;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.kernel.cpu.CPUFreq;
 import com.venny.kerneltune.utils.kernel.thermal.MSMThermal;
 import com.venny.kerneltune.utils.kernel.thermal.Thermald;
+import com.venny.kerneltune.views.recyclerview.CardView;
+import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 import com.venny.kerneltune.views.recyclerview.SeekBarView;
 import com.venny.kerneltune.views.recyclerview.SelectView;
@@ -48,12 +49,19 @@ public class ThermalFragment extends RecyclerViewFragment {
         super.init();
 
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
-        addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.warning),
-                getString(R.string.thermal_info)));
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        CardView warningCard = new CardView(getActivity());
+        warningCard.setExpandable(false);
+        warningCard.setFullSpan(true);
+        DescriptionView warning = new DescriptionView();
+        warning.setTitle(getString(R.string.warning));
+        warning.setSummary(getString(R.string.thermal_info));
+        warningCard.addItem(warning);
+        items.add(warningCard);
+
         mCPUFreq = CPUFreq.getInstance(getActivity());
         mMSMThermal = MSMThermal.getInstance();
         if (Thermald.supported()) {

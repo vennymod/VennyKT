@@ -51,9 +51,7 @@ import com.venny.kerneltune.database.tools.profiles.ExportProfile;
 import com.venny.kerneltune.database.tools.profiles.ImportProfile;
 import com.venny.kerneltune.database.tools.profiles.Profiles;
 import com.venny.kerneltune.fragments.BaseFragment;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
-import com.venny.kerneltune.fragments.SwitcherFragment;
 import com.venny.kerneltune.services.boot.ApplyOnBoot;
 import com.venny.kerneltune.services.profile.Tile;
 import com.venny.kerneltune.services.profile.Widget;
@@ -67,6 +65,7 @@ import com.venny.kerneltune.views.dialog.Dialog;
 import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
+import com.venny.kerneltune.views.recyclerview.SwitchView;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -114,7 +113,7 @@ public class ProfileFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected boolean showTopFab() {
+    protected boolean showBottomFab() {
         return !mTaskerMode;
     }
 
@@ -124,10 +123,11 @@ public class ProfileFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected Drawable getTopFabDrawable() {
+    protected Drawable getBottomFabDrawable() {
         Drawable drawable = DrawableCompat.wrap(
-                ContextCompat.getDrawable(getActivity(), R.drawable.ic_add));
-        DrawableCompat.setTint(drawable, Color.WHITE);
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_add).mutate());
+        DrawableCompat.setTint(drawable, ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer));
         return drawable;
     }
 
@@ -148,18 +148,6 @@ public class ProfileFragment extends RecyclerViewFragment {
 
         if (mTaskerMode) {
             addViewPagerFragment(new TaskerToastFragment());
-        } else {
-            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.profile_tasker),
-                    getString(R.string.profile_tasker_summary)));
-            if (Utils.hasCMSDK()) {
-                addViewPagerFragment(SwitcherFragment.newInstance(getString(R.string.profile_tile),
-                        getString(R.string.profile_tile_summary),
-                        AppSettings.isProfileTile(getActivity()),
-                        (compoundButton, b) -> {
-                            AppSettings.saveProfileTile(b, getActivity());
-                            Tile.publishProfileTile(mProfiles.getAllProfiles(), getActivity());
-                        }));
-            }
         }
 
         if (mCommands != null) {
@@ -199,6 +187,27 @@ public class ProfileFragment extends RecyclerViewFragment {
         super.load(items);
 
         mProfiles = new Profiles(getActivity());
+        if (!mTaskerMode) {
+            CardView infoCard = new CardView(getActivity());
+            infoCard.setExpandable(false);
+            infoCard.setFullSpan(true);
+            DescriptionView taskerDesc = new DescriptionView();
+            taskerDesc.setTitle(getString(R.string.profile_tasker));
+            taskerDesc.setSummary(getString(R.string.profile_tasker_summary));
+            infoCard.addItem(taskerDesc);
+            if (Utils.hasCMSDK()) {
+                SwitchView tileSwitch = new SwitchView();
+                tileSwitch.setTitle(getString(R.string.profile_tile));
+                tileSwitch.setSummary(getString(R.string.profile_tile_summary));
+                tileSwitch.setChecked(AppSettings.isProfileTile(getActivity()));
+                tileSwitch.addOnSwitchListener((switchView, isChecked) -> {
+                    AppSettings.saveProfileTile(isChecked, getActivity());
+                    Tile.publishProfileTile(mProfiles.getAllProfiles(), getActivity());
+                });
+                infoCard.addItem(tileSwitch);
+            }
+            items.add(infoCard);
+        }
         List<Profiles.ProfileItem> profileItems = mProfiles.getAllProfiles();
         if (mTaskerMode && profileItems.size() == 0) {
             Snackbar.make(getRootView(), R.string.no_profiles, Snackbar.LENGTH_LONG).show();
@@ -329,8 +338,8 @@ public class ProfileFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected void onTopFabClick() {
-        super.onTopFabClick();
+    protected void onBottomFabClick() {
+        super.onBottomFabClick();
 
         mOptionsDialog = new Dialog(getActivity()).setItems(
                 getResources().getStringArray(R.array.profile_options),

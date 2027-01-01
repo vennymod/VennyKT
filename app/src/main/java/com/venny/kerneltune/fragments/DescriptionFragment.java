@@ -20,12 +20,14 @@
 package com.venny.kerneltune.fragments;
 
 import android.os.Bundle;
-import androidx.annotation.Nullable;
 import android.text.method.LinkMovementMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.Utils;
@@ -52,9 +54,9 @@ public class DescriptionFragment extends BaseFragment {
 
     @Nullable
     @Override
-    public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        View rootView = inflater.inflate(R.layout.fragment_description, container, false);
+        View rootView = inflater.inflate(R.layout.fragment_banner_description, container, false);
 
         mTitleView = rootView.findViewById(R.id.title);
         mSummaryView = rootView.findViewById(R.id.summary);
@@ -69,8 +71,11 @@ public class DescriptionFragment extends BaseFragment {
         mSummaryView.setSelected(true);
         mSummaryView.setMovementMethod(LinkMovementMethod.getInstance());
 
-        mTitle = getArguments().getCharSequence("title");
-        mSummary = getArguments().getCharSequence("summary");
+        Bundle args = getArguments();
+        if (args != null) {
+            mTitle = args.getCharSequence("title");
+            mSummary = args.getCharSequence("summary");
+        }
 
         refresh();
         return rootView;

@@ -73,7 +73,7 @@ public class RecoveryFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected Drawable getTopFabDrawable() {
+    protected Drawable getBottomFabDrawable() {
         Drawable drawable = DrawableCompat.wrap(
                 ContextCompat.getDrawable(getActivity(), R.drawable.ic_add));
         DrawableCompat.setTint(drawable, Color.WHITE);
@@ -81,7 +81,7 @@ public class RecoveryFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected boolean showTopFab() {
+    protected boolean showBottomFab() {
         return true;
     }
 
@@ -110,8 +110,8 @@ public class RecoveryFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected void onTopFabClick() {
-        super.onTopFabClick();
+    protected void onBottomFabClick() {
+        super.onBottomFabClick();
 
         add();
     }
@@ -250,7 +250,8 @@ public class RecoveryFragment extends RecyclerViewFragment {
                         new ContextThemeWrapper(getActivity(),
                                 R.style.Base_Widget_AppCompat_CompoundButton_CheckBox_Custom), null, 0);
                 checkBox.setText(options[i]);
-                checkBox.setTextColor(Color.WHITE);
+                checkBox.setTextColor(ViewUtils.getThemeColor(
+                        requireContext(), com.google.android.material.R.attr.colorOnSurface));
                 checkBox.setChecked(i == mRecoveryOption);
                 checkBox.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));

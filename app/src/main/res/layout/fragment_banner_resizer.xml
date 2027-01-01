@@ -3,95 +3,120 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:padding="16dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
         android:layout_weight="1">
 
-        <LinearLayout
-            android:layout_width="160dp"
-            android:layout_height="240dp"
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.VennyKT.Card.Outlined"
+            android:layout_width="176dp"
+            android:layout_height="264dp"
             android:layout_gravity="center"
-            android:background="?banner_frame_drawable"
-            android:orientation="vertical"
-            android:padding="1dp">
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
+            app:cardCornerRadius="24dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="2dp">
 
-            <View
-                android:id="@+id/banner_view"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:background="?attr/colorPrimary"
-                android:elevation="3dp" />
-
-            <androidx.cardview.widget.CardView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_margin="2dp"
-                app:cardCornerRadius="3dp"
-                app:cardElevation="2dp" />
-        </LinearLayout>
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <View
+                    android:id="@+id/banner_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="55dp"
+                    android:background="?attr/colorPrimaryContainer" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.VennyKT.Card.Filled"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="8dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                    app:cardCornerRadius="12dp"
+                    app:strokeWidth="0dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </FrameLayout>
 
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.VennyKT.Card.Filled"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/seekbar_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal" />
-
-        <org.adw.library.widgets.discreteseekbar.DiscreteSeekBar
-            android:id="@+id/seekbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="16dp"
-            app:dsb_indicatorPopupEnabled="false"
-            app:dsb_progressColor="?attr/colorAccent" />
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="?attr/colorSurfaceContainer"
+        app:shapeAppearance="@style/ShapeAppearance.VennyKT.HeroCard">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal">
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="20dp">
 
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/cancel"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_marginEnd="30dp"
-                android:layout_marginRight="30dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:scaleType="fitCenter"
-                android:tint="?attr/colorAccent"
-                app:srcCompat="@drawable/ic_cancel" />
+            <TextView
+                android:id="@+id/seekbar_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface" />
 
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/restore"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:scaleType="fitCenter"
-                android:tint="?attr/colorAccent"
-                app:srcCompat="@drawable/ic_restore" />
+            <com.google.android.material.slider.Slider
+                android:id="@+id/seekbar"
+                style="@style/Widget.VennyKT.Slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                android:contentDescription="@string/banner_resizer"
+                app:labelBehavior="gone" />
 
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/done"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_marginLeft="30dp"
-                android:layout_marginStart="30dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:scaleType="fitCenter"
-                android:tint="?attr/colorAccent"
-                app:srcCompat="@drawable/ic_done" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/cancel"
+                    android:layout_width="@dimen/venny_touch_target_min"
+                    android:layout_height="@dimen/venny_touch_target_min"
+                    android:layout_marginEnd="24dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cancel"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/ic_cancel"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/restore"
+                    android:layout_width="@dimen/venny_touch_target_min"
+                    android:layout_height="@dimen/venny_touch_target_min"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/restore"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/ic_restore"
+                    app:tint="?attr/colorPrimary" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/done"
+                    android:layout_width="@dimen/venny_touch_target_min"
+                    android:layout_height="@dimen/venny_touch_target_min"
+                    android:layout_marginStart="24dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/ok"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/ic_done"
+                    app:tint="?attr/colorPrimary" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

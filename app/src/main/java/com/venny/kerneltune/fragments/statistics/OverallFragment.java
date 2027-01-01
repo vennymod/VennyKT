@@ -76,6 +76,9 @@ public class OverallFragment extends RecyclerViewFragment {
     private Boolean mHasGPU;
     private volatile String mCPUTemp;
     private volatile String mGPUTemp;
+    private String mLastCPUTemp;
+    private String mLastGPUTemp;
+    private double mLastBatteryRaw = Double.NaN;
 
     private CardView mFreqBig;
     private CardView mFreqMid;
@@ -414,7 +417,13 @@ public class OverallFragment extends RecyclerViewFragment {
     protected void refresh() {
         super.refresh();
 
-        if (mTemperature != null) {
+        if (mTemperature != null
+                && (!Objects.equals(mLastCPUTemp, mCPUTemp)
+                || !Objects.equals(mLastGPUTemp, mGPUTemp)
+                || Double.compare(mLastBatteryRaw, mBatteryRaw) != 0)) {
+            mLastCPUTemp = mCPUTemp;
+            mLastGPUTemp = mGPUTemp;
+            mLastBatteryRaw = mBatteryRaw;
             mTemperature.setTemps(mCPUTemp, mGPUTemp, mBatteryRaw);
         }
     }
@@ -464,12 +473,17 @@ public class OverallFragment extends RecyclerViewFragment {
             final TextView loadText;
             final TextView freqText;
             final XYGraph graph;
+            final com.google.android.material.progressindicator.LinearProgressIndicator progress;
+            int lastFreq = -1;
+            int lastLoad = -1;
+            Boolean lastOffline;
 
             CoreViews(View view) {
                 offlineText = view.findViewById(R.id.usage_offline_text);
                 loadText = view.findViewById(R.id.usage_load_text);
                 freqText = view.findViewById(R.id.usage_freq_text);
                 graph = view.findViewById(R.id.usage_graph);
+                progress = view.findViewById(R.id.usage_progress);
             }
         }
 
@@ -486,6 +500,8 @@ public class OverallFragment extends RecyclerViewFragment {
         private Handler mHandler;
         private List<CoreViews> mUsages;
         private ScheduledThreadPoolExecutor mPollExecutor;
+        private int[] mFreqBuffer;
+        private String mMhzUnit;
 
         @Nullable
         @Override
@@ -493,6 +509,7 @@ public class OverallFragment extends RecyclerViewFragment {
                                  @Nullable Bundle savedInstanceState) {
             mHandler = new Handler(Looper.getMainLooper());
             mUsages = new ArrayList<>();
+            mMhzUnit = getString(R.string.mhz);
             LinearLayout rootView = new LinearLayout(getActivity());
             rootView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
@@ -546,8 +563,13 @@ public class OverallFragment extends RecyclerViewFragment {
                 if (activity == null) return;
                 CPUFreq cpuFreq = CPUFreq.getInstance(activity);
                 float[] usages = cpuFreq.getCpuUsage();
-                int[] freqs = new int[cpuFreq.getCpuCount()];
-                for (int i = 0; i < freqs.length; i++) {
+                int count = cpuFreq.getCpuCount();
+                int[] freqs = mFreqBuffer;
+                if (freqs == null || freqs.length != count) {
+                    freqs = new int[count];
+                    mFreqBuffer = freqs;
+                }
+                for (int i = 0; i < count; i++) {
                     if (Thread.currentThread().isInterrupted()) return;
                     freqs[i] = cpuFreq.getCurFreq(i);
                 }
@@ -560,23 +582,41 @@ public class OverallFragment extends RecyclerViewFragment {
 
         private void applySnapshot(CpuSnapshot snapshot) {
             if (!isAdded() || mUsages == null || snapshot.usages == null) return;
-            String mhz = getString(R.string.mhz);
+            String mhz = mMhzUnit != null ? mMhzUnit : getString(R.string.mhz);
             for (int i = 0; i < mUsages.size() && i < snapshot.freqs.length; i++) {
                 CoreViews core = mUsages.get(i);
-                if (snapshot.freqs[i] == 0) {
-                    core.offlineText.setVisibility(View.VISIBLE);
-                    core.loadText.setVisibility(View.GONE);
-                    core.freqText.setVisibility(View.GONE);
+                int freq = snapshot.freqs[i];
+                boolean offline = freq == 0;
+                if (offline) {
+                    if (!Boolean.TRUE.equals(core.lastOffline)) {
+                        core.lastOffline = Boolean.TRUE;
+                        core.lastFreq = 0;
+                        core.lastLoad = 0;
+                        core.offlineText.setVisibility(View.VISIBLE);
+                        core.loadText.setVisibility(View.GONE);
+                        core.freqText.setVisibility(View.GONE);
+                        core.progress.setProgressCompat(0, true);
+                    }
                     core.graph.addPercentage(0);
                 } else {
                     int load = i + 1 < snapshot.usages.length
                             ? Math.round(snapshot.usages[i + 1])
                             : 0;
-                    core.offlineText.setVisibility(View.GONE);
-                    core.loadText.setVisibility(View.VISIBLE);
-                    core.freqText.setVisibility(View.VISIBLE);
-                    core.freqText.setText((snapshot.freqs[i] / 1000) + mhz);
-                    core.loadText.setText(load + "%");
+                    if (!Boolean.FALSE.equals(core.lastOffline)) {
+                        core.lastOffline = Boolean.FALSE;
+                        core.offlineText.setVisibility(View.GONE);
+                        core.loadText.setVisibility(View.VISIBLE);
+                        core.freqText.setVisibility(View.VISIBLE);
+                    }
+                    if (core.lastFreq != freq) {
+                        core.lastFreq = freq;
+                        core.freqText.setText((freq / 1000) + mhz);
+                    }
+                    if (core.lastLoad != load) {
+                        core.lastLoad = load;
+                        core.loadText.setText(load + "%");
+                        core.progress.setProgressCompat(Math.max(0, Math.min(100, load)), true);
+                    }
                     core.graph.addPercentage(load);
                 }
             }

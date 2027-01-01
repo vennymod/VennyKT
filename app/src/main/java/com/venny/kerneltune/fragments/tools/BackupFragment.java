@@ -31,13 +31,13 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.activities.FilePickerActivity;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.Device;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.tools.Backup;
 import com.venny.kerneltune.views.dialog.Dialog;
+import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 import com.venny.kerneltune.views.recyclerview.TitleView;
@@ -62,15 +62,16 @@ public class BackupFragment extends RecyclerViewFragment {
     private Dialog mRestoreDialog;
 
     @Override
-    protected boolean showTopFab() {
+    protected boolean showBottomFab() {
         return true;
     }
 
     @Override
-    protected Drawable getTopFabDrawable() {
+    protected Drawable getBottomFabDrawable() {
         Drawable drawable = DrawableCompat.wrap(
-                ContextCompat.getDrawable(getActivity(), R.drawable.ic_add));
-        DrawableCompat.setTint(drawable, Color.WHITE);
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_add).mutate());
+        DrawableCompat.setTint(drawable, ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer));
         return drawable;
     }
 
@@ -88,19 +89,6 @@ public class BackupFragment extends RecyclerViewFragment {
     @Override
     protected void init() {
         super.init();
-
-        if (Backup.getBootPartition() != null) {
-            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.boot_partition),
-                    Backup.getBootPartition()));
-        }
-        if (Backup.getRecoveryPartition() != null) {
-            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.recovery_partition),
-                    Backup.getRecoveryPartition()));
-        }
-        if (Backup.getFotaPartition() != null) {
-            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.fota_partition),
-                    Backup.getFotaPartition()));
-        }
 
         if (mOptionsDialog != null) {
             mOptionsDialog.show();
@@ -137,6 +125,31 @@ public class BackupFragment extends RecyclerViewFragment {
     @Override
     protected void load(List<RecyclerViewItem> items) {
         super.load(items);
+
+        CardView partitionsCard = new CardView(getActivity());
+        partitionsCard.setExpandable(false);
+        partitionsCard.setFullSpan(true);
+        if (Backup.getBootPartition() != null) {
+            DescriptionView bootInfo = new DescriptionView();
+            bootInfo.setTitle(getString(R.string.boot_partition));
+            bootInfo.setSummary(Backup.getBootPartition());
+            partitionsCard.addItem(bootInfo);
+        }
+        if (Backup.getRecoveryPartition() != null) {
+            DescriptionView recoveryInfo = new DescriptionView();
+            recoveryInfo.setTitle(getString(R.string.recovery_partition));
+            recoveryInfo.setSummary(Backup.getRecoveryPartition());
+            partitionsCard.addItem(recoveryInfo);
+        }
+        if (Backup.getFotaPartition() != null) {
+            DescriptionView fotaInfo = new DescriptionView();
+            fotaInfo.setTitle(getString(R.string.fota_partition));
+            fotaInfo.setSummary(Backup.getFotaPartition());
+            partitionsCard.addItem(fotaInfo);
+        }
+        if (partitionsCard.size() > 0) {
+            items.add(partitionsCard);
+        }
 
         if (Backup.getBootPartition() != null) {
             List<RecyclerViewItem> boot = new ArrayList<>();
@@ -206,8 +219,8 @@ public class BackupFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected void onTopFabClick() {
-        super.onTopFabClick();
+    protected void onBottomFabClick() {
+        super.onBottomFabClick();
         if (mPermissionDenied) {
             Utils.toast(R.string.permission_denied_write_storage, getActivity());
             return;

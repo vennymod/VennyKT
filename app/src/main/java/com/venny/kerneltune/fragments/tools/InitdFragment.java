@@ -29,7 +29,6 @@ import android.view.Menu;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.activities.EditorActivity;
-import com.venny.kerneltune.fragments.SwitcherFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Utils;
@@ -40,6 +39,7 @@ import com.venny.kerneltune.views.dialog.Dialog;
 import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
+import com.venny.kerneltune.views.recyclerview.SwitchView;
 
 import java.util.List;
 
@@ -58,27 +58,22 @@ public class InitdFragment extends RecyclerViewFragment {
     private String mEditInitd;
 
     @Override
-    protected Drawable getTopFabDrawable() {
+    protected Drawable getBottomFabDrawable() {
         Drawable drawable = DrawableCompat.wrap(
-                ContextCompat.getDrawable(getActivity(), R.drawable.ic_add));
-        DrawableCompat.setTint(drawable, Color.WHITE);
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_add).mutate());
+        DrawableCompat.setTint(drawable, ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer));
         return drawable;
     }
 
     @Override
-    protected boolean showTopFab() {
+    protected boolean showBottomFab() {
         return true;
     }
 
     @Override
     protected void init() {
         super.init();
-
-        addViewPagerFragment(SwitcherFragment.newInstance(
-                getString(R.string.emulate_initd),
-                getString(R.string.emulate_initd_summary),
-                AppSettings.isInitdOnBoot(getActivity()),
-                (compoundButton, b) -> AppSettings.saveInitdOnBoot(b, getActivity())));
 
         if (mExecuteDialog != null) {
             mExecuteDialog.show();
@@ -109,6 +104,22 @@ public class InitdFragment extends RecyclerViewFragment {
     @Override
     protected void load(List<RecyclerViewItem> items) {
         super.load(items);
+
+        CardView emulateCard = new CardView(getActivity());
+        emulateCard.setExpandable(false);
+        emulateCard.setFullSpan(true);
+        SwitchView emulateSwitch = new SwitchView();
+        emulateSwitch.setTitle(getString(R.string.emulate_initd));
+        emulateSwitch.setSummary(getString(R.string.emulate_initd_summary));
+        emulateSwitch.setChecked(AppSettings.isInitdOnBoot(getActivity()));
+        emulateSwitch.addOnSwitchListener((switchView, isChecked) -> {
+            AppSettings.saveInitdOnBoot(isChecked, getActivity());
+            if (isChecked) {
+                Utils.showMiuiAutostartWarningIfNeeded(getActivity());
+            }
+        });
+        emulateCard.addItem(emulateSwitch);
+        items.add(emulateCard);
 
         for (final String initd : Initd.list()) {
             CardView cardView = new CardView(getActivity());
@@ -210,8 +221,8 @@ public class InitdFragment extends RecyclerViewFragment {
     }
 
     @Override
-    protected void onTopFabClick() {
-        super.onTopFabClick();
+    protected void onBottomFabClick() {
+        super.onBottomFabClick();
 
         showCreateDialog();
     }

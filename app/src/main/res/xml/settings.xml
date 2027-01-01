@@ -3,108 +3,119 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        android:key="appearance"
+        android:title="@string/appearance_category">
+        <Preference
+            android:key="theme_layout"
+            android:summary="@string/theme_palette_summary"
+            android:title="@string/theme_layout_title"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
+            android:defaultValue="true"
+            android:key="section_icons"
+            android:summary="@string/section_icons_summary"
+            android:title="@string/section_icons"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="banner_resizer"
+            android:summary="@string/banner_resizer_summary"
+            android:title="@string/banner_resizer"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
+            android:key="hide_banner"
+            android:summary="@string/hide_banner_summary"
+            android:title="@string/hide_banner"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
+            android:key="forcecards"
+            android:summary="@string/force_cards_summary"
+            android:title="@string/force_cards"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
+            android:key="forceenglish"
+            android:title="@string/force_english"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="general"
         android:title="@string/general">
         <Preference
             android:key="reset_data"
             android:summary="@string/reset_data_summary"
-            android:title="@string/reset_data_title" />
-        <SwitchPreferenceCompat
+            android:title="@string/reset_data_title"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:key="useretardedmeasurement"
             android:summary="@string/fahrenheit_summary"
-            android:title="@string/fahrenheit_title" />
+            android:title="@string/fahrenheit_title"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
         android:key="app_update"
         android:title="@string/app_update_category">
-        <SwitchPreferenceCompat
-            android:key="app_update_notif"
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:defaultValue="true"
+            android:key="app_update_notif"
+            android:summary="@string/app_update_notif_summary"
             android:title="@string/app_update_notif_title"
-            android:summary="@string/app_update_notif_summary" />
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="check_update"
             android:summary="@string/check_update_summary"
-            android:title="@string/check_update_title" />
+            android:title="@string/check_update_title"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:key="user_interface"
-        android:title="@string/user_interface">
-        <SwitchPreferenceCompat
-            android:key="darktheme"
-            android:summary="@string/dark_theme" />
-        <ListPreference
-            android:key="darkthememode"
-            android:summary="Dark theme mode"
-            android:defaultValue="Default dark"
-            android:entries="@array/dark_theme_modes"
-            android:entryValues="@array/dark_theme_modes_values"
-            />
-        <SwitchPreferenceCompat
-            android:key="forceenglish"
-            android:summary="@string/force_english" />
-<!--
-        <SwitchPreferenceCompat
-            android:key="materialicon"
-            android:summary="@string/material_icon" />
--->
+        android:key="apply_on_boot_category"
+        android:title="@string/apply_on_boot">
         <Preference
-            android:key="banner_resizer"
-            android:summary="@string/banner_resizer" />
-        <SwitchPreferenceCompat
-            android:key="hide_banner"
-            android:summary="@string/hide_banner" />
-        <SwitchPreferenceCompat
-            android:key="forcecards"
-            android:summary="@string/force_cards_summary"
-            android:title="@string/force_cards" />
-        <Preference
-            android:key="primary_color"
-            android:summary="@string/primary_color"
-            android:widgetLayout="@layout/preference_primary_color_view" />
-        <Preference
-            android:key="accent_color"
-            android:summary="@string/accent_color"
-            android:widgetLayout="@layout/preference_accent_color_view" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="section_icons"
-            app:defaultValue="true"
-            android:summary="@string/section_icons_summary"
-            android:title="@string/section_icons" />
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/apply_on_boot">
-        <ListPreference
+            android:key="miui_autostart"
+            android:summary="@string/miui_autostart_warning_message"
+            android:title="@string/miui_autostart_warning_title"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialListPreference
             android:defaultValue="10"
             android:entries="@array/apply_on_boot_delay_entries"
             android:entryValues="@array/apply_on_boot_delay_values"
             android:key="applyonbootdelay"
             android:summary="%s"
-            android:title="@string/delay" />
+            android:title="@string/delay"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="applyonboottest"
             android:summary="@string/apply_on_boot_test_summary"
-            android:title="@string/test" />
-        <SwitchPreferenceCompat
+            android:title="@string/test"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:key="applyonboothide"
             android:summary="@string/apply_on_boot_hide_summary"
-            android:title="@string/hide" />
-        <SwitchPreferenceCompat
+            android:title="@string/hide"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:defaultValue="true"
             android:key="applyonbootconfirmationnotification"
             android:summary="@string/apply_on_boot_confirmation_notification_summary"
-            android:title="@string/confirmation_notification" />
-        <SwitchPreferenceCompat
+            android:title="@string/confirmation_notification"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:key="applyonboottoast"
             android:summary="@string/apply_on_boot_toast_summary"
-            android:title="@string/toast" />
-        <SwitchPreferenceCompat
+            android:title="@string/toast"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:key="applyonbootscript"
             android:summary="@string/apply_on_boot_script_summary"
-            android:title="@string/script" />
+            android:title="@string/script"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -113,15 +124,21 @@
         <Preference
             android:key="logcat"
             android:summary="@string/logcat_summary"
-            android:title="@string/logcat" />
+            android:title="@string/logcat"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="lastkmsg"
             android:summary="@string/last_kmsg_summary"
-            android:title="@string/last_kmsg" />
+            android:title="@string/last_kmsg"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="dmesg"
             android:summary="@string/driver_message_summary"
-            android:title="@string/driver_message" />
+            android:title="@string/driver_message"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -130,14 +147,19 @@
         <Preference
             android:key="set_password"
             android:summary="@string/set_password_summary"
-            android:title="@string/set_password" />
+            android:title="@string/set_password"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="delete_password"
-            android:summary="@string/delete_password" />
-        <SwitchPreferenceCompat
+            android:title="@string/delete_password"
+            android:widgetLayout="@layout/preference_widget_chevron"
+            app:iconSpaceReserved="false" />
+        <com.venny.kerneltune.views.preference.MaterialSwitchPreference
             android:key="fingerprint"
             android:summary="@string/fingerprint_summary"
-            android:title="@string/fingerprint" />
+            android:title="@string/fingerprint"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

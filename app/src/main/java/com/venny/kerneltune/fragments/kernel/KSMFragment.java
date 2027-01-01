@@ -32,6 +32,7 @@ import com.venny.kerneltune.views.recyclerview.SwitchView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Created by willi on 28.06.16.
@@ -183,7 +184,8 @@ public class KSMFragment extends RecyclerViewFragment {
         }
     }
 
-    private volatile List<String> mInfoSummaries = new ArrayList<>();
+    private volatile String[] mInfoSummaries;
+    private String[] mLastInfoSummaries;
 
     @Override
     protected void refreshThread() {
@@ -191,9 +193,12 @@ public class KSMFragment extends RecyclerViewFragment {
         if (mKSM == null) return;
 
         int size = mInfos.size();
-        List<String> summaries = new ArrayList<>(size);
+        String[] summaries = mInfoSummaries;
+        if (summaries == null || summaries.length != size) {
+            summaries = new String[size];
+        }
         for (int i = 0; i < size; i++) {
-            summaries.add(mKSM.getInfo(i));
+            summaries[i] = mKSM.getInfo(i);
         }
         mInfoSummaries = summaries;
     }
@@ -202,10 +207,17 @@ public class KSMFragment extends RecyclerViewFragment {
     protected void refresh() {
         super.refresh();
 
-        List<String> summaries = mInfoSummaries;
-        if (!mInfos.isEmpty() && mInfos.size() == summaries.size()) {
+        String[] summaries = mInfoSummaries;
+        if (summaries != null && !mInfos.isEmpty() && mInfos.size() == summaries.length) {
+            if (mLastInfoSummaries == null || mLastInfoSummaries.length != summaries.length) {
+                mLastInfoSummaries = new String[summaries.length];
+            }
             for (int i = 0; i < mInfos.size(); i++) {
-                mInfos.get(i).setSummary(summaries.get(i));
+                String value = summaries[i];
+                if (!Objects.equals(mLastInfoSummaries[i], value)) {
+                    mLastInfoSummaries[i] = value;
+                    mInfos.get(i).setSummary(value);
+                }
             }
         }
     }

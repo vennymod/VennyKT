@@ -1,58 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="20dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="12dp"
         android:gravity="center"
         android:text="@string/global_offset"
-        android:textColor="@color/white"
-        android:textSize="20sp" />
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface" />
 
-    <RelativeLayout
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_minus"
-            android:layout_width="30dp"
-            android:layout_height="20dp"
-            android:layout_centerVertical="true"
-            android:layout_toLeftOf="@+id/offset"
-            android:layout_toStartOf="@+id/offset"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
+            style="@style/Widget.VennyKT.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/venny_touch_target_min"
+            android:minHeight="@dimen/venny_touch_target_min"
             android:text="@string/minus"
-            android:textColor="@color/white" />
+            app:cornerRadius="24dp" />
 
         <TextView
             android:id="@+id/offset"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerHorizontal="true"
-            android:layout_centerVertical="true"
-            android:layout_marginLeft="16dp"
-            android:layout_marginRight="16dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:gravity="center"
-            android:textColor="@color/white" />
+            android:minWidth="64dp"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textColor="?attr/colorOnSurface" />
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_plus"
-            android:layout_width="30dp"
-            android:layout_height="20dp"
-            android:layout_centerVertical="true"
-            android:layout_toEndOf="@+id/offset"
-            android:layout_toRightOf="@+id/offset"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
+            style="@style/Widget.VennyKT.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/venny_touch_target_min"
+            android:minHeight="@dimen/venny_touch_target_min"
             android:text="@string/plus"
-            android:textColor="@color/white" />
-    </RelativeLayout>
+            app:cornerRadius="24dp" />
+    </LinearLayout>
 </LinearLayout>

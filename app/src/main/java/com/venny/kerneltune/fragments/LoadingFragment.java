@@ -20,19 +20,19 @@
 package com.venny.kerneltune.fragments;
 
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.venny.kerneltune.R;
 
 /**
  * Created by willi on 08.03.18.
  */
-
 public class LoadingFragment extends BaseFragment {
 
     private String mTitle;
@@ -65,14 +65,19 @@ public class LoadingFragment extends BaseFragment {
     }
 
     private void setup() {
-        if (mTitleView != null) {
-            if (mTitle == null) {
-                mTitleView.setVisibility(View.GONE);
-            } else {
-                mTitleView.setVisibility(View.VISIBLE);
-                mTitleView.setText(mTitle);
-            }
-
+        if (mTitleView == null) {
+            return;
+        }
+        if (mTitle == null || mTitle.isEmpty()) {
+            mTitleView.setVisibility(View.GONE);
+        } else {
+            mTitleView.setVisibility(View.VISIBLE);
+            mTitleView.setText(mTitle);
+        }
+        if (mSummary == null || mSummary.isEmpty()) {
+            mSummaryView.setVisibility(View.GONE);
+        } else {
+            mSummaryView.setVisibility(View.VISIBLE);
             mSummaryView.setText(mSummary);
         }
     }

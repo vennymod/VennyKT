@@ -68,7 +68,19 @@ public class BatteryFragment extends RecyclerViewFragment {
     private volatile double mBatteryTemp;
     private volatile String mBatteryStatus;
     private volatile String mBatteryHealth;
+    private int mLastLevel = Integer.MIN_VALUE;
+    private int mLastVoltage = Integer.MIN_VALUE;
+    private int mLastCurrent = Integer.MIN_VALUE;
+    private int mLastCurrentAvg = Integer.MIN_VALUE;
+    private String mLastCharSource;
+    private String mLastCapacity;
+    private double mLastTemp = Double.NaN;
+    private String mLastStatus;
+    private String mLastHealth;
     private String mMahUnit;
+    private String mMvUnit;
+    private String mMaUnit;
+    private String mCelsiusUnit;
 
     public int getSpanCount() {
         return 3;
@@ -80,6 +92,9 @@ public class BatteryFragment extends RecyclerViewFragment {
 
         mBattery = Battery.getInstance(Objects.requireNonNull(getActivity()));
         mMahUnit = getString(R.string.mah);
+        mMvUnit = getString(R.string.mv);
+        mMaUnit = getString(R.string.ma);
+        mCelsiusUnit = getString(R.string.celsius);
         if (mBattery.hasCharge()
                 || mBattery.hasForceFastCharge()
                 || mBattery.hasBlx()
@@ -728,34 +743,42 @@ public class BatteryFragment extends RecyclerViewFragment {
     @Override
     protected void refresh() {
         super.refresh();
-        if (mLevel != null) {
+        if (mLevel != null && mBatteryLevel != mLastLevel) {
+            mLastLevel = mBatteryLevel;
             mLevel.setStat(mBatteryLevel + "%");
         }
-        if (mVoltage != null) {
-            mVoltage.setStat(mBatteryVoltage + getString(R.string.mv));
+        if (mVoltage != null && mBatteryVoltage != mLastVoltage) {
+            mLastVoltage = mBatteryVoltage;
+            mVoltage.setStat(mBatteryVoltage + mMvUnit);
         }
-        if (mCurrent != null) {
-            mCurrent.setStat(mBatteryCurrent + getString(R.string.ma));
+        if (mCurrent != null && mBatteryCurrent != mLastCurrent) {
+            mLastCurrent = mBatteryCurrent;
+            mCurrent.setStat(mBatteryCurrent + mMaUnit);
         }
-        if (mCurrentAvg != null) {
-            mCurrentAvg.setStat(mBatteryCurrentAvg + getString(R.string.ma));
+        if (mCurrentAvg != null && mBatteryCurrentAvg != mLastCurrentAvg) {
+            mLastCurrentAvg = mBatteryCurrentAvg;
+            mCurrentAvg.setStat(mBatteryCurrentAvg + mMaUnit);
         }
-        if (mCharSource != null) {
+        if (mCharSource != null && !Objects.equals(mLastCharSource, mBatteryCharSource)) {
+            mLastCharSource = mBatteryCharSource;
             mCharSource.setStat(mBatteryCharSource);
         }
-        if (mCapacity != null) {
+        if (mCapacity != null && !Objects.equals(mLastCapacity, mBatteryCapacity)) {
+            mLastCapacity = mBatteryCapacity;
             mCapacity.setStat(mBatteryCapacity);
         }
-        if (mTemp != null) {
-            mTemp.setStat(mBatteryTemp + getString(R.string.celsius));
+        if (mTemp != null && Double.compare(mLastTemp, mBatteryTemp) != 0) {
+            mLastTemp = mBatteryTemp;
+            mTemp.setStat(mBatteryTemp + mCelsiusUnit);
         }
-        if (mStatus != null) {
+        if (mStatus != null && !Objects.equals(mLastStatus, mBatteryStatus)) {
+            mLastStatus = mBatteryStatus;
             mStatus.setStat(mBatteryStatus);
         }
-        if (mHealth != null) {
-            if (mBatteryHealth != null) {
-                mHealth.setStat(mBatteryHealth);
-            }
+        if (mHealth != null && mBatteryHealth != null
+                && !Objects.equals(mLastHealth, mBatteryHealth)) {
+            mLastHealth = mBatteryHealth;
+            mHealth.setStat(mBatteryHealth);
         }
     }
 

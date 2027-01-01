@@ -5,7 +5,6 @@ import android.graphics.Color;
 import androidx.core.content.ContextCompat;
 
 import com.venny.kerneltune.R;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.kernel.spectrum.Spectrum;
@@ -24,9 +23,6 @@ public class SpectrumFragment extends RecyclerViewFragment {
     @Override
     protected void init() {
         super.init();
-
-        addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.spec_title), getString(R.string.spec_info)));
-
     }
 
     private CardView oldCard;
@@ -35,6 +31,14 @@ public class SpectrumFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
+        CardView infoCard = new CardView(getActivity());
+        infoCard.setExpandable(false);
+        infoCard.setFullSpan(true);
+        DescriptionView info = new DescriptionView();
+        info.setTitle(getString(R.string.spec_title));
+        info.setSummary(getString(R.string.spec_info));
+        infoCard.addItem(info);
+        items.add(infoCard);
 
         final int balColor = ContextCompat.getColor(getContext(), R.color.colorBalance);
         final int perColor = ContextCompat.getColor(getContext(), R.color.colorPerformance);

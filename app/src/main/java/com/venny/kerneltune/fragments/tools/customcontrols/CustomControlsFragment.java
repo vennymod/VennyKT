@@ -37,7 +37,6 @@ import com.venny.kerneltune.activities.tools.CustomControlsActivity;
 import com.venny.kerneltune.database.tools.customcontrols.Controls;
 import com.venny.kerneltune.database.tools.customcontrols.ExportControl;
 import com.venny.kerneltune.database.tools.customcontrols.ImportControl;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
@@ -46,6 +45,7 @@ import com.venny.kerneltune.utils.tools.customcontrols.Items;
 import com.venny.kerneltune.utils.tools.customcontrols.Values;
 import com.venny.kerneltune.views.dialog.Dialog;
 import com.venny.kerneltune.views.recyclerview.CardView;
+import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.GenericSelectView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 import com.venny.kerneltune.views.recyclerview.SeekBarView;
@@ -71,21 +71,22 @@ public class CustomControlsFragment extends RecyclerViewFragment {
     private Controls.ControlItem mExportItem;
 
     @Override
-    protected boolean showTopFab() {
+    protected boolean showBottomFab() {
         return true;
     }
 
     @Override
-    protected Drawable getTopFabDrawable() {
+    protected Drawable getBottomFabDrawable() {
         Drawable drawable = DrawableCompat.wrap(
-                ContextCompat.getDrawable(getActivity(), R.drawable.ic_add));
-        DrawableCompat.setTint(drawable, Color.WHITE);
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_add).mutate());
+        DrawableCompat.setTint(drawable, ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer));
         return drawable;
     }
 
     @Override
-    protected void onTopFabClick() {
-        super.onTopFabClick();
+    protected void onBottomFabClick() {
+        super.onBottomFabClick();
         mOptionsDialog = new Dialog(getActivity()).setItems(getResources().getStringArray(
                 R.array.custom_controls_options),
                 (dialog, which) -> {
@@ -141,11 +142,6 @@ public class CustomControlsFragment extends RecyclerViewFragment {
             }
         } catch (NullPointerException ignored) {
         }
-
-        addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.welcome),
-                getString(R.string.custom_controls_summary)));
-        addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.example),
-                Utils.htmlFrom(getString(R.string.custom_controls_example_summary))));
     }
 
     @Override
@@ -161,6 +157,21 @@ public class CustomControlsFragment extends RecyclerViewFragment {
     @Override
     protected void load(List<RecyclerViewItem> items) {
         super.load(items);
+
+        CardView infoCard = new CardView(getActivity());
+        infoCard.setExpandable(false);
+        infoCard.setFullSpan(true);
+        DescriptionView welcome = new DescriptionView();
+        welcome.setTitle(getString(R.string.welcome));
+        welcome.setSummary(getString(R.string.custom_controls_summary));
+        infoCard.addItem(welcome);
+        DescriptionView example = new DescriptionView();
+        example.setTitle(getString(R.string.example));
+        example.setSummary(Utils.htmlFrom(getString(R.string.custom_controls_example_summary)));
+        example.setOnItemClickListener(item -> Utils.launchUrl(
+                "https://github.com/Grarak/KernelAdiutor/wiki/Custom-Controls", getActivity()));
+        infoCard.addItem(example);
+        items.add(infoCard);
 
         mControlsProvider = new Controls(getActivity());
         for (final Controls.ControlItem item : mControlsProvider.getAllControls()) {

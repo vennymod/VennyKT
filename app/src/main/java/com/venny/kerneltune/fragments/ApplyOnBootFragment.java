@@ -22,7 +22,7 @@ package com.venny.kerneltune.fragments;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,6 +57,7 @@ import com.venny.kerneltune.fragments.kernel.VMFragment;
 import com.venny.kerneltune.fragments.kernel.WakeFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.Utils;
 
 import java.util.HashMap;
 
@@ -157,10 +158,19 @@ public class ApplyOnBootFragment extends BaseFragment {
             View rootView = inflater.inflate(R.layout.fragment_apply_on_boot, container, false);
 
             final String category = getArguments().getString(INTENT_CATEGORY);
-            SwitchCompat switcher = rootView.findViewById(R.id.switcher);
+            MaterialSwitch switcher = rootView.findViewById(R.id.switcher);
             switcher.setChecked(AppSettings.getBoolean(category, false, getActivity()));
-            switcher.setOnCheckedChangeListener((buttonView, isChecked) ->
-                    AppSettings.saveBoolean(category, isChecked, getActivity()));
+            switcher.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                AppSettings.saveBoolean(category, isChecked, getActivity());
+                if (isChecked) {
+                    Utils.showMiuiAutostartWarningIfNeeded(getActivity());
+                }
+            });
+
+            View card = rootView.findViewById(R.id.apply_on_boot_card);
+            if (card != null) {
+                card.setOnClickListener(v -> switcher.toggle());
+            }
             return rootView;
         }
     }

@@ -23,11 +23,11 @@ import com.venny.kerneltune.R;
 import com.venny.kerneltune.database.Settings;
 import com.venny.kerneltune.database.tools.customcontrols.Controls;
 import com.venny.kerneltune.database.tools.profiles.Profiles;
-import com.venny.kerneltune.fragments.DescriptionFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.views.dialog.Dialog;
+import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 import com.venny.kerneltune.views.recyclerview.TitleView;
@@ -50,9 +50,6 @@ public class OnBootFragment extends RecyclerViewFragment {
     @Override
     protected void init() {
         super.init();
-
-        addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.welcome),
-                getString(R.string.on_boot_welcome_summary)));
 
         if (mDeleteDialog != null) {
             mDeleteDialog.show();
@@ -84,6 +81,15 @@ public class OnBootFragment extends RecyclerViewFragment {
     @Override
     protected void load(List<RecyclerViewItem> items) {
         super.load(items);
+
+        CardView welcomeCard = new CardView(getActivity());
+        welcomeCard.setExpandable(false);
+        welcomeCard.setFullSpan(true);
+        DescriptionView welcome = new DescriptionView();
+        welcome.setTitle(getString(R.string.welcome));
+        welcome.setSummary(getString(R.string.on_boot_welcome_summary));
+        welcomeCard.addItem(welcome);
+        items.add(welcomeCard);
 
         List<RecyclerViewItem> applyOnBoot = new ArrayList<>();
         TitleView applyOnBootTitle = new TitleView();
