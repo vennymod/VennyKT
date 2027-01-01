@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingTop="@dimen/banner_default_height"
+        android:paddingTop="0dp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -29,53 +29,12 @@
             android:layout_marginBottom="8dp"
             android:visibility="gone" />
 
-        <FrameLayout
-            android:id="@+id/banner_container"
+        <ViewStub
+            android:id="@+id/banner_stub"
             android:layout_width="match_parent"
             android:layout_height="@dimen/banner_default_height"
-            android:visibility="gone">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/banner_card"
-                style="@style/Widget.VennyKT.Card.Filled"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardElevation="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.VennyKT.HeroCard"
-                app:strokeWidth="0dp">
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent">
-
-                    <androidx.viewpager2.widget.ViewPager2
-                        android:id="@+id/viewpager"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:focusable="true" />
-
-                    <com.google.android.material.tabs.TabLayout
-                        android:id="@+id/indicator"
-                        android:layout_width="wrap_content"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center_horizontal|bottom"
-                        android:layout_marginBottom="8dp"
-                        android:background="@android:color/transparent"
-                        app:tabBackground="@android:color/transparent"
-                        app:tabGravity="center"
-                        app:tabIndicatorHeight="0dp"
-                        app:tabMaxWidth="20dp"
-                        app:tabMinWidth="14dp"
-                        app:tabMode="fixed"
-                        app:tabPaddingBottom="0dp"
-                        app:tabPaddingEnd="3dp"
-                        app:tabPaddingStart="3dp"
-                        app:tabPaddingTop="0dp"
-                        app:tabRippleColor="@android:color/transparent" />
-                </FrameLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </FrameLayout>
+            android:inflatedId="@+id/banner_container"
+            android:layout="@layout/recyclerview_banner" />
 
         <View
             android:id="@+id/viewpager_shadow"
@@ -116,78 +75,17 @@
         android:contentDescription="@string/more"
         android:visibility="gone" />
 
-    <FrameLayout
-        android:id="@+id/foreground_parent"
+    <ViewStub
+        android:id="@+id/foreground_stub"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?attr/dim_dialog_background"
-        android:clickable="true"
-        android:focusable="true"
-        android:translationZ="10dp"
-        android:visibility="gone">
+        android:inflatedId="@+id/foreground_parent"
+        android:layout="@layout/recyclerview_foreground" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.VennyKT.Card.Filled"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="88dp"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="88dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-            app:shapeAppearance="@style/ShapeAppearance.VennyKT.HeroCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/foreground_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="?attr/actionBarSize"
-                    android:background="?attr/colorSurfaceContainerHighest"
-                    android:ellipsize="end"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="20dp"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <FrameLayout
-                    android:id="@+id/foreground_content"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/dialog_parent"
+    <ViewStub
+        android:id="@+id/dialog_stub"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?attr/dim_dialog_background"
-        android:clickable="true"
-        android:focusable="true"
-        android:translationZ="10dp"
-        android:visibility="gone">
-
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.VennyKT.Card.Filled"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginStart="28dp"
-            android:layout_marginEnd="28dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-            app:shapeAppearance="@style/ShapeAppearance.VennyKT.HeroCard">
-
-            <FrameLayout
-                android:id="@+id/dialog_content"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.card.MaterialCardView>
-    </FrameLayout>
+        android:inflatedId="@+id/dialog_parent"
+        android:layout="@layout/recyclerview_dialog" />
 </FrameLayout>

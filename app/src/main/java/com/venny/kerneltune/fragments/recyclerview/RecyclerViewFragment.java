@@ -34,6 +34,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStub;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -110,6 +111,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private List<Fragment> mViewPagerFragments;
     private ApplyOnBootFragment mApplyOnBootFragment;
     private FrameLayout mApplyOnBootContainer;
+    private ViewStub mBannerStub;
     private View mBannerContainer;
     private MaterialCardView mBannerCard;
     private BannerPagerAdapter mBannerAdapter;
@@ -118,6 +120,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private View mViewPagerShadow;
     private TabLayout mTabLayout;
     private TabLayoutMediator mTabLayoutMediator;
+    private Integer mPendingBannerBgColor;
 
     private FloatingActionButton mTopFab;
     private FloatingActionButton mBottomFab;
@@ -130,11 +133,13 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     LoadAsyncTask<?, Void> mDialogLoader;
 
     private Fragment mForegroundFragment;
+    private ViewStub mForegroundStub;
     private View mForegroundParent;
     private TextView mForegroundText;
     private CharSequence mForegroundStrText;
 
     private Fragment mDialogFragment;
+    private ViewStub mDialogStub;
     private View mDialogParent;
 
     private int mLastHeaderHeight;
@@ -163,16 +168,27 @@ public abstract class RecyclerViewFragment extends BaseFragment {
 
         mViewPagerParent = mRootView.findViewById(R.id.viewpagerparent);
         mApplyOnBootContainer = mRootView.findViewById(R.id.apply_on_boot_container);
-        mBannerContainer = mRootView.findViewById(R.id.banner_container);
-        mBannerCard = mRootView.findViewById(R.id.banner_card);
-        mViewPager = mRootView.findViewById(R.id.viewpager);
+        mBannerStub = mRootView.findViewById(R.id.banner_stub);
+        mBannerContainer = null;
+        mBannerCard = null;
+        mViewPager = null;
+        mTabLayout = null;
+        mBannerAdapter = null;
         mViewPagerShadow = mRootView.findViewById(R.id.viewpager_shadow);
-        mTabLayout = mRootView.findViewById(R.id.indicator);
+        mForegroundStub = mRootView.findViewById(R.id.foreground_stub);
+        mForegroundParent = null;
+        mForegroundText = null;
+        mDialogStub = mRootView.findViewById(R.id.dialog_stub);
+        mDialogParent = null;
 
+        mLastHeaderHeight = -1;
+        mTopBarOverlap = 0;
         mViewPagerParent.setVisibility(View.INVISIBLE);
         mViewPagerParent.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                     oldLeft, oldTop, oldRight, oldBottom) -> {
-            int newHeight = bottom - top;
+            int newHeight = v.getVisibility() == View.GONE
+                    ? mTopBarOverlap
+                    : Math.max(bottom - top, mTopBarOverlap);
             if (newHeight != mLastHeaderHeight) {
                 mLastHeaderHeight = newHeight;
                 applyRecyclerTopPadding(newHeight);
@@ -193,13 +209,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
                 if (mAppBarLayout != null && isAdded() && mRootView != null) {
                     ViewCompat.setElevation(mAppBarLayout,
                             getResources().getDimension(R.dimen.app_bar_elevation));
-                    mTopBarOverlap = getToolbarOverlap();
-                    mViewPagerParent.setPadding(
-                            mViewPagerParent.getPaddingLeft(),
-                            mTopBarOverlap,
-                            mViewPagerParent.getPaddingRight(),
-                            mViewPagerParent.getPaddingBottom());
-                    applyRecyclerTopPadding(Math.max(mViewPagerParent.getHeight(), mTopBarOverlap));
+                    updateHeaderLayout();
                 }
             });
         }
@@ -253,21 +263,12 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             mForegroundFragment = getForegroundFragment();
         }
         if (mForegroundFragment != null) {
-            mForegroundParent = mRootView.findViewById(R.id.foreground_parent);
-            mForegroundText = mRootView.findViewById(R.id.foreground_text);
-            getChildFragmentManager().beginTransaction().replace(R.id.foreground_content,
-                    mForegroundFragment).commit();
-            mForegroundParent.setOnClickListener(v -> dismissForeground());
+            ensureForegroundInflated();
         }
 
-        if (mDialogFragment == null) {
-            mDialogFragment = getDialogFragment();
-        }
-        if (mDialogFragment != null) {
-            mDialogParent = mRootView.findViewById(R.id.dialog_parent);
-            getChildFragmentManager().beginTransaction().replace(R.id.dialog_content,
-                    mDialogFragment).commit();
-            if (mDialogLoader != null) {
+        if (mDialogLoader != null) {
+            ensureDialogInflated();
+            if (mDialogParent != null) {
                 mDialogParent.setVisibility(View.VISIBLE);
             }
         }
@@ -313,8 +314,28 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
     }
 
+    private boolean hasHeaderContent() {
+        return (mApplyOnBootContainer != null && mApplyOnBootContainer.getVisibility() == View.VISIBLE)
+                || (mBannerContainer != null && mBannerContainer.getVisibility() == View.VISIBLE);
+    }
+
     private int getToolbarOverlap() {
         if (isForeground() || mAppBarLayout == null || mToolBar == null || mRootView == null) {
+            return 0;
+        }
+        Activity activity = getActivity();
+        if (activity instanceof NavigationActivity
+                && ((NavigationActivity) activity).usesFixedNavigationAppBar()) {
+            return 0;
+        }
+        android.view.ViewParent parent = mRootView.getParent();
+        while (parent != null) {
+            if (parent instanceof ViewPager2) {
+                return 0;
+            }
+            parent = parent.getParent();
+        }
+        if (!ViewCompat.isLaidOut(mRootView) || !ViewCompat.isLaidOut(mAppBarLayout)) {
             return 0;
         }
         int[] appBarLoc = new int[2];
@@ -325,14 +346,18 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     private void applyRecyclerTopPadding(int headerHeight) {
-        if (mRecyclerView == null) {
+        if (mRecyclerView == null || mRecyclerView.getPaddingTop() == headerHeight) {
             return;
         }
+        boolean wasAtTop = !mRecyclerView.canScrollVertically(-1);
         mRecyclerView.setPadding(
                 mRecyclerView.getPaddingLeft(),
                 headerHeight,
                 mRecyclerView.getPaddingRight(),
                 mRecyclerView.getPaddingBottom());
+        if (wasAtTop) {
+            mRecyclerView.scrollToPosition(0);
+        }
     }
 
     private static class LoaderTask {
@@ -469,16 +494,33 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             }
         }
 
-        mTopBarOverlap = getToolbarOverlap();
-        mViewPagerParent.setPadding(
-                mViewPagerParent.getPaddingLeft(),
-                mTopBarOverlap,
-                mViewPagerParent.getPaddingRight(),
-                mViewPagerParent.getPaddingBottom());
-        applyRecyclerTopPadding(Math.max(mViewPagerParent.getHeight(), mTopBarOverlap));
-        adjustScrollPosition();
+        updateHeaderLayout();
     }
 
+    private void updateHeaderLayout() {
+        if (!isAdded() || mRootView == null || mViewPagerParent == null) {
+            return;
+        }
+        mTopBarOverlap = getToolbarOverlap();
+        if (hasHeaderContent()) {
+            mViewPagerParent.setPadding(
+                    mViewPagerParent.getPaddingLeft(),
+                    mTopBarOverlap,
+                    mViewPagerParent.getPaddingRight(),
+                    mViewPagerParent.getPaddingBottom());
+            if (mProgress == null || mProgress.getVisibility() != View.VISIBLE) {
+                mViewPagerParent.setVisibility(View.VISIBLE);
+            }
+            int headerHeight = Math.max(mViewPagerParent.getHeight(), mTopBarOverlap);
+            mLastHeaderHeight = headerHeight;
+            applyRecyclerTopPadding(headerHeight);
+        } else {
+            mViewPagerParent.setVisibility(View.GONE);
+            mLastHeaderHeight = mTopBarOverlap;
+            applyRecyclerTopPadding(mTopBarOverlap);
+        }
+        adjustScrollPosition();
+    }
     private void syncApplyOnBootCard() {
         if (mApplyOnBootContainer == null) {
             return;
@@ -496,26 +538,93 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
     }
 
+    private void ensureBannerInflated() {
+        if (mBannerContainer != null || mBannerStub == null) {
+            return;
+        }
+        mBannerContainer = mBannerStub.inflate();
+        mBannerStub = null;
+        mBannerCard = mBannerContainer.findViewById(R.id.banner_card);
+        mViewPager = mBannerContainer.findViewById(R.id.viewpager);
+        mTabLayout = mBannerContainer.findViewById(R.id.indicator);
+        if (mPendingBannerBgColor != null) {
+            if (mBannerCard != null) {
+                mBannerCard.setCardBackgroundColor(mPendingBannerBgColor);
+            }
+            if (mViewPager != null) {
+                mViewPager.setBackgroundColor(mPendingBannerBgColor);
+            }
+        }
+    }
+
+    private void ensureForegroundInflated() {
+        if (mForegroundFragment == null) {
+            mForegroundFragment = getForegroundFragment();
+        }
+        if (mForegroundFragment == null) {
+            return;
+        }
+        if (mForegroundParent == null && mForegroundStub != null) {
+            mForegroundParent = mForegroundStub.inflate();
+            mForegroundStub = null;
+            mForegroundText = mForegroundParent.findViewById(R.id.foreground_text);
+            mForegroundParent.setOnClickListener(v -> dismissForeground());
+        }
+        if (mForegroundParent != null && !mForegroundFragment.isAdded()) {
+            getChildFragmentManager().beginTransaction().replace(R.id.foreground_content,
+                    mForegroundFragment).commitAllowingStateLoss();
+        }
+    }
+
+    private void ensureDialogInflated() {
+        if (mDialogFragment == null) {
+            mDialogFragment = getDialogFragment();
+        }
+        if (mDialogFragment == null) {
+            return;
+        }
+        if (mDialogParent == null && mDialogStub != null) {
+            mDialogParent = mDialogStub.inflate();
+            mDialogStub = null;
+        }
+        if (mDialogParent != null && !mDialogFragment.isAdded()) {
+            getChildFragmentManager().beginTransaction().replace(R.id.dialog_content,
+                    mDialogFragment).commitAllowingStateLoss();
+        }
+    }
+
     private void setupBannerViewPager() {
         boolean showBanner = showViewPager() && !hideBanner()
                 && mViewPagerFragments != null && !mViewPagerFragments.isEmpty();
 
         if (!showBanner) {
             detachTabIndicator();
-            mBannerContainer.setVisibility(View.GONE);
-            mTabLayout.setVisibility(View.GONE);
+            if (mBannerContainer != null) {
+                mBannerContainer.setVisibility(View.GONE);
+            }
+            if (mTabLayout != null) {
+                mTabLayout.setVisibility(View.GONE);
+            }
             return;
         }
 
+        ensureBannerInflated();
+        if (mBannerContainer == null || mViewPager == null) {
+            return;
+        }
         mBannerContainer.setVisibility(View.VISIBLE);
         resizeBanner();
         mBannerAdapter = new BannerPagerAdapter(this, mViewPagerFragments);
         mViewPager.setAdapter(mBannerAdapter);
+        mViewPager.setUserInputEnabled(mViewPagerFragments.size() > 1);
         attachTabIndicator();
     }
 
     private void attachTabIndicator() {
         detachTabIndicator();
+        if (mTabLayout == null) {
+            return;
+        }
         if (mViewPagerFragments == null || mViewPagerFragments.size() <= 1) {
             mTabLayout.setVisibility(View.GONE);
             return;
@@ -846,7 +955,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
         mProgress.setVisibility(View.GONE);
         mRecyclerView.setVisibility(View.VISIBLE);
-        mViewPagerParent.setVisibility(View.VISIBLE);
+        mViewPagerParent.setVisibility(hasHeaderContent() ? View.VISIBLE : View.GONE);
         if (mTopFab != null && showTopFab()) {
             mTopFab.show();
         }
@@ -892,14 +1001,20 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     public void showForeground() {
-        if (mForegroundStrText != null) {
+        ensureForegroundInflated();
+        if (mForegroundParent == null) {
+            return;
+        }
+        if (mForegroundStrText != null && mForegroundText != null) {
             mForegroundText.setText(mForegroundStrText);
         }
         showViewAnimation(mForegroundParent);
     }
 
     public void dismissForeground() {
-        hideViewAnimation(mForegroundParent);
+        if (mForegroundParent != null) {
+            hideViewAnimation(mForegroundParent);
+        }
     }
 
     @Override
@@ -999,6 +1114,10 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     void showDialog(String title, String summary) {
+        ensureDialogInflated();
+        if (mDialogParent == null) {
+            return;
+        }
         if (mDialogFragment instanceof LoadingFragment) {
             LoadingFragment loadingFragment = (LoadingFragment) mDialogFragment;
             loadingFragment.setTitle(title);
@@ -1008,7 +1127,9 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     void dismissDialog() {
-        hideViewAnimation(mDialogParent);
+        if (mDialogParent != null) {
+            hideViewAnimation(mDialogParent);
+        }
     }
 
     protected <T extends RecyclerViewFragment> void showDialog(
@@ -1044,6 +1165,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     public void setViewPagerBackgroundColor(int color) {
+        mPendingBannerBgColor = color;
         if (mBannerCard != null) {
             mBannerCard.setCardBackgroundColor(color);
         }
@@ -1069,6 +1191,19 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
+        mLastHeaderHeight = -1;
+        mTopBarOverlap = 0;
+        mBannerStub = null;
+        mBannerContainer = null;
+        mBannerCard = null;
+        mViewPager = null;
+        mTabLayout = null;
+        mBannerAdapter = null;
+        mForegroundStub = null;
+        mForegroundParent = null;
+        mForegroundText = null;
+        mDialogStub = null;
+        mDialogParent = null;
         super.onDestroyView();
     }
 
