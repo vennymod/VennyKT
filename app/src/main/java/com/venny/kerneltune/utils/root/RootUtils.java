@@ -37,6 +37,7 @@ import com.venny.kerneltune.utils.Log;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -140,9 +141,30 @@ public class RootUtils {
     }
 
     public static String runScript(String text, String... arguments) {
-        RootFile script = new RootFile("/data/local/tmp/vennykt_tmp.sh");
-        script.write(text, false);
-        return script.execute(arguments);
+        return runScript(text, getSU(), arguments);
+    }
+
+    public static String runScript(String text, SU su, String... arguments) {
+        String dir = "/data/.vennykt";
+        String path = dir + "/.tmp_" + UUID.randomUUID().toString().replace("-", "") + ".sh";
+        String quotedDir = shellQuote(dir);
+        String quotedPath = shellQuote(path);
+        String delimiter = "VENNYKT_EOF";
+        while (text.contains(delimiter)) {
+            delimiter += "_";
+        }
+        try {
+            su.runCommand("mkdir -p " + quotedDir + " && chmod 700 " + quotedDir
+                    + " && cat << '" + delimiter + "' > " + quotedPath + "\n"
+                    + text + "\n" + delimiter + "\nchmod 700 " + quotedPath);
+            StringBuilder cmd = new StringBuilder(quotedPath);
+            for (String arg : arguments) {
+                cmd.append(" ").append(shellQuote(arg));
+            }
+            return su.runCommand(cmd.toString());
+        } finally {
+            su.runCommand("rm -f " + quotedPath);
+        }
     }
 
     public static synchronized void closeSU() {

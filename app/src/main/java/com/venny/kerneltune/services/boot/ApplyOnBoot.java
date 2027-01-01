@@ -44,7 +44,6 @@ import com.venny.kerneltune.utils.kernel.cpu.MSMPerformance;
 import com.venny.kerneltune.utils.kernel.cpuhotplug.CoreCtl;
 import com.venny.kerneltune.utils.kernel.cpuhotplug.MPDecision;
 import com.venny.kerneltune.utils.root.Control;
-import com.venny.kerneltune.utils.root.RootFile;
 import com.venny.kerneltune.utils.root.RootUtils;
 
 import java.util.ArrayList;
@@ -230,9 +229,7 @@ public class ApplyOnBoot {
             runCommands(commands, script, su);
 
             for (String customScript : mCustomControls.keySet()) {
-                RootFile file = new RootFile("/data/local/tmp/vennykt_tmp.sh", su);
-                file.write(customScript, false);
-                file.execute(mCustomControls.get(customScript));
+                RootUtils.runScript(customScript, su, mCustomControls.get(customScript));
             }
 
             List<String> profileCommands = new ArrayList<>();
@@ -276,9 +273,7 @@ public class ApplyOnBoot {
             for (String command : commands) {
                 s.append(command).append("\n");
             }
-            RootFile file = new RootFile("/data/local/tmp/vennykt_tmp.sh", su);
-            file.write(s.toString(), false);
-            file.execute();
+            RootUtils.runScript(s.toString(), su);
         } else {
             su.runCommand(String.join("\n", commands));
         }
