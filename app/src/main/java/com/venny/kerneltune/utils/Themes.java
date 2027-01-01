@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
 
-import androidx.annotation.ColorRes;
 import androidx.annotation.StyleRes;
 import androidx.appcompat.app.AppCompatDelegate;
 
@@ -290,11 +289,6 @@ public class Themes {
         String saved = Prefs.getString(LEGACY_THEME_PREF_KEY, "defaultPrimary;blueAccent", context);
         int sep = saved.indexOf(';');
         return sep >= 0 && sep + 1 < saved.length() ? saved.substring(sep + 1) : "blueAccent";
-    }
-
-    @ColorRes
-    public static int getColor(String color, Context context) {
-        return context.getResources().getIdentifier(color, "color", context.getPackageName());
     }
 
     private static String paletteForPrimaryColor(String color) {

@@ -28,7 +28,8 @@ android {
         }
         release {
             signingConfig signingConfigs.debug
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -38,6 +39,21 @@ android {
     }
     lint {
         abortOnError false
+    }
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/LICENSE*',
+                'META-INF/NOTICE*',
+                'META-INF/*.kotlin_module',
+                'META-INF/versions/**',
+                'META-INF/androidx/**',
+                'META-INF/*.version',
+                'DebugProbesKt.bin',
+                'kotlin/**',
+                'kotlin-tooling-metadata.json'
+            ]
+        }
     }
     namespace 'com.venny.kerneltune'
     def getGitCommitHash = { ->

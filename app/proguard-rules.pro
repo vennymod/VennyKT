@@ -17,6 +17,16 @@
 #}
 -keepattributes Signature
 -keepattributes *Annotation*
--keep class com.squareup.okhttp.** { *; }
--keep interface com.squareup.okhttp.** { *; }
--dontwarn com.squareup.okhttp.**
+
+# Keep Fragment class names and public no-arg constructors for reflection
+# instantiation, fragment cache lookup, shortcuts, and preference keys.
+-keep class * extends androidx.fragment.app.Fragment {
+    public <init>();
+}
+
+# Keep custom Preference subclasses inflated from res/xml/settings.xml.
+-keep class com.venny.kerneltune.views.preference.** {
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+    public <init>(android.content.Context, android.util.AttributeSet, int, int);
+}
