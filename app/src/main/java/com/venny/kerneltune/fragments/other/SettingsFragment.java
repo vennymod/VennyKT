@@ -650,7 +650,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 .setPositiveButton(R.string.ok, (dialogInterface, i) -> {
                     String newValue = textOf(newPassword);
                     if (!oldPass.isEmpty()
-                            && !textOf(oldPasswordField).equals(Utils.decodeString(oldPass))) {
+                            && !AppSettings.verifyPassword(textOf(oldPasswordField), oldPass)) {
                         Utils.toast(getString(R.string.old_password_wrong), context);
                         return;
                     }
@@ -666,7 +666,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                         Utils.toast(getString(R.string.password_too_long), context);
                         return;
                     }
-                    AppSettings.savePassword(Utils.encodeString(newValue), context);
+                    AppSettings.savePassword(newValue, context);
                     if (mFingerprint != null) {
                         mFingerprint.setEnabled(true);
                     }
@@ -698,7 +698,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 .setView(linearLayout)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, (dialogInterface, i) -> {
-                    if (!textOf(passwordInput).equals(Utils.decodeString(password))) {
+                    if (!AppSettings.verifyPassword(textOf(passwordInput), password)) {
                         Utils.toast(getString(R.string.password_wrong), context);
                         return;
                     }

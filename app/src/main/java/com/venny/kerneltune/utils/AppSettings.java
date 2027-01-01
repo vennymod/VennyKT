@@ -24,6 +24,14 @@ import androidx.fragment.app.Fragment;
 
 import com.venny.kerneltune.R;
 
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+
 /**
  * Created by willi on 11.03.18.
  */
@@ -36,6 +44,10 @@ public class AppSettings {
     private static final String NAVIGATION_MODE = "navigation_mode";
     private static final String FORCE_ENGLISH = "forceenglish";
     private static final String PASSWORD = "password";
+    private static final String PASSWORD_HASH_PREFIX = "pbkdf2$";
+    private static final int PASSWORD_SALT_BYTES = 16;
+    private static final int PASSWORD_HASH_ITERATIONS = 100_000;
+    private static final int PASSWORD_HASH_KEY_BITS = 256;
     private static final String FRAGMENT_ENABLED_POSTFIX = "%s_enabled";
     private static final String CPUSPY_OFFSETS_PREFIX = "offsets%d";
     private static final String BANNER_SIZE = "banner_size";
@@ -96,8 +108,48 @@ public class AppSettings {
         return Prefs.getString(PASSWORD, "", context);
     }
 
-    public static void savePassword(String password, Context context) {
-        Prefs.saveString(PASSWORD, password, context);
+    public static void savePassword(String plainPassword, Context context) {
+        Prefs.saveString(PASSWORD, hashPassword(plainPassword), context);
+    }
+
+    public static String hashPassword(String plainPassword) {
+        byte[] salt = new byte[PASSWORD_SALT_BYTES];
+        new SecureRandom().nextBytes(salt);
+        byte[] hash = derivePasswordKey(plainPassword, salt);
+        Base64.Encoder encoder = Base64.getEncoder();
+        return PASSWORD_HASH_PREFIX + encoder.encodeToString(salt) + "$" + encoder.encodeToString(hash);
+    }
+
+    public static boolean verifyPassword(String plainPassword, String storedHash) {
+        if (plainPassword == null || storedHash == null || !storedHash.startsWith(PASSWORD_HASH_PREFIX)) {
+            return false;
+        }
+        String[] parts = storedHash.split("\\$", 3);
+        if (parts.length != 3) {
+            return false;
+        }
+        try {
+            Base64.Decoder decoder = Base64.getDecoder();
+            byte[] salt = decoder.decode(parts[1]);
+            byte[] expected = decoder.decode(parts[2]);
+            byte[] actual = derivePasswordKey(plainPassword, salt);
+            return MessageDigest.isEqual(expected, actual);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static byte[] derivePasswordKey(String plainPassword, byte[] salt) {
+        PBEKeySpec spec = new PBEKeySpec(
+                plainPassword.toCharArray(), salt, PASSWORD_HASH_ITERATIONS, PASSWORD_HASH_KEY_BITS);
+        try {
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            return factory.generateSecret(spec).getEncoded();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("PBKDF2WithHmacSHA256 unavailable", e);
+        } finally {
+            spec.clearPassword();
+        }
     }
 
     public static void resetPassword(Context context) {

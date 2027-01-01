@@ -40,7 +40,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.AppSettings;
-import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 
 import java.io.IOException;
@@ -89,7 +88,7 @@ public class SecurityActivity extends BaseActivity {
         setContentView(R.layout.activity_security);
         applyAllSystemBarInsets(findViewById(R.id.security_root));
 
-        final String password = Utils.decodeString(getIntent().getStringExtra(PASSWORD_INTENT));
+        final String storedHash = getIntent().getStringExtra(PASSWORD_INTENT);
         mPasswordInputLayout = findViewById(R.id.password_input_layout);
         mEditText = findViewById(R.id.edittext);
         mPasswordWrong = findViewById(R.id.password_wrong);
@@ -108,25 +107,20 @@ public class SecurityActivity extends BaseActivity {
 
             @Override
             public void afterTextChanged(Editable editable) {
-                if (editable.toString().equals(password)) {
-                    unlock();
-                } else {
-                    boolean showError = editable.length() > 0;
-                    mPasswordWrong.setVisibility(View.GONE);
-                    mPasswordInputLayout.setError(showError ? getString(R.string.password_wrong) : null);
-                }
+                mPasswordWrong.setVisibility(View.GONE);
+                mPasswordInputLayout.setError(null);
             }
         });
 
         mEditText.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                checkPassword(password);
+                checkPassword(storedHash);
                 return true;
             }
             return false;
         });
 
-        findViewById(R.id.unlock_button).setOnClickListener(v -> checkPassword(password));
+        findViewById(R.id.unlock_button).setOnClickListener(v -> checkPassword(storedHash));
 
         if (AppSettings.isFingerprint(this)) {
             mFingerprintManagerCompat = FingerprintManagerCompat.from(this);
@@ -140,10 +134,10 @@ public class SecurityActivity extends BaseActivity {
         }
     }
 
-    private void checkPassword(String expected) {
+    private void checkPassword(String storedHash) {
         Editable text = mEditText.getText();
         String entered = text != null ? text.toString() : "";
-        if (entered.equals(expected)) {
+        if (AppSettings.verifyPassword(entered, storedHash)) {
             unlock();
         } else {
             mPasswordInputLayout.setError(getString(R.string.password_wrong));
