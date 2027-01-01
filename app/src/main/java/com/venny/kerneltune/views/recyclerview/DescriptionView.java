@@ -28,6 +28,8 @@ import android.view.View;
 
 import com.venny.kerneltune.R;
 
+import java.util.Objects;
+
 /**
  * Created by willi on 17.04.16.
  */
@@ -82,16 +84,25 @@ public class DescriptionView extends RecyclerViewItem {
     }
 
     public void setDrawable(Drawable drawable) {
+        if (Objects.equals(mImage, drawable)) {
+            return;
+        }
         mImage = drawable;
         refresh();
     }
 
     public void setTitle(CharSequence title) {
+        if (Objects.equals(mTitle, title)) {
+            return;
+        }
         mTitle = title;
         refresh();
     }
 
     public void setSummary(CharSequence summary) {
+        if (Objects.equals(mSummary, summary)) {
+            return;
+        }
         mSummary = summary;
         refresh();
     }
@@ -114,6 +125,9 @@ public class DescriptionView extends RecyclerViewItem {
     }
 
     public void setMovementMethod(MovementMethod movementMethod) {
+        if (Objects.equals(mLinkMovementMethod, movementMethod)) {
+            return;
+        }
         mLinkMovementMethod = movementMethod;
         refresh();
     }
@@ -130,20 +144,31 @@ public class DescriptionView extends RecyclerViewItem {
     protected void refresh() {
         super.refresh();
         if (mImageView != null && mImage != null) {
-            mImageView.setImageDrawable(mImage);
-            mImageView.setVisibility(View.VISIBLE);
+            if (mImageView.getDrawable() != mImage) {
+                mImageView.setImageDrawable(mImage);
+            }
+            if (mImageView.getVisibility() != View.VISIBLE) {
+                mImageView.setVisibility(View.VISIBLE);
+            }
         }
         if (mTitleView != null) {
             if (mTitle != null) {
-                mTitleView.setText(mTitle);
-                mTitleView.setVisibility(View.VISIBLE);
-            } else {
+                if (!Objects.equals(mTitleView.getText(), mTitle)) {
+                    mTitleView.setText(mTitle);
+                }
+                if (mTitleView.getVisibility() != View.VISIBLE) {
+                    mTitleView.setVisibility(View.VISIBLE);
+                }
+            } else if (mTitleView.getVisibility() != View.GONE) {
                 mTitleView.setVisibility(View.GONE);
             }
         }
         if (mSummaryView != null && mSummary != null) {
-            mSummaryView.setText(mSummary);
-            if (mLinkMovementMethod != null) {
+            if (!Objects.equals(mSummaryView.getText(), mSummary)) {
+                mSummaryView.setText(mSummary);
+            }
+            if (mLinkMovementMethod != null
+                    && mSummaryView.getMovementMethod() != mLinkMovementMethod) {
                 mSummaryView.setMovementMethod(mLinkMovementMethod);
             }
         }

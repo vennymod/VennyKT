@@ -1,22 +1,3 @@
-/*
- * Copyright (C) 2015-2016 Willi Ye <williye97@gmail.com>
- *
- * This file is part of Kernel Adiutor.
- *
- * Kernel Adiutor is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * Kernel Adiutor is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with Kernel Adiutor.  If not, see <http://www.gnu.org/licenses/>.
- *
- */
 package com.venny.kerneltune.utils;
 
 import android.content.Context;
@@ -24,30 +5,37 @@ import android.content.DialogInterface;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
-import androidx.appcompat.widget.AppCompatEditText;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import androidx.annotation.AttrRes;
+import androidx.annotation.ColorInt;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+
 import com.bumptech.glide.Glide;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.views.dialog.Dialog;
 
-/**
- * Created by willi on 16.04.16.
- */
 public class ViewUtils {
 
+    @ColorInt
+    public static int getThemeColor(Context context, @AttrRes int attr) {
+        return MaterialColors.getColor(context, attr, 0);
+    }
+
+    @ColorInt
     public static int getTextSecondaryColor(Context context) {
-        TypedValue value = new TypedValue();
-        context.getTheme().resolveAttribute(android.R.attr.textColorSecondary, value, true);
-        return value.data;
+        int fallback = MaterialColors.getColor(context, android.R.attr.textColorSecondary, 0);
+        return MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, fallback);
     }
 
     public static Drawable getSelectableBackground(Context context) {
@@ -76,22 +64,43 @@ public class ViewUtils {
         return size;
     }
 
+    @ColorInt
     public static int getColorPrimaryColor(Context context) {
-        TypedValue value = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.colorPrimary, value, true);
-        return value.data;
+        return MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0);
     }
 
+    @ColorInt
     public static int getColorPrimaryDarkColor(Context context) {
-        TypedValue value = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.colorPrimaryDark, value, true);
-        return value.data;
+        int primary = getColorPrimaryColor(context);
+        return MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimaryDark, primary);
     }
 
+    @ColorInt
+    public static int getColorSecondaryColor(Context context) {
+        int accentFallback = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorAccent, 0);
+        return MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondary, accentFallback);
+    }
+
+    @ColorInt
     public static int getThemeAccentColor(Context context) {
-        TypedValue value = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.colorAccent, value, true);
-        return value.data;
+        return getColorSecondaryColor(context);
+    }
+
+    public static MaterialAlertDialogBuilder materialDialog(Context context) {
+        return new MaterialAlertDialogBuilder(context);
+    }
+
+    public static MaterialAlertDialogBuilder materialConfirmDialog(
+            Context context,
+            CharSequence title,
+            CharSequence message,
+            CharSequence positiveText,
+            DialogInterface.OnClickListener positiveListener) {
+        return new MaterialAlertDialogBuilder(context)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(positiveText, positiveListener);
     }
 
     public interface OnDialogEditTextListener {
@@ -111,6 +120,20 @@ public class ViewUtils {
                         -> Utils.launchUrl("https://play.google.com/store/apps/details?id=com.grarak.kerneladiutordonate", context));
     }
 
+    private static TextInputLayout createOutlinedTextInputLayout(Context context, String hint) {
+        TextInputLayout inputLayout = new TextInputLayout(context, null,
+                com.google.android.material.R.attr.textInputOutlinedStyle);
+        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        float cornerRadius = context.getResources().getDimension(R.dimen.venny_radius_small);
+        inputLayout.setBoxCornerRadii(cornerRadius, cornerRadius, cornerRadius, cornerRadius);
+        inputLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (hint != null) {
+            inputLayout.setHint(hint);
+        }
+        return inputLayout;
+    }
+
     public static Dialog dialogEditTexts(String text, String text2, String hint, String hint2,
                                          final DialogInterface.OnClickListener negativeListener,
                                          final onDialogEditTextsListener onDialogEditTextListener,
@@ -120,30 +143,30 @@ public class ViewUtils {
         int padding = (int) context.getResources().getDimension(R.dimen.dialog_padding);
         layout.setPadding(padding, padding, padding, padding);
 
-        final AppCompatEditText editText = new AppCompatEditText(context);
+        TextInputLayout inputLayout = createOutlinedTextInputLayout(context, hint);
+        final TextInputEditText editText = new TextInputEditText(inputLayout.getContext());
         editText.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (text != null) {
             editText.append(text);
         }
-        if (hint != null) {
-            editText.setHint(hint);
-        }
         editText.setSingleLine(true);
+        inputLayout.addView(editText);
 
-        final AppCompatEditText editText2 = new AppCompatEditText(context);
+        TextInputLayout inputLayout2 = createOutlinedTextInputLayout(context, hint2);
+        LinearLayout.LayoutParams lp2 = (LinearLayout.LayoutParams) inputLayout2.getLayoutParams();
+        lp2.topMargin = context.getResources().getDimensionPixelSize(R.dimen.venny_space_md);
+        final TextInputEditText editText2 = new TextInputEditText(inputLayout2.getContext());
         editText2.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (text2 != null) {
             editText2.setText(text2);
         }
-        if (hint2 != null) {
-            editText2.setHint(hint2);
-        }
         editText2.setSingleLine(true);
+        inputLayout2.addView(editText2);
 
-        layout.addView(editText);
-        layout.addView(editText2);
+        layout.addView(inputLayout);
+        layout.addView(inputLayout2);
 
         Dialog dialog = new Dialog(context).setView(layout);
         if (negativeListener != null) {
@@ -176,10 +199,11 @@ public class ViewUtils {
         int padding = (int) context.getResources().getDimension(R.dimen.dialog_padding);
         layout.setPadding(padding, padding, padding, padding);
 
-        final AppCompatEditText editText = new AppCompatEditText(context);
+        TextInputLayout inputLayout = createOutlinedTextInputLayout(context, null);
+        final TextInputEditText editText = new TextInputEditText(inputLayout.getContext());
         editText.setGravity(Gravity.CENTER);
         editText.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (text != null) {
             editText.append(text);
         }
@@ -187,8 +211,9 @@ public class ViewUtils {
         if (inputType >= 0) {
             editText.setInputType(inputType);
         }
+        inputLayout.addView(editText);
 
-        layout.addView(editText);
+        layout.addView(inputLayout);
 
         Dialog dialog = new Dialog(context).setView(layout);
         if (negativeListener != null) {
@@ -196,7 +221,7 @@ public class ViewUtils {
         }
         if (onDialogEditTextListener != null) {
             dialog.setPositiveButton(context.getString(R.string.ok), (dialog1, which)
-                    -> onDialogEditTextListener.onClick(editText.getText().toString()))
+                            -> onDialogEditTextListener.onClick(editText.getText().toString()))
                     .setOnDismissListener(dialog1 -> {
                         if (negativeListener != null) {
                             negativeListener.onClick(dialog1, 0);
@@ -249,5 +274,4 @@ public class ViewUtils {
     private static Bitmap resizeBitmap(Bitmap bitmap, int newWidth, int newHeight) {
         return Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, false);
     }
-
 }

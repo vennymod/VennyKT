@@ -6,90 +6,102 @@
     android:baselineAligned="false"
     android:gravity="center"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:gravity="center_horizontal"
         android:orientation="vertical">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/frequency_refresh"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="@dimen/venny_touch_target_min"
+            android:layout_height="@dimen/venny_touch_target_min"
             android:layout_gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/refresh"
+            android:padding="12dp"
             android:scaleType="fitCenter"
-            android:tint="?attr/colorAccent"
-            app:srcCompat="@drawable/ic_refresh" />
+            app:srcCompat="@drawable/ic_refresh"
+            app:tint="?attr/colorPrimary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/refresh"
             android:textAllCaps="true"
-            android:textSize="12sp" />
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:gravity="center_horizontal"
         android:orientation="vertical">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/frequency_reset"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="@dimen/venny_touch_target_min"
+            android:layout_height="@dimen/venny_touch_target_min"
             android:layout_gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/reset"
+            android:padding="12dp"
             android:scaleType="fitCenter"
             android:scaleY="-1"
-            android:tint="?attr/colorAccent"
-            app:srcCompat="@drawable/ic_refresh" />
+            app:srcCompat="@drawable/ic_refresh"
+            app:tint="?attr/colorPrimary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/reset"
             android:textAllCaps="true"
-            android:textSize="12sp" />
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:gravity="center_horizontal"
         android:orientation="vertical">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/frequency_restore"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="@dimen/venny_touch_target_min"
+            android:layout_height="@dimen/venny_touch_target_min"
             android:layout_gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/restore"
+            android:padding="12dp"
             android:scaleType="fitCenter"
-            android:tint="?attr/colorAccent"
-            app:srcCompat="@drawable/ic_restore" />
+            app:srcCompat="@drawable/ic_restore"
+            app:tint="?attr/colorPrimary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/restore"
             android:textAllCaps="true"
-            android:textSize="12sp" />
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </LinearLayout>

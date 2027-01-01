@@ -72,13 +72,15 @@ public class XYGraph extends View {
 
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.XYGraph, defStyleAttr, 0);
 
-        int accentColor = ViewUtils.getThemeAccentColor(getContext());
-        mPaintLine.setColor(a.getColor(R.styleable.XYGraph_linecolor, accentColor));
-        mPaintEdge.setColor(a.getColor(R.styleable.XYGraph_edgecolor, accentColor));
+        int primaryColor = ViewUtils.getColorPrimaryColor(getContext());
+        int outlineColor = ViewUtils.getThemeColor(
+                getContext(), com.google.android.material.R.attr.colorOutlineVariant);
+        mPaintLine.setColor(a.getColor(R.styleable.XYGraph_linecolor, outlineColor));
+        mPaintEdge.setColor(a.getColor(R.styleable.XYGraph_edgecolor, outlineColor));
         mPaintEdge.setStrokeWidth(a.getDimension(R.styleable.XYGraph_edgestrokewidth,
                 getResources().getDimension(R.dimen.xygraph_edge_stroke_width)));
 
-        int graphColor = a.getColor(R.styleable.XYGraph_graphcolor, accentColor);
+        int graphColor = a.getColor(R.styleable.XYGraph_graphcolor, primaryColor);
 
         mPaintGraphStroke.setColor(graphColor);
         mPaintGraphStroke.setStyle(Paint.Style.STROKE);

@@ -28,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.venny.kerneltune.R;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -163,7 +164,12 @@ public class DropDownView extends RecyclerViewItem {
     private void expand() {
         mExpanded = true;
         if (mArrow != null) {
-            mArrow.animate().rotationX(0).setDuration(500).start();
+            int duration = ExpressiveMotion.getMediumDuration(mArrow.getContext());
+            mArrow.animate()
+                    .rotationX(0)
+                    .setDuration(duration)
+                    .setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()))
+                    .start();
             if (mAnimator != null) {
                 mAnimator.cancel();
             }
@@ -171,7 +177,8 @@ public class DropDownView extends RecyclerViewItem {
             mAnimator = ValueAnimator.ofFloat(0, mItemHeight * mItems.size());
             mAnimator.addUpdateListener(animation
                     -> setHeight(Math.round((float) animation.getAnimatedValue())));
-            mAnimator.setDuration(500);
+            mAnimator.setDuration(duration);
+            mAnimator.setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()));
             mAnimator.start();
         }
     }
@@ -179,7 +186,12 @@ public class DropDownView extends RecyclerViewItem {
     private void collapse() {
         mExpanded = false;
         if (mArrow != null) {
-            mArrow.animate().rotationX(180).setDuration(500).start();
+            int duration = ExpressiveMotion.getMediumDuration(mArrow.getContext());
+            mArrow.animate()
+                    .rotationX(180)
+                    .setDuration(duration)
+                    .setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()))
+                    .start();
             if (mAnimator != null) {
                 mAnimator.cancel();
             }
@@ -187,7 +199,8 @@ public class DropDownView extends RecyclerViewItem {
             mAnimator = ValueAnimator.ofFloat(mItemHeight * mItems.size(), 0);
             mAnimator.addUpdateListener(animation
                     -> setHeight(Math.round((float) animation.getAnimatedValue())));
-            mAnimator.setDuration(500);
+            mAnimator.setDuration(duration);
+            mAnimator.setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()));
             mAnimator.start();
         }
     }

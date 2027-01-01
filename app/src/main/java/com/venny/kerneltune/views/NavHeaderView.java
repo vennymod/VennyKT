@@ -19,30 +19,35 @@
  */
 package com.venny.kerneltune.views;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
-import androidx.annotation.Nullable;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
-import android.widget.ImageView;
+import android.view.View;
+import android.view.ViewAnimationUtils;
 import android.widget.LinearLayout;
 
+import androidx.annotation.Nullable;
+
+import com.google.android.material.imageview.ShapeableImageView;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.views.dialog.Dialog;
 
 import java.io.IOException;
 import java.io.InputStream;
-
-import io.codetail.animation.SupportAnimator;
-import io.codetail.animation.ViewAnimationUtils;
 
 /**
  * Created by willi on 28.12.15.
@@ -56,7 +61,7 @@ public class NavHeaderView extends LinearLayout {
     }
 
     private static Callback sCallback;
-    private final ImageView mImage;
+    private final ShapeableImageView mImage;
 
     @Override
     protected void onDetachedFromWindow() {
@@ -89,23 +94,15 @@ public class NavHeaderView extends LinearLayout {
         LayoutInflater.from(context).inflate(R.layout.nav_header_view, this);
         mImage = findViewById(R.id.nav_header_pic);
 
-        try {
-            if (AppSettings.isPreviewPictureEmpty(context)) {
-                String uri = AppSettings.getPreviewPicture(getContext());
-                if (uri == null){
-                    mImage.setImageDrawable(null);
-                } else {
-                    setImage(Uri.parse(uri));
-                }
-            }else {
-                mImage.setImageResource(R.drawable.logo);
-            }
-
-        } catch (IOException | SecurityException e) {
-            e.printStackTrace();
+        View scrim = findViewById(R.id.nav_header_scrim);
+        if (scrim != null) {
+            GradientDrawable gradient = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{Color.TRANSPARENT, Color.parseColor("#B3000000")});
+            scrim.setBackground(gradient);
         }
 
-
+        loadHeaderImage(context);
 
         findViewById(R.id.nav_header_fab).setOnClickListener(v
                 -> new Dialog(context).setItems(v.getResources()
@@ -119,11 +116,24 @@ public class NavHeaderView extends LinearLayout {
                         case 1:
                             AppSettings.resetPreviewPicture(getContext());
                             AppSettings.setPreviewPictureEmpty(true, context);
-                            mImage.setImageDrawable(null);
+                            mImage.setImageResource(R.drawable.venny_banner);
                             animateBg();
                             break;
                     }
                 }).show());
+    }
+
+    private void loadHeaderImage(Context context) {
+        String uri = AppSettings.getPreviewPicture(context);
+        if (uri != null && !uri.isEmpty() && !AppSettings.isPreviewPictureEmpty(context)) {
+            try {
+                setImage(Uri.parse(uri));
+                return;
+            } catch (IOException | SecurityException e) {
+                e.printStackTrace();
+            }
+        }
+        mImage.setImageResource(R.drawable.venny_banner);
     }
 
     public static class MainHeaderActivity extends Activity {
@@ -146,7 +156,7 @@ public class NavHeaderView extends LinearLayout {
                     try {
                         sCallback.setImage(selectedImageUri);
                         AppSettings.savePreviewPicture(selectedImageUri.toString(), this);
-                        AppSettings.setPreviewPictureEmpty(true, this);
+                        AppSettings.setPreviewPictureEmpty(false, this);
                         sCallback.animate();
                     } catch (IOException | SecurityException e) {
                         e.printStackTrace();
@@ -159,20 +169,24 @@ public class NavHeaderView extends LinearLayout {
     }
 
     public void animateBg() {
-        mImage.setVisibility(INVISIBLE);
-
+        if (!ExpressiveMotion.areAnimationsEnabled() || !mImage.isAttachedToWindow()) {
+            mImage.setVisibility(VISIBLE);
+            return;
+        }
         int cx = mImage.getWidth();
         int cy = mImage.getHeight();
+        float finalRadius = (float) Math.hypot(cx, cy);
 
-        SupportAnimator animator = ViewAnimationUtils.createCircularReveal(mImage, cx, cy, 0, Math.max(cx, cy));
-        animator.addListener(new SupportAnimator.SimpleAnimatorListener() {
+        Animator animator = ViewAnimationUtils.createCircularReveal(mImage, cx, cy, 0f, finalRadius);
+        animator.setDuration(ExpressiveMotion.getMediumDuration(mImage.getContext()));
+        animator.setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mImage.getContext()));
+        animator.addListener(new AnimatorListenerAdapter() {
             @Override
-            public void onAnimationStart() {
-                super.onAnimationStart();
+            public void onAnimationStart(Animator animation) {
                 mImage.setVisibility(VISIBLE);
             }
         });
-        animator.setStartDelay(500);
+        mImage.setVisibility(INVISIBLE);
         animator.start();
     }
 

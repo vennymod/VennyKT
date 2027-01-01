@@ -22,11 +22,11 @@ package com.venny.kerneltune.views.recyclerview;
 import android.view.View;
 import android.widget.TextView;
 
+import com.google.android.material.imageview.ShapeableImageView;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.other.Contributors;
-import com.mikhaellopez.circularimageview.CircularImageView;
 
 /**
  * Created by willi on 23.07.16.
@@ -48,11 +48,12 @@ public class ContributorView extends RecyclerViewItem {
     public void onCreateView(View view) {
         super.onCreateView(view);
 
-        CircularImageView image = view.findViewById(R.id.image);
+        ShapeableImageView image = view.findViewById(R.id.image);
         TextView name = view.findViewById(R.id.name);
         TextView contributions = view.findViewById(R.id.contributions);
 
         ViewUtils.loadImagefromUrl(mContributor.getAvatarUrl(), image);
+        image.setContentDescription(mContributor.getLogin());
         name.setText(mContributor.getLogin());
         contributions.setText(view.getResources().getString(R.string.commits, mContributor.getContributions()));
 

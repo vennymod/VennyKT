@@ -20,12 +20,14 @@
 package com.venny.kerneltune.views.recyclerview;
 
 import androidx.annotation.NonNull;
-import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.AppSettings;
 
@@ -79,10 +81,15 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapte
 
     private View wrapInCardIfNeeded(View view, boolean cardCompatible, ViewGroup parent) {
         if (cardCompatible && isForceCards(parent)) {
-            CardView cardView = new CardView(view.getContext());
-            cardView.setRadius(view.getResources().getDimension(R.dimen.cardview_radius));
-            cardView.setCardElevation(view.getResources().getDimension(R.dimen.cardview_elevation));
-            cardView.setUseCompatPadding(true);
+            MaterialCardView cardView = new MaterialCardView(view.getContext());
+            cardView.setShapeAppearanceModel(ShapeAppearanceModel.builder(
+                    view.getContext(), R.style.ShapeAppearance_VennyKT_Card, 0).build());
+            cardView.setCardElevation(0f);
+            cardView.setStrokeWidth(0);
+            cardView.setCardBackgroundColor(MaterialColors.getColor(
+                    view.getContext(),
+                    com.google.android.material.R.attr.colorSurfaceContainerLow,
+                    0));
             cardView.setFocusable(false);
             cardView.addView(view);
             return cardView;

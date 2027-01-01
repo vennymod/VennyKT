@@ -3,8 +3,10 @@ package com.venny.kerneltune.views.recyclerview;
 import androidx.appcompat.widget.AppCompatTextView;
 import android.view.View;
 
-import com.akexorcist.roundcornerprogressbar.RoundCornerProgressBar;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.venny.kerneltune.R;
+
+import java.util.Objects;
 
 /**
  * Created by MoroGoku on 27/09/2017.
@@ -12,7 +14,7 @@ import com.venny.kerneltune.R;
 
 public class ProgressBarView extends RecyclerViewItem {
 
-    private RoundCornerProgressBar mProgressBar;
+    private LinearProgressIndicator mProgressBar;
     private AppCompatTextView mTitle;
     private AppCompatTextView mTotal;
     private AppCompatTextView mUsed;
@@ -28,9 +30,11 @@ public class ProgressBarView extends RecyclerViewItem {
     private String mPercentText;
 
     private long mProgress;
+    private long mLastTotal = -1;
+    private long mLastRawProgress = -1;
     private int mMax = 100;
     private int mPadding = 0;
-    private int mRadius = 10;
+    private int mRadius = 0;
     private int mColorBackground;
     private int mColorProgress;
     private String mUnit;
@@ -45,7 +49,6 @@ public class ProgressBarView extends RecyclerViewItem {
 
     @Override
     public void onCreateView(final View view) {
-
         mProgressBar = view.findViewById(R.id.progressbar);
         mTitle = view.findViewById(R.id.title);
         mTotal = view.findViewById(R.id.total);
@@ -59,37 +62,62 @@ public class ProgressBarView extends RecyclerViewItem {
     }
 
     public void setTitle(String text) {
+        if (Objects.equals(mTitleText, text)) {
+            return;
+        }
         mTitleText = text;
         refresh();
     }
 
     public void setTotal(String text) {
+        if (Objects.equals(mTotalText, text)) {
+            return;
+        }
+        mLastTotal = -1;
         mTotalText = text;
         refresh();
     }
 
     public void setUsed(String text) {
+        if (Objects.equals(mUsedText, text)) {
+            return;
+        }
+        mLastTotal = -1;
         mUsedText = text;
         refresh();
     }
 
     public void setFree(String text) {
+        if (Objects.equals(mFreeText, text)) {
+            return;
+        }
+        mLastTotal = -1;
         mFreeText = text;
         refresh();
     }
 
     public void setProgress(long progress) {
+        if (mProgress == progress && mPercentText != null) {
+            return;
+        }
+        mLastRawProgress = -1;
         mProgress = progress;
         mPercentText = mProgress + " %";
         refresh();
     }
 
     public void setMax(int max) {
+        if (mMax == max) {
+            return;
+        }
         mMax = max;
         refresh();
     }
 
     public void setUnit(String text) {
+        if (Objects.equals(mUnit, text)) {
+            return;
+        }
         mUnit = text;
         refresh();
     }
@@ -98,6 +126,11 @@ public class ProgressBarView extends RecyclerViewItem {
         if (total == 0) {
             return;
         }
+        if (total == mLastTotal && progress == mLastRawProgress) {
+            return;
+        }
+        mLastTotal = total;
+        mLastRawProgress = progress;
         mProgress = (progress * 100) / total;
         mTotalText = String.valueOf(total);
         mUsedText = String.valueOf(progress);
@@ -107,36 +140,57 @@ public class ProgressBarView extends RecyclerViewItem {
     }
 
     public void showUsedLabel(boolean bool) {
+        if (mShowUsed == bool) {
+            return;
+        }
         mShowUsed = bool;
         refresh();
     }
 
     public void showFreeLabel(boolean bool) {
+        if (mShowFree == bool) {
+            return;
+        }
         mShowFree = bool;
         refresh();
     }
 
-    public void showPercent(boolean bool){
+    public void showPercent(boolean bool) {
+        if (mShowPercent == bool) {
+            return;
+        }
         mShowPercent = bool;
         refresh();
     }
 
     public void setPadding(int padding) {
+        if (mPadding == padding) {
+            return;
+        }
         mPadding = padding;
         refresh();
     }
 
     public void setRadius(int radius) {
+        if (mRadius == radius) {
+            return;
+        }
         mRadius = radius;
         refresh();
     }
 
     public void setProgressBackgroundColor(int colorBackground) {
+        if (mColorBackground == colorBackground) {
+            return;
+        }
         mColorBackground = colorBackground;
         refresh();
     }
 
     public void setProgressColor(int colorProgress) {
+        if (mColorProgress == colorProgress) {
+            return;
+        }
         mColorProgress = colorProgress;
         refresh();
     }
@@ -144,53 +198,79 @@ public class ProgressBarView extends RecyclerViewItem {
     @Override
     protected void refresh() {
         super.refresh();
-        if (mTitle != null){
-            if (mTitleText != null) {
-                mTitle.setText(mTitleText);
-            }
+        if (mTitle != null && mTitleText != null && !Objects.equals(mTitle.getText(), mTitleText)) {
+            mTitle.setText(mTitleText);
         }
         if (mTotal != null && mTotalText != null) {
-            String text = mTotalText;
-            if (mUnit != null) text += " " + mUnit;
-            mTotal.setText(text);
+            String text = mUnit != null ? mTotalText + " " + mUnit : mTotalText;
+            if (!Objects.equals(mTotal.getText(), text)) {
+                mTotal.setText(text);
+            }
         }
         if (mUsed != null && mUsedText != null) {
-            String text = mUsedText;
-            if (mUnit != null) text += " " + mUnit;
-            if (mShowUsed){
+            String text = mUnit != null ? mUsedText + " " + mUnit : mUsedText;
+            int labelVisibility;
+            if (mShowUsed) {
                 text += " ";
-                mUsedLabel.setVisibility(View.VISIBLE);
-            }else {
-                mUsedLabel.setVisibility(View.GONE);
+                labelVisibility = View.VISIBLE;
+            } else {
+                labelVisibility = View.GONE;
             }
-            mUsed.setText(text);
+            if (mUsedLabel.getVisibility() != labelVisibility) {
+                mUsedLabel.setVisibility(labelVisibility);
+            }
+            if (!Objects.equals(mUsed.getText(), text)) {
+                mUsed.setText(text);
+            }
         }
         if (mFree != null && mFreeText != null) {
-            String text = mFreeText;
-            if (mUnit != null) text += " " + mUnit;
-            if (mShowFree){
+            String text = mUnit != null ? mFreeText + " " + mUnit : mFreeText;
+            int labelVisibility;
+            if (mShowFree) {
                 text += " ";
-                mFreeLabel.setVisibility(View.VISIBLE);
-            }else {
-                mFreeLabel.setVisibility(View.GONE);
+                labelVisibility = View.VISIBLE;
+            } else {
+                labelVisibility = View.GONE;
             }
-            mFree.setText(text);
+            if (mFreeLabel.getVisibility() != labelVisibility) {
+                mFreeLabel.setVisibility(labelVisibility);
+            }
+            if (!Objects.equals(mFree.getText(), text)) {
+                mFree.setText(text);
+            }
         }
         if (mProgressBar != null) {
-            mProgressBar.setProgress(mProgress);
-            mProgressBar.setMax(mMax);
-            mProgressBar.setPadding(mPadding);
-            mProgressBar.setRadius(mRadius);
-            if (mColorProgress != 0) mProgressBar.setProgressColor(mColorProgress);
-            if (mColorBackground != 0) mProgressBar.setProgressBackgroundColor(mColorBackground);
-            if (mPercent != null) {
-                if(mPercentText != null){
+            int targetMax = Math.max(1, mMax);
+            if (mProgressBar.getMax() != targetMax) {
+                mProgressBar.setMax(targetMax);
+            }
+            int clamped = (int) Math.max(0, Math.min(mMax, mProgress));
+            if (mProgressBar.getProgress() != clamped) {
+                mProgressBar.setProgressCompat(clamped, true);
+            }
+            if (mPadding > 0 && (mProgressBar.getPaddingLeft() != mPadding
+                    || mProgressBar.getPaddingRight() != mPadding)) {
+                mProgressBar.setPadding(mPadding, 0, mPadding, 0);
+            }
+            if (mRadius > 0 && mProgressBar.getTrackCornerRadius() != mRadius) {
+                mProgressBar.setTrackCornerRadius(mRadius);
+            }
+            if (mColorProgress != 0) {
+                int[] colors = mProgressBar.getIndicatorColor();
+                if (colors.length == 0 || colors[0] != mColorProgress) {
+                    mProgressBar.setIndicatorColor(mColorProgress);
+                }
+            }
+            if (mColorBackground != 0 && mProgressBar.getTrackColor() != mColorBackground) {
+                mProgressBar.setTrackColor(mColorBackground);
+            }
+            if (mPercent != null && mPercentText != null) {
+                if (!Objects.equals(mPercent.getText(), mPercentText)) {
                     mPercent.setText(mPercentText);
-                    if(mShowPercent){
-                        mPercent.setVisibility(View.VISIBLE);
-                    }else {
-                        mPercent.setVisibility(View.GONE);
-                    }
+                }
+                int percentVisibility = mShowPercent ? View.VISIBLE : View.GONE;
+                if (mPercent.getVisibility() != percentVisibility) {
+                    mPercent.setVisibility(percentVisibility);
                 }
             }
         }

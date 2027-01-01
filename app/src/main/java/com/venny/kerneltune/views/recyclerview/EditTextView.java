@@ -19,12 +19,13 @@
  */
 package com.venny.kerneltune.views.recyclerview;
 
-import androidx.appcompat.widget.AppCompatEditText;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.TextView;
 
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.venny.kerneltune.R;
 
 /**
@@ -33,7 +34,8 @@ import com.venny.kerneltune.R;
 public class EditTextView extends RecyclerViewItem {
 
     private TextView mTextView;
-    private AppCompatEditText mEditTextView;
+    private TextInputLayout mEditTextLayout;
+    private TextInputEditText mEditTextView;
 
     private CharSequence mTitleText;
     private CharSequence mHintText;
@@ -49,6 +51,7 @@ public class EditTextView extends RecyclerViewItem {
     @Override
     public void onCreateView(View view) {
         mTextView = view.findViewById(R.id.title);
+        mEditTextLayout = view.findViewById(R.id.edittext_layout);
         mEditTextView = view.findViewById(R.id.edittext);
 
         mEditTextView.addTextChangedListener(new TextWatcher() {
@@ -115,10 +118,11 @@ public class EditTextView extends RecyclerViewItem {
             mTextView.setText(mTitleText);
         }
 
+        if (mEditTextLayout != null && mHintText != null) {
+            mEditTextLayout.setHint(mHintText);
+        }
+
         if (mEditTextView != null) {
-            if (mHintText != null) {
-                mEditTextView.setHint(mHintText);
-            }
             if (mInputType != 0) {
                 mEditTextView.setInputType(mInputType);
             }

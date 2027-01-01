@@ -64,6 +64,7 @@ public class Widget extends AppWidgetProvider {
             svcIntent.setData(Uri.parse(svcIntent.toUri(Intent.URI_INTENT_SCHEME)));
 
             RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_profile);
+            widget.setTextViewText(R.id.widget_title, context.getString(R.string.profile));
             widget.setRemoteAdapter(R.id.profile_list, svcIntent);
 
             widget.setPendingIntentTemplate(R.id.profile_list, getPendingIntent(context, LIST_ITEM_CLICK));
@@ -178,7 +179,7 @@ public class Widget extends AppWidgetProvider {
 
             extras.putInt(ITEM_ARG, position);
             i.putExtras(extras);
-            row.setOnClickFillInIntent(R.id.text, i);
+            row.setOnClickFillInIntent(R.id.widget_item_root, i);
 
             return (row);
         }

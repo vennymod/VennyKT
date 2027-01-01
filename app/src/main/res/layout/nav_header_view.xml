@@ -2,35 +2,52 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_marginTop = "30dp"
-    android:layout_height="@dimen/nav_header_height">
+    android:layout_height="@dimen/nav_header_height"
+    android:layout_marginTop="24dp">
 
-    <io.codetail.widget.RevealFrameLayout
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/nav_header_pic"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="?attr/colorPrimaryContainer"
+        android:contentDescription="@string/app_name"
+        android:scaleType="centerCrop"
+        android:src="@drawable/venny_banner"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.VennyKT.HeroCard" />
 
-        <ImageView
-            android:id="@+id/nav_header_pic"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="?attr/colorSecondary"
-            android:contentDescription="@string/app_name"
-            android:scaleType="centerCrop"
-            android:src="@drawable/logo" />
+    <View
+        android:id="@+id/nav_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/nav_header_fab"
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <com.google.android.material.textview.MaterialTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginStart="@dimen/nav_header_fab_margin_left"
-            android:layout_marginTop="@dimen/nav_header_fab_margin_top"
-            android:layout_marginEnd="@dimen/nav_header_fab_margin_right"
-            android:layout_marginBottom="@dimen/nav_header_fab_margin_bottom"
-            app:backgroundTint="?colorPrimary"
-            app:tint="?colorSecondary"
-            app:fabSize="mini"
-            app:srcCompat="@drawable/ic_gallery" />
-    </io.codetail.widget.RevealFrameLayout>
+            android:text="@string/app_name"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="@color/white" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/nav_header_fab"
+        style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+        android:layout_width="@dimen/venny_touch_target_min"
+        android:layout_height="@dimen/venny_touch_target_min"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:contentDescription="@string/select_picture"
+        app:icon="@drawable/ic_gallery"
+        app:iconTint="?attr/colorOnSecondaryContainer" />
 
 </FrameLayout>

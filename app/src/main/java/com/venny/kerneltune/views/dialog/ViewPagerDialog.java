@@ -1,45 +1,27 @@
-/*
- * Copyright (C) 2015-2016 Willi Ye <williye97@gmail.com>
- *
- * This file is part of Kernel Adiutor.
- *
- * Kernel Adiutor is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * Kernel Adiutor is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with Kernel Adiutor.  If not, see <http://www.gnu.org/licenses/>.
- *
- */
 package com.venny.kerneltune.views.dialog;
 
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
-import androidx.viewpager.widget.ViewPager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.venny.kerneltune.R;
-import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
-import com.viewpagerindicator.CirclePageIndicator;
 
 import java.util.List;
 
 /**
  * Created by willi on 23.08.16.
  */
-
 public class ViewPagerDialog extends DialogFragment {
 
     public static ViewPagerDialog newInstance(int height, List<Fragment> fragments) {
@@ -51,6 +33,7 @@ public class ViewPagerDialog extends DialogFragment {
 
     private int mHeight;
     private List<Fragment> mFragments;
+    private TabLayoutMediator mMediator;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -64,12 +47,36 @@ public class ViewPagerDialog extends DialogFragment {
                              @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View rootView = inflater.inflate(R.layout.viewpager_view, container, false);
 
-        ViewPager viewPager = rootView.findViewById(R.id.viewpager);
-        CirclePageIndicator indicator = rootView.findViewById(R.id.indicator);
-        viewPager.setAdapter(new RecyclerViewFragment.ViewPagerAdapter(getChildFragmentManager(), mFragments));
-        indicator.setViewPager(viewPager);
+        ViewPager2 viewPager = rootView.findViewById(R.id.viewpager);
+        TabLayout indicator = rootView.findViewById(R.id.indicator);
+        if (mFragments != null) {
+            viewPager.setAdapter(new FragmentStateAdapter(this) {
+                @NonNull
+                @Override
+                public Fragment createFragment(int position) {
+                    return mFragments.get(position);
+                }
+
+                @Override
+                public int getItemCount() {
+                    return mFragments.size();
+                }
+            });
+            mMediator = new TabLayoutMediator(indicator, viewPager, (tab, position) -> {});
+            mMediator.attach();
+            indicator.setVisibility(mFragments.size() > 1 ? View.VISIBLE : View.GONE);
+        }
 
         return rootView;
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mMediator != null) {
+            mMediator.detach();
+            mMediator = null;
+        }
+        super.onDestroyView();
     }
 
     @Override
@@ -78,7 +85,7 @@ public class ViewPagerDialog extends DialogFragment {
         view.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver
                 .OnGlobalLayoutListener() {
             public void onGlobalLayout() {
-                view.getViewTreeObserver().removeGlobalOnLayoutListener(this);
+                view.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                 ViewGroup.LayoutParams params = view.getLayoutParams();
                 params.height = mHeight;
                 view.requestLayout();

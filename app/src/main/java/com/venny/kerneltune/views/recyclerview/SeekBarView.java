@@ -19,13 +19,12 @@
  */
 package com.venny.kerneltune.views.recyclerview;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatTextView;
 import android.view.View;
 
+import com.google.android.material.slider.Slider;
 import com.venny.kerneltune.R;
-import com.venny.kerneltune.utils.Log;
-
-import org.adw.library.widgets.discreteseekbar.DiscreteSeekBar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +43,9 @@ public class SeekBarView extends RecyclerViewItem {
     private AppCompatTextView mTitle;
     private AppCompatTextView mSummary;
     private AppCompatTextView mValue;
-    private DiscreteSeekBar mSeekBar;
+    private Slider mSeekBar;
+    private View mButtonMinus;
+    private View mButtonPlus;
 
     private CharSequence mTitleText;
     private CharSequence mSummaryText;
@@ -57,6 +58,7 @@ public class SeekBarView extends RecyclerViewItem {
     private int mOffset = 1;
     private boolean mEnabled = true;
     private float mAlpha = 1f;
+    private boolean mUpdatingFromCode;
 
     private OnSeekBarListener mOnSeekBarListener;
 
@@ -71,57 +73,98 @@ public class SeekBarView extends RecyclerViewItem {
         mSummary = view.findViewById(R.id.summary);
         mValue = view.findViewById(R.id.value);
         mSeekBar = view.findViewById(R.id.seekbar);
+        mButtonMinus = view.findViewById(R.id.button_minus);
+        mButtonPlus = view.findViewById(R.id.button_plus);
 
-        view.findViewById(R.id.button_minus).setOnClickListener(v -> {
-            if(mEnabled) {
-                mSeekBar.setProgress(mSeekBar.getProgress() - 1);
-                if (mOnSeekBarListener != null && mProgress < mItems.size() && mProgress >= 0) {
-                    mOnSeekBarListener.onStop(SeekBarView.this, mProgress, mItems.get(mProgress));
+        mSeekBar.clearOnChangeListeners();
+        mSeekBar.clearOnSliderTouchListeners();
+
+        mButtonMinus.setOnClickListener(v -> stepProgress(-1));
+        mButtonPlus.setOnClickListener(v -> stepProgress(1));
+
+        mSeekBar.setLabelFormatter(value -> {
+            int index = Math.round(value);
+            if (index >= 0 && index < mItems.size()) {
+                String text = mItems.get(index);
+                return mUnit != null ? text + mUnit : text;
+            }
+            return String.valueOf(index);
+        });
+
+        mSeekBar.addOnChangeListener((slider, value, fromUser) -> {
+            if (mUpdatingFromCode) {
+                return;
+            }
+            int index = Math.round(value);
+            if (index >= 0 && index < mItems.size()) {
+                mProgress = index;
+                updateValueText(index);
+                if (mOnSeekBarListener != null) {
+                    mOnSeekBarListener.onMove(
+                            SeekBarView.this, mProgress, mItems.get(mProgress));
                 }
             }
         });
-        view.findViewById(R.id.button_plus).setOnClickListener(v -> {
-            if (mEnabled) {
-                mSeekBar.setProgress(mSeekBar.getProgress() + 1);
-                if (mOnSeekBarListener != null && mProgress < mItems.size() && mProgress >= 0) {
-                    mOnSeekBarListener.onStop(SeekBarView.this, mProgress, mItems.get(mProgress));
+
+        mSeekBar.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                int index = Math.round(slider.getValue());
+                if (mOnSeekBarListener != null && index >= 0 && index < mItems.size()) {
+                    mProgress = index;
+                    mOnSeekBarListener.onStop(
+                            SeekBarView.this, mProgress, mItems.get(mProgress));
                 }
             }
         });
-
-        mSeekBar.setOnProgressChangeListener(new DiscreteSeekBar.OnProgressChangeListener() {
-            @Override
-            public void onProgressChanged(DiscreteSeekBar seekBar, int value, boolean fromUser) {
-                if (value < mItems.size() && value >= 0) {
-                    mProgress = value;
-                    String text = mItems.get(value);
-                    if (mUnit != null) text += mUnit;
-                    mValue.setText(text);
-                    if (mOnSeekBarListener != null) {
-                        mOnSeekBarListener.onMove(
-                                SeekBarView.this, mProgress, mItems.get(mProgress));
-                    }
-                }
-            }
-
-            @Override
-            public void onStartTrackingTouch(DiscreteSeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(DiscreteSeekBar seekBar) {
-                try {
-                    if (mOnSeekBarListener != null) {
-                        mOnSeekBarListener.onStop(
-                                SeekBarView.this, mProgress, mItems.get(mProgress));
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        });
-        mSeekBar.setFocusable(false);
 
         super.onCreateView(view);
+    }
+
+    private void stepProgress(int delta) {
+        if (!mEnabled || mSeekBar == null || mItems.isEmpty()) {
+            return;
+        }
+        int target = Math.max(0, Math.min(mItems.size() - 1, mProgress + delta));
+        if (target == mProgress) {
+            return;
+        }
+        mProgress = target;
+        setSliderValue(target);
+        updateValueText(target);
+        if (mOnSeekBarListener != null) {
+            mOnSeekBarListener.onMove(SeekBarView.this, mProgress, mItems.get(mProgress));
+            mOnSeekBarListener.onStop(SeekBarView.this, mProgress, mItems.get(mProgress));
+        }
+    }
+
+    private void setSliderValue(int index) {
+        if (mSeekBar == null) {
+            return;
+        }
+        float clamped = Math.max(mSeekBar.getValueFrom(), Math.min(mSeekBar.getValueTo(), index));
+        mUpdatingFromCode = true;
+        mSeekBar.setValue(clamped);
+        mUpdatingFromCode = false;
+    }
+
+    private void updateValueText(int index) {
+        if (mValue == null) {
+            return;
+        }
+        if (index >= 0 && index < mItems.size()) {
+            String text = mItems.get(index);
+            if (mUnit != null) {
+                text += mUnit;
+            }
+            mValue.setText(text);
+        } else {
+            mValue.setText(mValue.getResources().getString(R.string.not_in_range));
+        }
     }
 
     public void setTitle(CharSequence title) {
@@ -198,31 +241,43 @@ public class SeekBarView extends RecyclerViewItem {
                 mTitle.setVisibility(View.GONE);
             }
         }
-        if (mSummary != null && mSummaryText != null) {
-            mSummary.setText(mSummaryText);
+        if (mSummary != null) {
+            if (mSummaryText != null) {
+                mSummary.setText(mSummaryText);
+                mSummary.setVisibility(View.VISIBLE);
+            } else {
+                mSummary.setVisibility(View.GONE);
+            }
         }
-        if (mItems.size() == 0) {
+        if (mItems.isEmpty() && mOffset > 0) {
             for (int i = mMin; i <= mMax; i += mOffset) {
                 mItems.add(String.valueOf(i));
             }
         }
         if (mSeekBar != null) {
-            mSeekBar.setMax(mItems.size() - 1);
-            mSeekBar.setMin(0);
-            mSeekBar.setEnabled(mEnabled);
-            mSeekBar.setAlpha(mEnabled ? 1f : 0.4f);
-            if (mValue != null) {
-                if (mProgress >= 0 && mProgress < mItems.size()) {
-                    String text = mItems.get(mProgress);
-                    if (mSeekBar.getProgress() != mProgress) {
-                        mSeekBar.setProgress(mProgress);
-                    }
-                    if (mUnit != null) text += mUnit;
-                    mValue.setText(text);
-                } else {
-                    mValue.setText(mValue.getResources().getString(R.string.not_in_range));
-                }
+            boolean hasRange = mItems.size() > 1;
+            mUpdatingFromCode = true;
+            mSeekBar.setValueFrom(0f);
+            mSeekBar.setValueTo(hasRange ? mItems.size() - 1 : 1f);
+            mSeekBar.setStepSize(1f);
+            mUpdatingFromCode = false;
+
+            boolean interactive = mEnabled && hasRange;
+            mSeekBar.setEnabled(interactive);
+            mSeekBar.setAlpha(interactive ? mAlpha : 0.4f);
+            if (mButtonMinus != null) {
+                mButtonMinus.setEnabled(interactive);
+                mButtonMinus.setAlpha(interactive ? mAlpha : 0.4f);
             }
+            if (mButtonPlus != null) {
+                mButtonPlus.setEnabled(interactive);
+                mButtonPlus.setAlpha(interactive ? mAlpha : 0.4f);
+            }
+
+            if (mProgress >= 0 && mProgress < mItems.size()) {
+                setSliderValue(mProgress);
+            }
+            updateValueText(mProgress);
         }
     }
 }

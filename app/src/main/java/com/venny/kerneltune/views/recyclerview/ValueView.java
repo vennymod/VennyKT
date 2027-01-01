@@ -25,6 +25,8 @@ import android.widget.TextView;
 
 import com.venny.kerneltune.R;
 
+import java.util.Objects;
+
 /**
  * Created by willi on 22.06.16.
  */
@@ -58,21 +60,33 @@ public abstract class ValueView extends RecyclerViewItem {
     }
 
     public void setTitle(CharSequence title) {
+        if (Objects.equals(mTitle, title)) {
+            return;
+        }
         mTitle = title;
         refresh();
     }
 
     public void setSummary(CharSequence summary) {
+        if (Objects.equals(mSummary, summary)) {
+            return;
+        }
         mSummary = summary;
         refresh();
     }
 
     public void setValue(String value) {
+        if (Objects.equals(mValue, value)) {
+            return;
+        }
         mValue = value;
         refresh();
     }
 
     public void setValue(@StringRes int value) {
+        if (mValuesRes == value) {
+            return;
+        }
         mValuesRes = value;
         refresh();
     }
@@ -91,14 +105,19 @@ public abstract class ValueView extends RecyclerViewItem {
 
         if (mTitleView != null) {
             if (mTitle != null) {
-                mTitleView.setText(mTitle);
-                mTitleView.setVisibility(View.VISIBLE);
-            } else {
+                if (!Objects.equals(mTitleView.getText(), mTitle)) {
+                    mTitleView.setText(mTitle);
+                }
+                if (mTitleView.getVisibility() != View.VISIBLE) {
+                    mTitleView.setVisibility(View.VISIBLE);
+                }
+            } else if (mTitleView.getVisibility() != View.GONE) {
                 mTitleView.setVisibility(View.GONE);
             }
         }
 
-        if (mSummaryView != null && mSummary != null) {
+        if (mSummaryView != null && mSummary != null
+                && !Objects.equals(mSummaryView.getText(), mSummary)) {
             mSummaryView.setText(mSummary);
         }
 
@@ -106,10 +125,19 @@ public abstract class ValueView extends RecyclerViewItem {
             if (mValue == null) {
                 mValue = mValueView.getContext().getString(mValuesRes);
             }
-            mValueView.setText(mValue);
-            mValueView.setVisibility(View.VISIBLE);
-            mProgress.setVisibility(View.GONE);
-            mValueParent.setVisibility(mValue.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!Objects.equals(mValueView.getText(), mValue)) {
+                mValueView.setText(mValue);
+            }
+            if (mValueView.getVisibility() != View.VISIBLE) {
+                mValueView.setVisibility(View.VISIBLE);
+            }
+            if (mProgress.getVisibility() != View.GONE) {
+                mProgress.setVisibility(View.GONE);
+            }
+            int parentVisibility = mValue.isEmpty() ? View.GONE : View.VISIBLE;
+            if (mValueParent.getVisibility() != parentVisibility) {
+                mValueParent.setVisibility(parentVisibility);
+            }
         }
     }
 

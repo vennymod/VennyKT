@@ -92,13 +92,7 @@ public abstract class RecyclerViewItem {
                     layoutParams.setFullSpan(fullspan);
                     mView.setLayoutParams(layoutParams);
                 }
-                return;
             }
-            StaggeredGridLayoutManager.LayoutParams layoutParams =
-                    new StaggeredGridLayoutManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT);
-            layoutParams.setFullSpan(fullspan);
-            mView.setLayoutParams(layoutParams);
         }
     }
 

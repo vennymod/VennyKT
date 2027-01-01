@@ -33,10 +33,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.venny.kerneltune.R;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Created by willi on 18.04.16.
@@ -58,14 +60,10 @@ public class CardView extends RecyclerViewItem {
     private View mMenuButton;
 
     private CharSequence mTitleText;
-    private PopupMenu mPopupMenu;
     private OnMenuListener mOnMenuListener;
 
     private final List<RecyclerViewItem> mItems = new ArrayList<>();
     private final HashMap<RecyclerViewItem, View> mViews = new HashMap<>();
-
-    private final List<RecyclerViewItem> mLoading = new ArrayList<>();
-    private final List<Runnable> mRunnables = new ArrayList<>();
 
     private int mLayoutHeight;
     private ValueAnimator mLayoutAnimator;
@@ -119,8 +117,10 @@ public class CardView extends RecyclerViewItem {
 
         mMenuButton = view.findViewById(R.id.menu_button);
         mMenuButton.setOnClickListener(v -> {
-            if (mPopupMenu != null) {
-                mPopupMenu.show();
+            if (mOnMenuListener != null) {
+                PopupMenu popupMenu = new PopupMenu(v.getContext(), v);
+                mOnMenuListener.onMenuReady(this, popupMenu);
+                popupMenu.show();
             }
         });
 
@@ -146,7 +146,12 @@ public class CardView extends RecyclerViewItem {
     }
 
     private void animateLayout(final boolean collapse) {
-        mArrow.animate().rotationX(collapse ? 180 : 0).setDuration(500).start();
+        int duration = ExpressiveMotion.getMediumDuration(mArrow.getContext());
+        mArrow.animate()
+                .rotationX(collapse ? 180 : 0)
+                .setDuration(duration)
+                .setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()))
+                .start();
         mLayoutAnimator = ValueAnimator.ofInt(collapse ? mLayoutHeight : 0, collapse ? 0 : mLayoutHeight);
         mLayoutAnimator.addUpdateListener(animation
                 -> setLayoutParentHeight((int) animation.getAnimatedValue()));
@@ -165,7 +170,8 @@ public class CardView extends RecyclerViewItem {
                 mLayoutAnimator = null;
             }
         });
-        mLayoutAnimator.setDuration(500);
+        mLayoutAnimator.setDuration(duration);
+        mLayoutAnimator.setInterpolator(ExpressiveMotion.getEmphasizedDecelerate(mArrow.getContext()));
         mLayoutAnimator.start();
     }
 
@@ -213,7 +219,9 @@ public class CardView extends RecyclerViewItem {
             throw new IllegalStateException("Cardinception!");
         }
         mItems.add(item);
-        addView(item);
+        if (mLayout != null) {
+            addView(LayoutInflater.from(mLayout.getContext()), item);
+        }
     }
 
     public void setOnMenuListener(OnMenuListener onMenuListener) {
@@ -227,64 +235,43 @@ public class CardView extends RecyclerViewItem {
 
     public void removeItem(RecyclerViewItem item) {
         mItems.remove(item);
-        if (mLayout != null) {
-            mLayout.removeView(mViews.get(item));
+        View view = mViews.remove(item);
+        if (mLayout != null && view != null) {
+            mLayout.removeView(view);
         }
     }
 
     public void clearItems() {
-        mRunnables.clear();
         mItems.clear();
+        mViews.clear();
         if (mLayout != null) {
             mLayout.removeAllViews();
         }
     }
 
     private void setupLayout() {
-        if (mLayout != null) {
-            mLayout.removeAllViews();
-            for (final RecyclerViewItem item : mItems) {
-                addView(item);
-            }
+        if (mLayout == null) {
+            return;
+        }
+        mLayout.removeAllViews();
+        mViews.clear();
+        LayoutInflater inflater = LayoutInflater.from(mLayout.getContext());
+        for (RecyclerViewItem item : mItems) {
+            addView(inflater, item);
         }
     }
 
-    private void addView(final RecyclerViewItem item) {
-        Runnable runnable = new Runnable() {
-            @Override
-            public void run() {
-                if (mLoading.contains(item)) {
-                    return;
-                }
-                mLoading.add(item);
-                View view;
-                try {
-                    view = LayoutInflater.from(mActivity).inflate(item.getLayoutRes(), null, false);
-                } catch (Exception ignored) {
-                    throw new IllegalArgumentException("Couldn't inflate " + item.getClass().getSimpleName());
-                }
-                mViews.put(item, view);
-                item.setOnViewChangeListener(getOnViewChangedListener());
-                item.onCreateView(view);
-                if (mLayout != null) {
-                    mLayout.addView(view);
-                }
-
-                quit();
-            }
-
-            private void quit() {
-                mLoading.remove(item);
-                mRunnables.remove(this);
-                if (mRunnables.size() > 0 && mRunnables.get(0) != null) {
-                    mActivity.runOnUiThread(mRunnables.get(0));
-                }
-            }
-        };
-        mRunnables.add(runnable);
-        if (mRunnables.size() == 1) {
-            mActivity.runOnUiThread(mRunnables.get(0));
+    private void addView(LayoutInflater inflater, RecyclerViewItem item) {
+        View view;
+        try {
+            view = inflater.inflate(item.getLayoutRes(), mLayout, false);
+        } catch (Exception ignored) {
+            throw new IllegalArgumentException("Couldn't inflate " + item.getClass().getSimpleName());
         }
+        mViews.put(item, view);
+        item.setOnViewChangeListener(getOnViewChangedListener());
+        item.onCreateView(view);
+        mLayout.addView(view);
     }
 
     @Override
@@ -306,24 +293,29 @@ public class CardView extends RecyclerViewItem {
         super.refresh();
         if (mTitle != null) {
             if (mTitleText != null) {
-                mTitle.setText(mTitleText);
-                mTitleParent.setVisibility(View.VISIBLE);
+                if (!Objects.equals(mTitle.getText(), mTitleText)) {
+                    mTitle.setText(mTitleText);
+                }
+                if (mTitleParent.getVisibility() != View.VISIBLE) {
+                    mTitleParent.setVisibility(View.VISIBLE);
+                }
                 if (mLayoutParent != null) {
                     LinearLayout.LayoutParams layoutParams =
                             (LinearLayout.LayoutParams) mLayout.getLayoutParams();
-                    layoutParams.topMargin = -mLayout.getPaddingLeft();
-                    mLayout.requestLayout();
-                    mLayout.setPadding(mLayout.getPaddingLeft(), 0,
-                            mLayout.getPaddingRight(), mLayout.getPaddingBottom());
+                    int targetTopMargin = -mLayout.getPaddingLeft();
+                    if (layoutParams.topMargin != targetTopMargin || mLayout.getPaddingTop() != 0) {
+                        layoutParams.topMargin = targetTopMargin;
+                        mLayout.setPadding(mLayout.getPaddingLeft(), 0,
+                                mLayout.getPaddingRight(), mLayout.getPaddingBottom());
+                        mLayout.requestLayout();
+                    }
                 }
-            } else {
+            } else if (mTitleParent.getVisibility() != View.GONE) {
                 mTitleParent.setVisibility(View.GONE);
             }
         }
-        if (mMenuButton != null && mOnMenuListener != null) {
-            mMenuButton.setVisibility(View.VISIBLE);
-            mPopupMenu = new PopupMenu(mMenuButton.getContext(), mMenuButton);
-            mOnMenuListener.onMenuReady(this, mPopupMenu);
+        if (mMenuButton != null) {
+            mMenuButton.setVisibility(mOnMenuListener != null ? View.VISIBLE : View.GONE);
         }
         if (mRootView != null && getOnItemClickListener() != null) {
             mRootView.setOnClickListener(view
