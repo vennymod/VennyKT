@@ -6,19 +6,14 @@ Created by Grouxho on 19/03/2019.
 package com.grx.soundcontrol;
 
 import android.content.Context;
-import android.content.res.TypedArray;
-import android.util.TypedValue;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-import com.hades.hKtweaks.database.Settings;
+import com.google.android.material.button.MaterialButton;
 import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.kernel.sound.MoroSound;
 import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
 import com.hades.hKtweaks.R;
-
-import java.util.HashMap;
 
 import static android.view.View.GONE;
 
@@ -32,13 +27,10 @@ public class GrxVolumeManager extends RecyclerViewItem {
     private final static int HEADPHONES_ASYMETRIC_LINKED_MODE = 2;
     private final static int HEADPHONES_UNKNOWN_MODE = -1;
 
-    private int mAccentColor;
-
-
     /* headphones */
     
     private int mLinkMode  = HEADPHONES_LINKED_MODE;
-    private ImageView mLinkedButton, mUnlinkedButton, mAsymetricLinkedButton;
+    private MaterialButton mLinkedButton, mUnlinkedButton, mAsymetricLinkedButton;
     private GrxVolumeItemController mVolumeLeftController, mVolumeRightController;
     private int mWheelStep = 6;
     private int mReferenceLevel = 113;
@@ -51,33 +43,6 @@ public class GrxVolumeManager extends RecyclerViewItem {
 
     private LinearLayout mEarpieceSpeakerContainer;
     GrxVolumeItemController mEarPieceController, mSpeakerController;
-    private int mEarPieceRefVal, mEarPieceStep, mEarPieceRefPosition, mEarPieceMin;
-    private int mSpeakerRefVal, mSpeakerStep, mSpeakerRefPosition, mSpeakerMin;
-
-    private void testSettings(){
-        boolean enabled = false;
-        final Settings settings = new Settings(mContext);
-        final HashMap<String, Boolean> mCategoryEnabled = new HashMap<>();
-        for (Settings.SettingsItem item : settings.getAllSettings()) {
-            if (!mCategoryEnabled.containsKey(item.getCategory())) {
-                boolean categoryEnabled = AppSettings.getBoolean(
-                        item.getCategory(), false, mContext);
-                mCategoryEnabled.put(item.getCategory(), categoryEnabled);
-                if (!enabled && categoryEnabled) {
-                    enabled = true;
-                }
-            }
-        }
-
-        boolean a = enabled;
-    }
-
-    private void setAccentColor(){
-        TypedValue typedValue = new TypedValue();
-        TypedArray b = mContext.obtainStyledAttributes(typedValue.data, new int[] { android.R.attr.colorAccent });
-        mAccentColor = b.getColor(0, 0);
-        b.recycle();
-    }    
 
     @Override
     public int getLayoutRes() {
@@ -89,36 +54,23 @@ public class GrxVolumeManager extends RecyclerViewItem {
         public void onClick(View view) {
             if(!mMainSwitchEnabled) return;
             mLinkMode = HEADPHONES_UNKNOWN_MODE;
-            mUnlinkedButton.clearColorFilter();
-            mLinkedButton.clearColorFilter();
-            mAsymetricLinkedButton.clearColorFilter();
             int id = view.getId();
-            switch (id){
-                case R.id.unlinked:
-                    setLinkMode(HEADPHONES_INDEPENDENT_MODE);
-                    saveSpHeadPhonesLinkMode(HEADPHONES_INDEPENDENT_MODE);
-                    break;
-
-                case R.id.linked:
-                    setLinkMode(HEADPHONES_LINKED_MODE );
-                    saveSpHeadPhonesLinkMode(HEADPHONES_LINKED_MODE);
-                    break;
-
-                case R.id.linked_a:
-                    setLinkMode(HEADPHONES_ASYMETRIC_LINKED_MODE);
-                    saveSpHeadPhonesLinkMode(HEADPHONES_ASYMETRIC_LINKED_MODE);
-                    break;
+            if (id == R.id.unlinked) {
+                setLinkMode(HEADPHONES_INDEPENDENT_MODE);
+                saveSpHeadPhonesLinkMode(HEADPHONES_INDEPENDENT_MODE);
+            } else if (id == R.id.linked) {
+                setLinkMode(HEADPHONES_LINKED_MODE);
+                saveSpHeadPhonesLinkMode(HEADPHONES_LINKED_MODE);
+            } else if (id == R.id.linked_a) {
+                setLinkMode(HEADPHONES_ASYMETRIC_LINKED_MODE);
+                saveSpHeadPhonesLinkMode(HEADPHONES_ASYMETRIC_LINKED_MODE);
             }
         }
     };
 
     @Override
     public void onCreateView(View view) {
-        
         mContext = view.getContext();
-        setAccentColor();
-        testSettings();
-
 
         /* HeadPhones */
         
@@ -151,8 +103,6 @@ public class GrxVolumeManager extends RecyclerViewItem {
         mVolumeRightController.getVolumeControlView().setOnChangingProgressListener((progress, dif)
                 -> processOnVolumeChanging(false, progress, dif));
 
-        mVolumeRightController.setProgress(mVolumeRightController.getVolumeControlView().getProgress());
-        mVolumeLeftController.setProgress(mVolumeLeftController.getVolumeControlView().getProgress());
         setLinkMode(mLinkMode);
 
         mHeadPhonesContainer = view.findViewById(R.id.headphonecontainer);
@@ -165,38 +115,38 @@ public class GrxVolumeManager extends RecyclerViewItem {
         mEarPieceController = view.findViewById(R.id.earpiece);
         mSpeakerController = view.findViewById(R.id.speaker);
 
-        if(!MoroSound.hasSpeaker()) {
-            LinearLayout container = view.findViewById(R.id.speaker_container);
+        if(!MoroSound.hasEarpiece()) {
+            LinearLayout container = view.findViewById(R.id.earpiece_container);
             container.setVisibility(GONE);
         }else {
-            mEarPieceRefVal = mEarPieceController.getReferenceValue();
-            mEarPieceStep = mEarPieceController.getStepValue();
-            mEarPieceRefPosition = mEarPieceController.getRefValPosition();
-            mEarPieceMin = mEarPieceRefVal - (mEarPieceRefPosition*mEarPieceStep);
+            int earPieceRefVal = mEarPieceController.getReferenceValue();
+            final int earPieceStep = mEarPieceController.getStepValue();
+            int earPieceRefPosition = mEarPieceController.getRefValPosition();
+            final int earPieceMin = earPieceRefVal - (earPieceRefPosition * earPieceStep);
 
 
             /* set up wheel and db text */
 
-            String kernelspeakervalue = MoroSound.getEarpiece();
+            String kernelearpiecevalue = MoroSound.getEarpiece();
             int kernelvalue;
-            if(kernelspeakervalue == null || kernelspeakervalue.isEmpty()) kernelvalue=20; // default value
-            else kernelvalue = Integer.valueOf(kernelspeakervalue);
+            if(kernelearpiecevalue == null || kernelearpiecevalue.isEmpty()) kernelvalue=20; // default value
+            else kernelvalue = Integer.valueOf(kernelearpiecevalue);
 
-            int wheelprogress = (kernelvalue - mEarPieceMin) / mEarPieceStep;
+            int wheelprogress = (kernelvalue - earPieceMin) / earPieceStep;
 
             mEarPieceController.getVolumeControlView().setProgress( wheelprogress);
             int reg_val = mEarPieceController.getValue(wheelprogress);
             mEarPieceController.setText(getHeadPhoneDbs(reg_val) + " dB");
 
             mEarPieceController.setListener((progress, refval, refvalposition, step, dif) -> {
-                int dbs = mEarPieceMin + progress*mEarPieceStep;
+                int dbs = earPieceMin + progress * earPieceStep;
                 MoroSound.setEarpiece(String.valueOf(dbs),mContext);
                 int reg_val1 = mEarPieceController.getValue(progress);
                 mEarPieceController.setText(getHeadPhoneDbs(reg_val1) + " dB");
             });
 
             mEarPieceController.getVolumeControlView().setOnChangingProgressListener((progress, dif) -> {
-                int dbs = mEarPieceMin + progress*mEarPieceStep;
+                int dbs = earPieceMin + progress * earPieceStep;
                 MoroSound.setEarpiece(String.valueOf(dbs),mContext);
 
                 int reg_val12 = mEarPieceController.getValue(progress);
@@ -204,15 +154,14 @@ public class GrxVolumeManager extends RecyclerViewItem {
             });
         }
 
-        if(!MoroSound.hasEarpiece()){
-            LinearLayout container = view.findViewById(R.id.earpiece_container);
+        if(!MoroSound.hasSpeaker()){
+            LinearLayout container = view.findViewById(R.id.speaker_container);
             container.setVisibility(GONE);
         }else {
-
-            mSpeakerRefVal = mSpeakerController.getReferenceValue();
-            mSpeakerStep = mSpeakerController.getStepValue();
-            mSpeakerRefPosition = mSpeakerController.getRefValPosition();
-            mSpeakerMin = mSpeakerRefVal - (mSpeakerRefPosition*mSpeakerStep);
+            int speakerRefVal = mSpeakerController.getReferenceValue();
+            final int speakerStep = mSpeakerController.getStepValue();
+            int speakerRefPosition = mSpeakerController.getRefValPosition();
+            final int speakerMin = speakerRefVal - (speakerRefPosition * speakerStep);
 
 
             /* set up wheel and db text */
@@ -222,17 +171,17 @@ public class GrxVolumeManager extends RecyclerViewItem {
             if(kernelspeakervalue == null || kernelspeakervalue.isEmpty()) kernelvalue=20; // default value
             else kernelvalue = Integer.valueOf(kernelspeakervalue);
 
-            mSpeakerController.getVolumeControlView().setProgress( (kernelvalue - mSpeakerMin) / mSpeakerStep );
+            mSpeakerController.getVolumeControlView().setProgress( (kernelvalue - speakerMin) / speakerStep );
             mSpeakerController.setText(kernelspeakervalue + " dB");
 
             mSpeakerController.setListener((progress, refval, refvalposition, step, dif) -> {
-                int dbs = mSpeakerMin + progress*mSpeakerStep;
+                int dbs = speakerMin + progress * speakerStep;
                 MoroSound.setSpeaker(String.valueOf(dbs),mContext);
                 mSpeakerController.setText(dbs + " dB");
             });
 
             mSpeakerController.getVolumeControlView().setOnChangingProgressListener((progress, dif) -> {
-                int dbs = mSpeakerMin + progress*mSpeakerStep;
+                int dbs = speakerMin + progress * speakerStep;
                 MoroSound.setSpeaker(String.valueOf(dbs),mContext);
                 mSpeakerController.setText(dbs + " dB");
             });
@@ -249,18 +198,18 @@ public class GrxVolumeManager extends RecyclerViewItem {
     private void setLinkMode(int mode){
         mLinkMode = mode;
 
-        mUnlinkedButton.setColorFilter(mAccentColor&0x80ffffff);
-        mLinkedButton.setColorFilter(mAccentColor&0x80ffffff);
-        mAsymetricLinkedButton.setColorFilter(mAccentColor&0x80ffffff);
+        mUnlinkedButton.setChecked(false);
+        mLinkedButton.setChecked(false);
+        mAsymetricLinkedButton.setChecked(false);
         switch (mLinkMode){
-            case HEADPHONES_INDEPENDENT_MODE: mUnlinkedButton.setColorFilter(mAccentColor);
+            case HEADPHONES_INDEPENDENT_MODE: mUnlinkedButton.setChecked(true);
                 finishAsymLinedMode();
                 break;
-            case HEADPHONES_LINKED_MODE: mLinkedButton.setColorFilter(mAccentColor);
+            case HEADPHONES_LINKED_MODE: mLinkedButton.setChecked(true);
                 finishAsymLinedMode();
                 initLinkedVolumeMode();
                 break;
-            case HEADPHONES_ASYMETRIC_LINKED_MODE: mAsymetricLinkedButton.setColorFilter(mAccentColor);
+            case HEADPHONES_ASYMETRIC_LINKED_MODE: mAsymetricLinkedButton.setChecked(true);
                 initAsymLinedMode();
                 break;
         }

@@ -54,7 +54,9 @@ public class CpuSpyApp {
         String[] sOffsets = prefs.split(",");
         for (String offset : sOffsets) {
             String[] parts = offset.split(" ");
-            offsets.put(Utils.strToInt(parts[0]), Utils.strToLong(parts[1]));
+            if (parts.length >= 2) {
+                offsets.put(Utils.strToInt(parts[0]), Utils.strToLong(parts[1]));
+            }
         }
 
         mMonitor.setOffsets(offsets);

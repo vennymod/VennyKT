@@ -16,22 +16,18 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
+
+import com.hades.hKtweaks.R;
 
 public class GrxVolumeControlView extends View {
 
     float midx, midy;
-    Paint textPaint, circlePaint, circlePaint2, linePaint;
-    String angle;
+    Paint circlePaint, circlePaint2, linePaint;
     float currdeg, deg = 3, downdeg;
 
-    int progressColor, lineColor;
-
     onProgressChangedListener mListener;
-
-    String label;
 
     boolean mIsEnabled=true;
 
@@ -65,40 +61,26 @@ public class GrxVolumeControlView extends View {
         init();
     }
 
-    public int mGrxAccentColor;
-
     void init() {
 
-        TypedValue typedValue = new TypedValue();
-        TypedArray b = getContext().obtainStyledAttributes(typedValue.data, new int[] { android.R.attr.colorAccent });
-        int mGrxAccentColor = b.getColor(0, 0);
+        TypedArray b = getContext().obtainStyledAttributes(new int[]{R.attr.colorSecondary});
+        int themeColor = b.getColor(0, 0);
         b.recycle();
 
-        textPaint = new Paint();
-        textPaint.setColor(mGrxAccentColor);
-        textPaint.setStyle(Paint.Style.FILL);
-        textPaint.setTextSize(24);
-        textPaint.setFakeBoldText(true);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-
         circlePaint = new Paint();
-        circlePaint.setColor(mGrxAccentColor & 0x30ffffff);
+        circlePaint.setColor(themeColor & 0x30ffffff);
         circlePaint.setStyle(Paint.Style.FILL);
 
         circlePaint2 = new Paint();
-        circlePaint2.setColor(mGrxAccentColor);
+        circlePaint2.setColor(themeColor);
         circlePaint2.setStyle(Paint.Style.FILL);
 
         linePaint = new Paint();
-        linePaint.setColor(mGrxAccentColor);
+        linePaint.setColor(themeColor);
         linePaint.setStrokeWidth(7);
 
-        angle = "0.0";
-        label = "";  // not used
-
-
         mArcPaint = new Paint();
-        mArcPaint.setColor(mGrxAccentColor);
+        mArcPaint.setColor(themeColor);
         mArcPaint.setAntiAlias(true);
         mArcPaint.setStyle(Paint.Style.STROKE);
         mArcPaint.setStrokeWidth(3);
@@ -114,7 +96,6 @@ public class GrxVolumeControlView extends View {
         midx = canvas.getWidth() / 2;
         midy = canvas.getHeight() / 2;
 
-        int ang = 0;
         float x = 0, y = 0;
         int radius = (int) (Math.min(midx, midy) * ((float) 14.5 / 16));
         int archradius = (int) (Math.min(midx, midy) * ((float) 11 / 15));
@@ -152,7 +133,6 @@ public class GrxVolumeControlView extends View {
 
         canvas.drawCircle(midx, midy, radius /4, circlePaint);
         canvas.drawCircle(midx, midy, radius /8, circlePaint2);
-        //   canvas.drawText(label, midx, midy + (float) (radius * 1.2), textPaint);
         canvas.drawLine(x1, y1, x2, y2, linePaint);
 
 
@@ -200,6 +180,7 @@ public class GrxVolumeControlView extends View {
             }
             currdeg = (float) Math.floor(currdeg / 15);
 
+            float prevDeg = deg;
             if (currdeg == 0 && downdeg == 23) {
                 deg++;
                 if (deg > 21) {
@@ -227,11 +208,9 @@ public class GrxVolumeControlView extends View {
             if(deg<mMinProgress) deg=mMinProgress;
             if(deg>mMaxProgress) deg=mMaxProgress;
 
-
-            angle = String.valueOf(deg);
-
-            //   this.getParent().requestDisallowInterceptTouchEvent(false);
-            invalidate();
+            if (deg != prevDeg) {
+                invalidate();
+            }
             return true;
         }else { /* GRX */
             if(e.getAction()==MotionEvent.ACTION_UP){  // to avoid big annnoying sound level we only call back when action is up and different step
@@ -261,32 +240,6 @@ public class GrxVolumeControlView extends View {
         mGrxLastProgress =(int) deg;
         invalidate();
     }
-
-
-    public String getLabel() {
-        return label;
-    }
-
-    public void setLabel(String txt) {
-        label = txt;
-    }
-
-    public int getLineColor() {
-        return lineColor;
-    }
-
-    public void setLineColor(int lineColor) {
-        this.lineColor = lineColor;
-    }
-
-    public int getProgressColor() {
-        return progressColor;
-    }
-
-    public void setProgressColor(int progressColor) {
-        this.progressColor = progressColor;
-    }
-
 
     public void setOnChangingProgressListener( ProgressChangingListener listener){
         mProgressChangingListener=listener;

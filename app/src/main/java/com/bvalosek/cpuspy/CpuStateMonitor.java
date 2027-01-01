@@ -42,6 +42,10 @@ public class CpuStateMonitor {
         private CpuStateMonitorException(String s) {
             super(s);
         }
+
+        private CpuStateMonitorException(String s, Throwable cause) {
+            super(s, cause);
+        }
     }
 
     /**
@@ -89,8 +93,8 @@ public class CpuStateMonitor {
          */
         for (CpuState state : mStates) {
             long duration = state.getDuration();
-            if (mOffsets.indexOfKey(state.getFreq()) >= 0) {
-                long offset = mOffsets.get(state.getFreq());
+            long offset = mOffsets.get(state.getFreq(), -1L);
+            if (offset >= 0) {
                 if (offset <= duration) {
                     duration -= offset;
                 } else {
@@ -169,12 +173,10 @@ public class CpuStateMonitor {
 
         mStates.clear();
         try {
-            String file;
-            if (Utils.existFile(Utils.strFormat(CPUFreq.TIME_STATE, mCore))) {
-                file = Utils.strFormat(CPUFreq.TIME_STATE, mCore);
-            } else {
-                file = Utils.strFormat(CPUFreq.TIME_STATE_2, mCore);
-            }
+            String timeStateFile = Utils.strFormat(CPUFreq.TIME_STATE, mCore);
+            String file = Utils.existFile(timeStateFile)
+                    ? timeStateFile
+                    : Utils.strFormat(CPUFreq.TIME_STATE_2, mCore);
             boolean offline = cpuFreq.isOffline(mCore);
             if (offline) {
                 cpuFreq.onlineCpu(mCore, true, false, null);
@@ -187,8 +189,10 @@ public class CpuStateMonitor {
                 throw new CpuStateMonitorException("Problem opening time-in-states file");
             }
             readInStates(states.split("\\r?\\n"));
+        } catch (CpuStateMonitorException e) {
+            throw e;
         } catch (Exception e) {
-            throw new CpuStateMonitorException("Problem opening time-in-states file");
+            throw new CpuStateMonitorException("Problem opening time-in-states file", e);
         }
 
         /*
@@ -213,7 +217,7 @@ public class CpuStateMonitor {
                 mStates.add(new CpuState(Utils.strToInt(nums[0]), Utils.strToLong(nums[1])));
             }
         } catch (Exception e) {
-            throw new CpuStateMonitorException("Problem processing time-in-states file");
+            throw new CpuStateMonitorException("Problem processing time-in-states file", e);
         }
     }
 

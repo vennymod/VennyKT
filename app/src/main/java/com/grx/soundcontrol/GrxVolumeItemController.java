@@ -27,8 +27,6 @@ package com.grx.soundcontrol;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
-import android.util.DisplayMetrics;
-import android.util.Log;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -85,25 +83,6 @@ public class GrxVolumeItemController extends LinearLayout implements GrxVolumeCo
     }
 
 
-    public void configureVolumeControl( int refval, int refvalposition, int valstep){
-        mRefValPosition = refvalposition;
-        mRefVal = refval;
-        mValStep = valstep;
-        invalidate();
-    }
-
-    public void setControlSize (int size) {
-
-        mWheelSize = Math.round(size*(getResources().getDisplayMetrics().xdpi/ DisplayMetrics.DENSITY_DEFAULT));
-
-        mVolumeView = findViewById(R.id.volumeview);
-        if(mVolumeView!=null) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(mWheelSize,mWheelSize);
-            mVolumeView.setLayoutParams(params);
-        }else Log.d("GrxVolumeItemControler", " cannot assing wheel size, wheel view is null" );
-    }
-
-
     @Override
     protected void onFinishInflate(){
         super.onFinishInflate();
@@ -135,21 +114,9 @@ public class GrxVolumeItemController extends LinearLayout implements GrxVolumeCo
         if(mValueTextView!=null) mValueTextView.setText(text);
     }
 
-    public void setProgressText(int progress){
-        int change = progress- mRefValPosition;
-        int val = mRefVal + change*mValStep;
-        Log.d("Grxdeg received", String.valueOf(val));
-    }
-
     @Override
     public void onProgressChanged(int progress, int dif) {
-
-        setProgressText(progress);
         if(mListener!=null) mListener.onProgressChanged(progress,mRefVal, mRefValPosition, mValStep, dif);
-    }
-
-    public void setProgress(int progress) {
-        setProgressText(progress);
     }
 
     public GrxVolumeControlView getVolumeControlView(){
