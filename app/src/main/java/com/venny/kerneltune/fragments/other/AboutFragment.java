@@ -47,6 +47,7 @@ public class AboutFragment extends RecyclerViewFragment {
 
     private static final String REPO_URL = "https://github.com/vennymod/VennyKT";
     private static final String MAINTAINER_URL = "https://github.com/lavenly";
+    private static final String DONATE_URL = "https://ko-fi.com/lavenly";
 
     private static final LinkedHashMap<String, String> sCredits = new LinkedHashMap<>();
 
@@ -88,6 +89,13 @@ public class AboutFragment extends RecyclerViewFragment {
         github.setOnItemClickListener(item
                 -> Utils.launchUrl(REPO_URL, getActivity()));
         about.addItem(github);
+
+        DescriptionView donate = new DescriptionView();
+        donate.setTitle(getString(R.string.donate));
+        donate.setSummary(DONATE_URL);
+        donate.setOnItemClickListener(item
+                -> Utils.launchUrl(DONATE_URL, getActivity()));
+        about.addItem(donate);
 
         about.setFullSpan(true);
         items.add(about);

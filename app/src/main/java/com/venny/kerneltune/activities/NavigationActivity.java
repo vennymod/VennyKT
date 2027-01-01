@@ -93,7 +93,6 @@ import com.venny.kerneltune.fragments.kernel.VMFragment;
 import com.venny.kerneltune.fragments.kernel.WakeFragment;
 import com.venny.kerneltune.fragments.kernel.WakelockFragment;
 import com.venny.kerneltune.fragments.other.AboutFragment;
-import com.venny.kerneltune.fragments.other.DonationFragment;
 import com.venny.kerneltune.fragments.other.SettingsFragment;
 import com.venny.kerneltune.fragments.statistics.DeviceFragment;
 import com.venny.kerneltune.fragments.statistics.InputsFragment;
@@ -162,7 +161,7 @@ public class NavigationActivity extends BaseActivity
     private static final String STATE_FRAGMENTS_COMPLETE = "fragments_complete";
     private static final String FRAGMENT_CACHE = "navigation_fragment_cache";
     private static final String FRAGMENT_CACHE_FORMAT = "navigation_fragment_cache_format";
-    private static final String FRAGMENT_CACHE_FORMAT_CURRENT = "6";
+    private static final String FRAGMENT_CACHE_FORMAT_CURRENT = "7";
     private static final String FRAGMENT_CACHE_APP_VERSION = "navigation_fragment_cache_app_version";
     private static final String FRAGMENT_CACHE_INSTALL_TIME = "navigation_fragment_cache_install_time";
     private static final String FRAGMENT_CACHE_KERNEL_VERSION = "navigation_fragment_cache_kernel_version";
@@ -443,7 +442,6 @@ public class NavigationActivity extends BaseActivity
         fragments.add(new NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
         fragments.add(new NavigationFragment(R.string.other));
         fragments.add(new NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
-        fragments.add(new NavigationFragment(R.string.donation_title, DonationFragment.class, R.drawable.ic_donation));
         fragments.add(new NavigationFragment(R.string.about, AboutFragment.class, R.drawable.ic_about));
         return fragments;
     }
@@ -565,7 +563,6 @@ public class NavigationActivity extends BaseActivity
         fragments.add(new NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
         fragments.add(new NavigationFragment(R.string.other));
         fragments.add(new NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
-        fragments.add(new NavigationFragment(R.string.donation_title, DonationFragment.class, R.drawable.ic_donation));
         fragments.add(new NavigationFragment(R.string.about, AboutFragment.class, R.drawable.ic_about));
         return fragments;
     }

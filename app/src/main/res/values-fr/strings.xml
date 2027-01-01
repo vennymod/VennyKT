@@ -1086,9 +1086,6 @@
     <string name="sections">Sections</string>
     <!-- About -->
     <string name="libraries_used">Libraries used</string>
-    <!-- Donation -->
-    <string name="donation_title">Donateur</string>
-    <string name="donation_summary_mg">Bonjour, MTweaks v2 est une application basée sur \"Kernel Adiutor\" par Willi Ye, alias Grarak.\n\nIl comporte plusieurs nouvelles modifications et ajustements, en particulier pour le dernier Samsung Galaxy.\n\nJe fais cela parce que je m\'amuse et que j\'aime partager mon travail, c\'est pourquoi il est gratuit et ne comporte pas de publicité.\n\nBien que si vous avez aimé le travail que j\'ai effectué et que vous souhaitez faire un don et m\'inviter à une bière, comme on dit, vous pouvez le faire via le lien Paypal suivant.</string>
     <!-- Contributors -->
     <string name="commits">%d commits</string>
     <string name="no_internet">Veuillez vérifiez votre connexion internet !</string>
