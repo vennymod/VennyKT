@@ -72,9 +72,9 @@ public class Misc {
 
     private String LOGGER_FILE;
     private String CRC_FILE;
-    private Boolean CRC_USE_INTEGER;
+    private boolean CRC_USE_INTEGER;
     private String FSYNC_FILE;
-    private Boolean FSYNC_USE_INTEGER;
+    private boolean FSYNC_USE_INTEGER;
 
     private Misc() {
         for (String file : mLoggers) {
@@ -87,7 +87,8 @@ public class Misc {
         for (String file : mCrcs) {
             if (Utils.existFile(file)) {
                 CRC_FILE = file;
-                CRC_USE_INTEGER = Character.isDigit(Utils.readFile(CRC_FILE).toCharArray()[0]);
+                String value = Utils.readFile(CRC_FILE);
+                CRC_USE_INTEGER = !value.isEmpty() && Character.isDigit(value.charAt(0));
                 break;
             }
         }
@@ -95,7 +96,8 @@ public class Misc {
         for (String file : mFsyncs) {
             if (Utils.existFile(file)) {
                 FSYNC_FILE = file;
-                FSYNC_USE_INTEGER = Character.isDigit(Utils.readFile(FSYNC_FILE).toCharArray()[0]);
+                String value = Utils.readFile(FSYNC_FILE);
+                FSYNC_USE_INTEGER = !value.isEmpty() && Character.isDigit(value.charAt(0));
                 break;
             }
         }
@@ -126,7 +128,7 @@ public class Misc {
     }
 
     public void setTcpCongestion(String tcpCongestion, Context context) {
-        run("sysctl -w net.ipv4.tcp_congestion_control=" + tcpCongestion, TCP_AVAILABLE_CONGESTIONS, context);
+        run("sysctl -w net.ipv4.tcp_congestion_control=" + tcpCongestion, TCP_CURRENT_CONGESTION, context);
     }
 
     public String getTcpCongestion() {

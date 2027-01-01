@@ -27,6 +27,7 @@ import com.hades.hKtweaks.utils.root.Control;
 import com.hades.hKtweaks.utils.root.RootUtils;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -71,9 +72,15 @@ public class LMK {
     }
 
     public static List<String> getMinFrees() {
+        if (!Utils.existFile(MINFREE)) {
+            return Collections.emptyList();
+        }
         RootUtils.chmod(MINFREE, "666");
         String value = Utils.readFile(MINFREE);
         stock = value;
+        if (value == null || value.isEmpty()) {
+            return Collections.emptyList();
+        }
         return Arrays.asList(value.split(","));
     }
 
@@ -90,11 +97,10 @@ public class LMK {
     }
 
     public static boolean supported() {
-        try {
-            return getMinFrees().size() > 1;
-        } catch (NullPointerException ignored) {
+        if (!Utils.existFile(MINFREE)) {
             return false;
         }
+        return getMinFrees().size() > 1;
     }
 
     private static void run(String command, String id, Context context) {

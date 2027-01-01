@@ -24,7 +24,6 @@ import android.content.Context;
 import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
-import com.hades.hKtweaks.utils.root.RootUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +74,6 @@ public class Sound {
     private final List<String> mFauxLimits = new ArrayList<>();
     private final List<String> mFrancoLimits = new ArrayList<>();
     private final List<String> mFlarLimits = new ArrayList<>();
-    private final List<String> mFlarHpLimits = new ArrayList<>();
     private final List<String> mMoroHPLimits = new ArrayList<>();
     private final List<String> mMoroSPKLimits = new ArrayList<>();
 
@@ -97,10 +95,6 @@ public class Sound {
 
         for (int i = -84; i < 41; i++) {
             mFlarLimits.add(String.valueOf(i));
-        }
-
-        for (int i = -84; i < 41; i++) {
-            mFlarHpLimits.add(String.valueOf(i));
         }
 
         for (int i = 512; i < 701; i++) {
@@ -210,12 +204,21 @@ public class Sound {
     }
 
     public String getHeadphoneTpaGain() {
-        try {
-            return String.valueOf(Integer.decode(RootUtils.runCommand("cat " + TPA6165_REGISTERS_LIST
-                    + " | awk \"/0x7/\" | cut -c9-13")) - 185);
-        } catch (NumberFormatException ignored) {
+        String content = Utils.readFile(TPA6165_REGISTERS_LIST);
+        if (content == null || content.isEmpty()) {
             return "";
         }
+        for (String line : content.split("\\r?\\n")) {
+            if (line.contains("0x7") && line.length() >= 9) {
+                int end = Math.min(line.length(), 13);
+                try {
+                    return String.valueOf(Integer.decode(line.substring(8, end).trim()) - 185);
+                } catch (NumberFormatException ignored) {
+                    return "";
+                }
+            }
+        }
+        return "";
     }
 
     public List<String> getHeadphoneTpaGainLimits() {
@@ -233,14 +236,9 @@ public class Sound {
     public void setSpeakerGain(String value, Context context) {
         switch (SPEAKER_GAIN_FILE) {
             case SPEAKER_GAIN:
-                int newGain = Utils.strToInt(value);
-                if (newGain >= 0 && newGain <= 20) {
-                    // Zero / 1 to 20 (positive gain range)
-                    fauxRun(value + " " + value, SPEAKER_GAIN, SPEAKER_GAIN, context);
-                } else if (newGain <= -1 && newGain >= -30) {
-                    // -1 to -30 (negative gain range)
-                    value = String.valueOf(newGain + 256);
-                    fauxRun(value + " " + value, SPEAKER_GAIN, SPEAKER_GAIN, context);
+                String encoded = encodeFauxGain(Utils.strToInt(value));
+                if (encoded != null) {
+                    fauxRun(encoded + " " + encoded, SPEAKER_GAIN, SPEAKER_GAIN, context);
                 }
                 break;
             case SPEAKER_BOOST:
@@ -258,13 +256,8 @@ public class Sound {
     public String getSpeakerGain() {
         switch (SPEAKER_GAIN_FILE) {
             case SPEAKER_GAIN:
-                int gain = Utils.strToInt(Utils.readFile(SPEAKER_GAIN).split(" ")[0]);
-                if (gain >= 0 && gain <= 20) {
-                    return String.valueOf(gain);
-                } else if (gain >= 226 && gain <= 255) {
-                    return String.valueOf(gain - 256);
-                }
-                break;
+                return decodeFauxGain(Utils.strToInt(Utils.readFile(SPEAKER_GAIN).split(" ")[0]),
+                        20, 226);
             case SPEAKER_BOOST:
                 return Utils.readFile(SPEAKER_BOOST);
             case SPEAKER_FLAR:
@@ -302,24 +295,14 @@ public class Sound {
     }
 
     public void setCamMicrophoneGain(String value, Context context) {
-        int newGain = Utils.strToInt(value);
-        if (newGain >= 0 && newGain <= 20) {
-            fauxRun(value, CAM_MICROPHONE_GAIN, CAM_MICROPHONE_GAIN, context);
-        } else if (newGain <= -1 && newGain >= -30) {
-            value = String.valueOf(newGain + 256);
-            fauxRun(value, CAM_MICROPHONE_GAIN, CAM_MICROPHONE_GAIN, context);
+        String encoded = encodeFauxGain(Utils.strToInt(value));
+        if (encoded != null) {
+            fauxRun(encoded, CAM_MICROPHONE_GAIN, CAM_MICROPHONE_GAIN, context);
         }
     }
 
     public String getCamMicrophoneGain() {
-        int gain = Utils.strToInt(Utils.readFile(CAM_MICROPHONE_GAIN));
-        if (gain >= 0 && gain <= 20) {
-            return String.valueOf(gain);
-        } else if (gain >= 226 && gain <= 255) {
-            return String.valueOf(gain - 256);
-        }
-
-        return null;
+        return decodeFauxGain(Utils.strToInt(Utils.readFile(CAM_MICROPHONE_GAIN)), 20, 226);
     }
 
     public List<String> getCamMicrophoneGainLimits() {
@@ -331,23 +314,14 @@ public class Sound {
     }
 
     public void setHandsetMicrophoneGain(String value, Context context) {
-        int newGain = Utils.strToInt(value);
-        if (newGain >= 0 && newGain <= 20) {
-            fauxRun(value, HANDSET_MICROPHONE_GAIN, HANDSET_MICROPHONE_GAIN, context);
-        } else if (newGain <= -1 && newGain >= -30) {
-            value = String.valueOf(newGain + 256);
-            fauxRun(value, HANDSET_MICROPHONE_GAIN, HANDSET_MICROPHONE_GAIN, context);
+        String encoded = encodeFauxGain(Utils.strToInt(value));
+        if (encoded != null) {
+            fauxRun(encoded, HANDSET_MICROPHONE_GAIN, HANDSET_MICROPHONE_GAIN, context);
         }
     }
 
     public String getHandsetMicrophoneGain() {
-        int gain = Utils.strToInt(Utils.readFile(HANDSET_MICROPHONE_GAIN));
-        if (gain >= 0 && gain <= 20) {
-            return String.valueOf(gain);
-        } else if (gain >= 226 && gain <= 255) {
-            return String.valueOf(gain - 256);
-        }
-        return "";
+        return decodeFauxGain(Utils.strToInt(Utils.readFile(HANDSET_MICROPHONE_GAIN)), 20, 226);
     }
 
     public List<String> getHandsetMicrophoneGainLimits() {
@@ -359,24 +333,16 @@ public class Sound {
     }
 
     public void setHeadphoneGain(String value, Context context) {
-        int newGain = Utils.strToInt(value);
-        if (newGain >= 0 && newGain <= 20) {
-            fauxRun(value + " " + value, HEADPHONE_GAIN, HEADPHONE_GAIN, context);
-        } else if (newGain <= -1 && newGain >= -30) {
-            value = String.valueOf(newGain + 256);
-            fauxRun(value + " " + value, HEADPHONE_GAIN, HEADPHONE_GAIN, context);
+        String encoded = encodeFauxGain(Utils.strToInt(value));
+        if (encoded != null) {
+            fauxRun(encoded + " " + encoded, HEADPHONE_GAIN, HEADPHONE_GAIN, context);
         }
     }
 
     public String getHeadphoneGain() {
         String value = Utils.readFile(HEADPHONE_GAIN);
         int gain = Utils.strToInt(value.contains(" ") ? value.split(" ")[0] : value);
-        if (gain >= 0 && gain <= 20) {
-            return String.valueOf(gain);
-        } else if (gain >= 226 && gain <= 255) {
-            return String.valueOf(gain - 256);
-        }
-        return "";
+        return decodeFauxGain(gain, 20, 226);
     }
 
     public List<String> getHeadphoneGainLimits() {
@@ -416,12 +382,30 @@ public class Sound {
                 || hasHandsetMicrophoneGain() || hasCamMicrophoneGain() || hasSpeakerGain()
                 || hasHeadphonePowerAmpGain() || hasLockOutputGain() || hasLockMicGain()
                 || hasMicrophoneGain() || hasVolumeGain() || hasHeadphoneFlar()
-                || hasMicrophoneFlar() || hasHeadphoneMoro() || hasMoroSpeakerGain()
+                || hasMicrophoneFlar() || hasHeadphoneMoro()
                 || ArizonaSound.supported() || MoroSound.supported();
     }
 
+    private String encodeFauxGain(int newGain) {
+        if (newGain >= 0 && newGain <= 20) {
+            return String.valueOf(newGain);
+        } else if (newGain >= -30 && newGain <= -1) {
+            return String.valueOf(newGain + 256);
+        }
+        return null;
+    }
+
+    private String decodeFauxGain(int gain, int maxPositive, int minNegative) {
+        if (gain >= 0 && gain <= maxPositive) {
+            return String.valueOf(gain);
+        } else if (gain >= minNegative && gain <= 255) {
+            return String.valueOf(gain - 256);
+        }
+        return "";
+    }
+
     private long getChecksum(int a, int b) {
-        return (Integer.MAX_VALUE * 2L + 1L) ^ (a + b);
+        return 0xFFFFFFFFL ^ (a + b);
     }
 
     private void fauxRun(String value, String path, String id, Context context) {
@@ -438,13 +422,6 @@ public class Sound {
     }
 
     private void moroRun(String value, String path, String id, Context context) {
-        String[] values = value.split(" ");
-        int left = Utils.strToInt(values[0]);
-        int right = 0;
-        if (values.length > 1) {
-            right = Utils.strToInt(values[1]);
-        }
-
         run(Control.write(value, path), id, context);
     }
 
@@ -462,16 +439,11 @@ public class Sound {
     public String getHeadphoneFlar() {
         String value = Utils.readFile(HEADPHONE_FLAR);
         int gain = Utils.strToInt(value.contains(" ") ? value.split(" ")[0] : value);
-        if (gain >= 0 && gain <= 40) {
-            return String.valueOf(gain);
-        } else if (gain >= 216 && gain <= 255) {
-            return String.valueOf(gain - 256);
-        }
-        return "";
+        return decodeFauxGain(gain, 40, 216);
     }
 
     public List<String> getHeadphoneFlarLimits() {
-        return mFlarHpLimits;
+        return mFlarLimits;
     }
 
     public boolean hasHeadphoneFlar() {

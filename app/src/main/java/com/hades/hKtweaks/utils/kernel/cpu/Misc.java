@@ -50,6 +50,8 @@ public class Misc {
 
     private static String[] sAvailableCFSSchedulers;
     private static String[] sCpuQuietAvailableGovernors;
+    private static String sCpuQuietEnable;
+    private static boolean sCpuQuietEnableChecked;
 
     public static void enableCpuTouchBoost(boolean enabled, Context context) {
         run(Control.write(enabled ? "1" : "0", CPU_TOUCH_BOOST), CPU_TOUCH_BOOST, context);
@@ -79,25 +81,37 @@ public class Misc {
     }
 
     public static boolean hasCpuQuietGovernors() {
-        return Utils.existFile(CPU_QUIET_AVAILABLE_GOVERNORS) && Utils.existFile(CPU_QUIET_CURRENT_GOVERNOR)
-                && !Utils.readFile(CPU_QUIET_AVAILABLE_GOVERNORS).equals("none");
+        if (!Utils.existFile(CPU_QUIET_CURRENT_GOVERNOR)) return false;
+        String available = Utils.readFile(CPU_QUIET_AVAILABLE_GOVERNORS);
+        return available != null && !available.isEmpty() && !available.equals("none");
+    }
+
+    private static String getCpuQuietEnablePath() {
+        if (!sCpuQuietEnableChecked) {
+            sCpuQuietEnableChecked = true;
+            if (Utils.existFile(CPU_QUIET_ENABLE)) {
+                sCpuQuietEnable = CPU_QUIET_ENABLE;
+            } else if (Utils.existFile(CPU_QUIET_TEGRA_ENABLE)) {
+                sCpuQuietEnable = CPU_QUIET_TEGRA_ENABLE;
+            }
+        }
+        return sCpuQuietEnable;
     }
 
     public static void enableCpuQuiet(boolean enabled, Context context) {
-        if (Utils.existFile(CPU_QUIET_ENABLE)) {
-            run(Control.write(enabled ? "1" : "0", CPU_QUIET_ENABLE), CPU_QUIET_ENABLE, context);
-        } else {
-            run(Control.write(enabled ? "1" : "0", CPU_QUIET_TEGRA_ENABLE), CPU_QUIET_TEGRA_ENABLE, context);
+        String path = getCpuQuietEnablePath();
+        if (path != null) {
+            run(Control.write(enabled ? "1" : "0", path), path, context);
         }
     }
 
     public static boolean isCpuQuietEnabled() {
-        return Utils.readFile(Utils.existFile(CPU_QUIET_ENABLE) ? CPU_QUIET_ENABLE
-                : CPU_QUIET_TEGRA_ENABLE).equals("1");
+        String path = getCpuQuietEnablePath();
+        return path != null && Utils.readFile(path).equals("1");
     }
 
     public static boolean hasCpuQuietEnable() {
-        return Utils.existFile(CPU_QUIET_ENABLE) || Utils.existFile(CPU_QUIET_TEGRA_ENABLE);
+        return getCpuQuietEnablePath() != null;
     }
 
     public static boolean hasCpuQuiet() {

@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -59,9 +59,8 @@ public class Dt2w {
     private static final String DT2W_SMDK4412 = "/sys/devices/virtual/misc/touchwake/knockon";
     private static final String V2_DT2W= "/sys/class/dt2w/enabled";
 
-    private final HashMap<String, List<Integer>> mFiles = new HashMap<>();
+    private final LinkedHashMap<String, List<Integer>> mFiles = new LinkedHashMap<>();
     private final List<Integer> mLgeTouchCoreMenu = new ArrayList<>();
-    private final List<Integer> mAndroidTouchMenu = new ArrayList<>();
     private final List<Integer> mGenericMenu = new ArrayList<>();
 
     {
@@ -70,10 +69,6 @@ public class Dt2w {
         mLgeTouchCoreMenu.add(R.string.full);
         mLgeTouchCoreMenu.add(R.string.bottom_half);
         mLgeTouchCoreMenu.add(R.string.top_half);
-
-        mAndroidTouchMenu.add(R.string.disabled);
-        mAndroidTouchMenu.add(R.string.half);
-        mAndroidTouchMenu.add(R.string.full);
 
         mGenericMenu.add(R.string.disabled);
         mGenericMenu.add(R.string.enabled);

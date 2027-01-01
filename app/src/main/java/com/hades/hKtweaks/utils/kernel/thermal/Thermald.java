@@ -31,6 +31,7 @@ import com.hades.hKtweaks.utils.root.Control;
 public class Thermald {
 
     private static final String THERMALD = "thermald";
+    private static Boolean sSupported;
 
     public static void enableThermald(boolean enable, Context context) {
         if (enable) {
@@ -45,7 +46,10 @@ public class Thermald {
     }
 
     public static boolean supported() {
-        return Utils.hasProp(THERMALD);
+        if (sSupported == null) {
+            sSupported = Utils.hasProp(THERMALD);
+        }
+        return sSupported;
     }
 
     private static void run(String command, String id, Context context) {

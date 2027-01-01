@@ -158,11 +158,17 @@ public class CPUBoost {
         String value = Utils.readFile(CPU_BOOST_INPUT_BOOST_FREQ);
         if (value.contains(":")) {
             for (String line : value.split(" ")) {
-                int core = Utils.strToInt(line.split(":")[0]);
-                String freq = line.split(":")[1];
-                try {
-                    list.add(freq.equals("0") ? 0 : cpuFreq.getFreqs(core).indexOf(Utils.strToInt(freq)) + 1);
-                } catch (NullPointerException ignored) {
+                String[] parts = line.split(":");
+                if (parts.length < 2) continue;
+                int core = Utils.strToInt(parts[0]);
+                String freq = parts[1];
+                if (freq.equals("0")) {
+                    list.add(0);
+                } else {
+                    List<Integer> freqs = cpuFreq.getFreqs(core);
+                    if (freqs != null) {
+                        list.add(freqs.indexOf(Utils.strToInt(freq)) + 1);
+                    }
                 }
             }
         } else {

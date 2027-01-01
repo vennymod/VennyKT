@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 19.04.16.
@@ -174,7 +175,6 @@ public class CPUFreq {
         private List<Integer> mBigCpus;
         private List<Integer> mMidCpus;
         private List<Integer> mLITTLECpus;
-        private int mCoreCtlMin;
 
         private ApplyCpu(String path, String value, int min, int max) {
             try {
@@ -213,7 +213,7 @@ public class CPUFreq {
                 main.put("LITTLECpus", LITTLECpusArray);
                 mLITTLECpus = Arrays.asList(littleCpus);
 
-                main.put("corectlmin", mCoreCtlMin = corectlmin);
+                main.put("corectlmin", corectlmin);
 
                 mJson = main.toString();
             } catch (JSONException ignored) {
@@ -252,8 +252,6 @@ public class CPUFreq {
                     mLITTLECpus = Arrays.asList(LITTLECpus);
                 }
 
-                mCoreCtlMin = getInt(main, "corectlmin");
-
                 mJson = json;
             } catch (JSONException ignored) {
             }
@@ -286,10 +284,6 @@ public class CPUFreq {
             } catch (JSONException ignored) {
                 return -1;
             }
-        }
-
-        public int getCoreCtlMin() {
-            return mCoreCtlMin;
         }
 
         public List<Integer> getLITTLECpuRange() {
@@ -348,9 +342,10 @@ public class CPUFreq {
             }
         }
 
+        String path = Utils.strFormat(CPU_SCALING_GOVERNOR, cpu);
         String value = "";
-        if (Utils.existFile(Utils.strFormat(CPU_SCALING_GOVERNOR, cpu))) {
-            value = Utils.readFile(Utils.strFormat(CPU_SCALING_GOVERNOR, cpu));
+        if (Utils.existFile(path)) {
+            value = Utils.readFile(path);
         }
 
         if (offline) {
@@ -371,8 +366,9 @@ public class CPUFreq {
                 }
             }
 
-            if (Utils.existFile(Utils.strFormat(CPU_AVAILABLE_GOVERNORS, 0))) {
-                String value = Utils.readFile(Utils.strFormat(CPU_AVAILABLE_GOVERNORS, 0));
+            String path = Utils.strFormat(CPU_AVAILABLE_GOVERNORS, 0);
+            if (Utils.existFile(path)) {
+                String value = Utils.readFile(path);
                 if (value != null) {
                     sGovernors = value.split(" ");
                 }
@@ -382,7 +378,7 @@ public class CPUFreq {
                 onlineCpu(0, false, false, null);
             }
         }
-        if (sGovernors == null) return getGovernors();
+        if (sGovernors == null) return null;
         return Arrays.asList(sGovernors);
     }
 
@@ -489,12 +485,13 @@ public class CPUFreq {
         return getMaxFreq(getBigCpu(), forceRead);
     }
 
+    private Boolean mHasMaxFreqKt;
+
     public int getMaxFreq(int cpu, boolean forceRead) {
-        if (Utils.existFile(Utils.strFormat(CPU_MAX_FREQ_KT, cpu))) {
-            return getFreq(cpu, CPU_MAX_FREQ_KT, forceRead);
-        } else {
-            return getFreq(cpu, CPU_MAX_FREQ, forceRead);
+        if (mHasMaxFreqKt == null) {
+            mHasMaxFreqKt = Utils.existFile(Utils.strFormat(CPU_MAX_FREQ_KT, cpu));
         }
+        return getFreq(cpu, mHasMaxFreqKt ? CPU_MAX_FREQ_KT : CPU_MAX_FREQ, forceRead);
     }
 
     public List<String> getAdjustedFreq(Context context) {
@@ -517,17 +514,18 @@ public class CPUFreq {
 
     public List<Integer> getFreqs(int cpu) {
         if (sFreqs.indexOfKey(cpu) < 0) {
-            if (Utils.existFile(Utils.strFormat(OPP_TABLE, cpu))
-                    || Utils.existFile(Utils.strFormat(TIME_STATE, cpu))
-                    || Utils.existFile(Utils.strFormat(TIME_STATE_2, cpu))) {
-                String file;
-                if (Utils.existFile(Utils.strFormat(OPP_TABLE, cpu))) {
-                    file = Utils.strFormat(OPP_TABLE, cpu);
-                } else if (Utils.existFile(Utils.strFormat(TIME_STATE, cpu))) {
-                    file = Utils.strFormat(TIME_STATE, cpu);
-                } else {
-                    file = Utils.strFormat(TIME_STATE_2, cpu);
-                }
+            String oppTable = Utils.strFormat(OPP_TABLE, cpu);
+            String timeState = Utils.strFormat(TIME_STATE, cpu);
+            String timeState2 = Utils.strFormat(TIME_STATE_2, cpu);
+            String file = null;
+            if (Utils.existFile(oppTable)) {
+                file = oppTable;
+            } else if (Utils.existFile(timeState)) {
+                file = timeState;
+            } else if (Utils.existFile(timeState2)) {
+                file = timeState2;
+            }
+            if (file != null) {
                 String value = Utils.readFile(file);
                 if (value != null) {
                     String[] valueArray = value.trim().split("\\r?\\n");
@@ -539,47 +537,45 @@ public class CPUFreq {
                         }
                         freqs.add((int) freqInt);
                     }
+                    Collections.sort(freqs);
                     sFreqs.put(cpu, freqs);
                 }
-            } else if (Utils.existFile(Utils.strFormat(AVAILABLE_FREQS, cpu))) {
-                int readcpu = cpu;
-                boolean offline = isOffline(cpu);
-                if (offline) {
-                    onlineCpu(cpu, true, false, null);
-                }
-                if (!Utils.existFile(Utils.strFormat(Utils.strFormat(AVAILABLE_FREQS, cpu)))) {
-                    readcpu = 0;
-                }
-                String values;
-                if ((values = Utils.readFile(Utils.strFormat(AVAILABLE_FREQS, readcpu))) != null) {
-                    String[] valueArray = values.split(" ");
-                    List<Integer> freqs = new ArrayList<>();
-                    for (String freq : valueArray) {
-                        freqs.add(Utils.strToInt(freq));
+            } else {
+                String availFreqs = Utils.strFormat(AVAILABLE_FREQS, cpu);
+                if (Utils.existFile(availFreqs)) {
+                    boolean offline = isOffline(cpu);
+                    String readPath = availFreqs;
+                    if (offline) {
+                        onlineCpu(cpu, true, false, null);
+                        if (!Utils.existFile(availFreqs)) {
+                            readPath = Utils.strFormat(AVAILABLE_FREQS, 0);
+                        }
                     }
-                    sFreqs.put(cpu, freqs);
-                }
-                if (offline) {
-                    onlineCpu(cpu, false, false, null);
+                    String values = Utils.readFile(readPath);
+                    if (values != null) {
+                        String[] valueArray = values.split(" ");
+                        List<Integer> freqs = new ArrayList<>();
+                        for (String freq : valueArray) {
+                            freqs.add(Utils.strToInt(freq));
+                        }
+                        Collections.sort(freqs);
+                        sFreqs.put(cpu, freqs);
+                    }
+                    if (offline) {
+                        onlineCpu(cpu, false, false, null);
+                    }
                 }
             }
         }
         if (sFreqs.indexOfKey(cpu) < 0) {
             return null;
         }
-        List<Integer> freqs = sFreqs.get(cpu);
-        Collections.sort(freqs);
-        return freqs;
+        return sFreqs.get(cpu);
     }
 
     public int getCurFreq(int cpu) {
-        if (Utils.existFile(Utils.strFormat(CUR_FREQ, cpu))) {
-            String value = Utils.readFile(Utils.strFormat(CUR_FREQ, cpu));
-            if (value != null) {
-                return Utils.strToInt(value);
-            }
-        }
-        return 0;
+        String value = Utils.readFile(Utils.strFormat(CUR_FREQ, cpu));
+        return value != null && !value.isEmpty() ? Utils.strToInt(value) : 0;
     }
 
     public void onlineCpu(int cpu, boolean online, boolean onlineSys, Context context) {
@@ -686,23 +682,18 @@ public class CPUFreq {
         return is422() || is431();
     }
 
-    public int getClusterCount() {
-        isBigLITTLE();
-
-        if (mBigCpu >= 0 && mMidCpu >= 0 && mLITTLECpu >= 0){
-            return 3;
-        } else if (mLITTLECpu < 0){
-            return 1;
-        } else {
-            return 2;
-        }
-    }
+    private boolean mClusterDetected;
 
     public boolean isBigLITTLE() {
-        if (mBigCpu == -1 || mMidCpu == -1 || mLITTLECpu == -1) {
+        if (!mClusterDetected) {
+            mClusterDetected = true;
             if (getCpuCount() <= 4 && !is8996()
                     || (Device.getBoard().startsWith("mt6") && !Device.getBoard().startsWith("mt6595"))
-                    || Device.getBoard().startsWith("msm8929")) return false;
+                    || Device.getBoard().startsWith("msm8929")) {
+                mBigCpu = -2;
+                mLITTLECpu = -2;
+                return false;
+            }
 
             if (is8996()) {
                 mBigCpu = 2;
@@ -824,6 +815,8 @@ public class CPUFreq {
         return usage;
     }
 
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+
     private class Usage {
 
         private long[] stats;
@@ -831,7 +824,7 @@ public class CPUFreq {
         private Usage(String stats) {
             if (stats == null) return;
 
-            String[] values = stats.replaceAll("\\s{2,}", " ").trim().split(" ");
+            String[] values = WHITESPACE_PATTERN.split(stats.trim());
             this.stats = new long[values.length - 1];
             for (int i = 0; i < this.stats.length; i++) {
                 this.stats[i] = Utils.strToLong(values[i + 1]);

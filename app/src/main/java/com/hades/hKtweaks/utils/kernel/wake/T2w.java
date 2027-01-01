@@ -27,6 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -81,10 +82,8 @@ public class T2w {
     }
 
     public List<String> getMenu(Context context) {
-        List<String> list = new ArrayList<>();
-        list.add(context.getString(R.string.disabled));
-        list.add(context.getString(R.string.enabled));
-        return list;
+        return Arrays.asList(context.getString(R.string.disabled),
+                context.getString(R.string.enabled));
     }
 
     public boolean supported() {

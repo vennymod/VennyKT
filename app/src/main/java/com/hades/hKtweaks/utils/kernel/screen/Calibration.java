@@ -107,6 +107,7 @@ public class Calibration {
     private String COLOR_ENABLE;
 
     private boolean HBM_NEW;
+    private Boolean mHasNewKCAL;
 
     private Calibration() {
         for (String file : mSRGB) {
@@ -261,9 +262,9 @@ public class Calibration {
                 run(Control.write(String.valueOf(Utils.strToLong(colors[0]) * 10000000),
                         SAMOLED_COLOR_RED), SAMOLED_COLOR_RED, context);
                 run(Control.write(String.valueOf(Utils.strToLong(colors[1]) * 10000000),
-                        SAMOLED_COLOR_RED), SAMOLED_COLOR_GREEN, context);
+                        SAMOLED_COLOR_GREEN), SAMOLED_COLOR_GREEN, context);
                 run(Control.write(String.valueOf(Utils.strToLong(colors[2]) * 10000000),
-                        SAMOLED_COLOR_RED), SAMOLED_COLOR_BLUE, context);
+                        SAMOLED_COLOR_BLUE), SAMOLED_COLOR_BLUE, context);
                 break;
             }
             default:
@@ -306,12 +307,17 @@ public class Calibration {
     }
 
     private boolean hasNewKCAL() {
-        for (String file : mNewKCAL) {
-            if (Utils.existFile(file)) {
-                return true;
+        if (mHasNewKCAL == null) {
+            boolean found = false;
+            for (String file : mNewKCAL) {
+                if (Utils.existFile(file)) {
+                    found = true;
+                    break;
+                }
             }
+            mHasNewKCAL = found;
         }
-        return false;
+        return mHasNewKCAL;
     }
 
     public List<String> getColors() {
@@ -359,7 +365,7 @@ public class Calibration {
 
     public boolean supported() {
         return hasColors() || hasInvertScreen() || hasSaturationIntensity() || hasScreenHue()
-                || hasScreenValue() | hasScreenContrast() || hasScreenHBM() || hasSRGB();
+                || hasScreenValue() || hasScreenContrast() || hasScreenHBM() || hasSRGB();
     }
 
     private void run(String command, String id, Context context) {

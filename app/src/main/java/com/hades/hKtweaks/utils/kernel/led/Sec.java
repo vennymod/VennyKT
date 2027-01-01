@@ -63,9 +63,20 @@ public class Sec {
         sLedFadeTimeDown.add(LNRD2);
     }
 
+    private static final String NOT_FOUND = "";
+
     private static String LNRC;
     private static String LNRU;
     private static String LNRD;
+
+    private static String findFirstExisting(List<String> files) {
+        for (String file : files) {
+            if (Utils.existFile(file)) {
+                return file;
+            }
+        }
+        return NOT_FOUND;
+    }
 
 
     public static void testPattern(boolean test) {
@@ -90,14 +101,9 @@ public class Sec {
 
     public static boolean hasNotificationRampDown() {
         if (LNRD == null) {
-            for (String file : sLedFadeTimeDown) {
-                if (Utils.existFile(file)) {
-                    LNRD = file;
-                    return true;
-                }
-            }
+            LNRD = findFirstExisting(sLedFadeTimeDown);
         }
-        return LNRD != null;
+        return !NOT_FOUND.equals(LNRD);
     }
 
     public static void setNotificationRampUp(int value, Context context) {
@@ -110,14 +116,9 @@ public class Sec {
 
     public static boolean hasNotificationRampUp() {
         if (LNRU == null) {
-            for (String file : sLedFadeTimeUp) {
-                if (Utils.existFile(file)) {
-                    LNRU = file;
-                    return true;
-                }
-            }
+            LNRU = findFirstExisting(sLedFadeTimeUp);
         }
-        return LNRU != null;
+        return !NOT_FOUND.equals(LNRU);
     }
 
     public static void enableNotificationRampControl(boolean enable, Context context) {
@@ -130,14 +131,9 @@ public class Sec {
 
     public static boolean hasNotificationRampControl() {
         if (LNRC == null) {
-            for (String file : sLedFade) {
-                if (Utils.existFile(file)) {
-                    LNRC = file;
-                    return true;
-                }
-            }
+            LNRC = findFirstExisting(sLedFade);
         }
-        return LNRC != null;
+        return !NOT_FOUND.equals(LNRC);
     }
 
     public static void setNotificationDelayOff(int value, Context context) {

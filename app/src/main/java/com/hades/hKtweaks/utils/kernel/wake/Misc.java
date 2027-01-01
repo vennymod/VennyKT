@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -66,18 +66,17 @@ public class Misc {
 
     private static final String CHARGING_MODE_SMDK4412 = "/sys/devices/virtual/misc/touchwake/charging_mode";
 
-    private final HashMap<String, List<Integer>> mWakeFiles = new HashMap<>();
+    private final LinkedHashMap<String, List<Integer>> mWakeFiles = new LinkedHashMap<>();
     private final List<Integer> mScreenWakeOptionsMenu = new ArrayList<>();
 
     private final List<String> mCameraFiles = new ArrayList<>();
 
     private final List<String> mPocketFiles = new ArrayList<>();
 
-    private final HashMap<String, Integer> mTimeoutFiles = new HashMap<>();
+    private final LinkedHashMap<String, Integer> mTimeoutFiles = new LinkedHashMap<>();
 
     {
         mScreenWakeOptionsMenu.add(R.string.disabled);
-        mScreenWakeOptionsMenu.add(R.string.s2w);
         mScreenWakeOptionsMenu.add(R.string.s2w);
         mScreenWakeOptionsMenu.add(R.string.s2w_charging);
         mScreenWakeOptionsMenu.add(R.string.dt2w);
@@ -149,7 +148,7 @@ public class Misc {
     }
 
     public void enableVibration(boolean enable, Context context) {
-        run(Control.write(enable ? "0" : "1", VIBRATION), VIB_VIBRATION, context);
+        run(Control.write(enable ? "0" : "1", VIBRATION), VIBRATION, context);
     }
 
     public boolean isVibrationEnabled() {

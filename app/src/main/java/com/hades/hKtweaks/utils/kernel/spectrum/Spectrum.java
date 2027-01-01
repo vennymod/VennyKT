@@ -1,17 +1,21 @@
 package com.hades.hKtweaks.utils.kernel.spectrum;
 
 import android.content.Context;
-import android.os.AsyncTask;
 
 import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.RootUtils;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Created by Morogoku on 28/07/2017.
  */
 
 public class Spectrum {
+
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
     public static int getSuProfile(){
         return Utils.strToInt(RootUtils.runCommand("getprop persist.spectrum.profile"));
@@ -31,14 +35,11 @@ public class Spectrum {
 
     // Method that sets system property
     private static void setProp(final int profile, Context context) {
-        new AsyncTask<Object, Object, Void>() {
-            @Override
-            protected Void doInBackground(Object... params) {
-                AppSettings.saveInt("spectrum_profile", profile, context);
-                RootUtils.runCommand("setprop persist.spectrum.profile " + profile);
-                return null;
-            }
-        }.execute();
+        final Context appContext = context.getApplicationContext();
+        EXECUTOR.execute(() -> {
+            AppSettings.saveInt("spectrum_profile", profile, appContext);
+            RootUtils.runCommand("setprop persist.spectrum.profile " + profile);
+        });
     }
 
     public static boolean suSupported(){

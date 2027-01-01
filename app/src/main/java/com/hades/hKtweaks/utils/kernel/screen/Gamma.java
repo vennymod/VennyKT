@@ -105,6 +105,9 @@ public class Gamma {
     }
 
     private static GammaProfiles GAMMA_PROFILES;
+    private static String sKGammaBluePath;
+    private static String sKGammaGreenPath;
+    private static String sKGammaRedPath;
 
     public static void setDsiPanelProfile(int profile, GammaProfiles.DsiPanelProfiles dsiPanelProfiles, Context context) {
         setBlueNegative(dsiPanelProfiles.getBlueNegative(profile), context);
@@ -354,28 +357,40 @@ public class Gamma {
         setKGammaRed(kGammaProfiles.getGammaRed(profile), context);
     }
 
-    public static void setKGammaBlue(String value, Context context) {
-        if (Utils.existFile(K_GAMMA_BLUE)) {
-            run(Control.write(value, K_GAMMA_BLUE), K_GAMMA_BLUE, context);
-        } else {
-            run(Control.write(value, K_GAMMA_B), K_GAMMA_B, context);
+    private static String getKGammaBluePath() {
+        if (sKGammaBluePath == null) {
+            sKGammaBluePath = Utils.existFile(K_GAMMA_BLUE) ? K_GAMMA_BLUE : K_GAMMA_B;
         }
+        return sKGammaBluePath;
+    }
+
+    private static String getKGammaGreenPath() {
+        if (sKGammaGreenPath == null) {
+            sKGammaGreenPath = Utils.existFile(K_GAMMA_GREEN) ? K_GAMMA_GREEN : K_GAMMA_G;
+        }
+        return sKGammaGreenPath;
+    }
+
+    private static String getKGammaRedPath() {
+        if (sKGammaRedPath == null) {
+            sKGammaRedPath = Utils.existFile(K_GAMMA_RED) ? K_GAMMA_RED : K_GAMMA_R;
+        }
+        return sKGammaRedPath;
+    }
+
+    public static void setKGammaBlue(String value, Context context) {
+        String path = getKGammaBluePath();
+        run(Control.write(value, path), path, context);
     }
 
     public static void setKGammaGreen(String value, Context context) {
-        if (Utils.existFile(K_GAMMA_GREEN)) {
-            run(Control.write(value, K_GAMMA_GREEN), K_GAMMA_GREEN, context);
-        } else {
-            run(Control.write(value, K_GAMMA_G), K_GAMMA_G, context);
-        }
+        String path = getKGammaGreenPath();
+        run(Control.write(value, path), path, context);
     }
 
     public static void setKGammaRed(String value, Context context) {
-        if (Utils.existFile(K_GAMMA_RED)) {
-            run(Control.write(value, K_GAMMA_RED), K_GAMMA_RED, context);
-        } else {
-            run(Control.write(value, K_GAMMA_R), K_GAMMA_R, context);
-        }
+        String path = getKGammaRedPath();
+        run(Control.write(value, path), path, context);
     }
 
     public static GammaProfiles.KGammaProfiles getKGammaProfiles(Context context) {
@@ -386,18 +401,15 @@ public class Gamma {
     }
 
     public static String getKGammaBlue() {
-        if (Utils.existFile(K_GAMMA_BLUE)) return Utils.readFile(K_GAMMA_BLUE);
-        return Utils.readFile(K_GAMMA_B);
+        return Utils.readFile(getKGammaBluePath());
     }
 
     public static String getKGammaGreen() {
-        if (Utils.existFile(K_GAMMA_GREEN)) return Utils.readFile(K_GAMMA_GREEN);
-        return Utils.readFile(K_GAMMA_G);
+        return Utils.readFile(getKGammaGreenPath());
     }
 
     public static String getKGammaRed() {
-        if (Utils.existFile(K_GAMMA_RED)) return Utils.readFile(K_GAMMA_RED);
-        return Utils.readFile(K_GAMMA_R);
+        return Utils.readFile(getKGammaRedPath());
     }
 
     public static boolean hasKGamma() {

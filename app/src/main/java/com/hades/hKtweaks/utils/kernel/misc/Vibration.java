@@ -25,7 +25,7 @@ import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 
 /**
  * Created by willi on 29.06.16.
@@ -44,7 +44,7 @@ public class Vibration {
     private static final String VIB_LIGHT = "/sys/devices/virtual/timed_output/vibrator/vmax_mv_light";
     private static final String VIB_ENABLE = "/sys/devices/i2c-3/3-0033/vibrator/vib0/vib_enable";
 
-    private final HashMap<String, MinMax> mVibrations = new HashMap<>();
+    private final LinkedHashMap<String, MinMax> mVibrations = new LinkedHashMap<>();
 
     {
         mVibrations.put("/sys/class/timed_output/vibrator/amp", new MinMax(0, 100));
@@ -65,6 +65,8 @@ public class Vibration {
     private String FILE;
     private Integer MIN;
     private Integer MAX;
+    private final boolean mHasVibEnable;
+    private final boolean mHasVibLight;
 
     private Vibration() {
         for (String file : mVibrations.keySet()) {
@@ -74,21 +76,23 @@ public class Vibration {
             }
         }
 
+        mHasVibEnable = Utils.existFile(VIB_ENABLE);
+        mHasVibLight = Utils.existFile(VIB_LIGHT);
+
         if (FILE == null) return;
         MIN = mVibrations.get(FILE).getMin();
         MAX = mVibrations.get(FILE).getMax();
     }
 
     public void setVibration(int value, Context context) {
-        boolean enable = Utils.existFile(VIB_ENABLE);
-        if (enable) {
+        if (mHasVibEnable) {
             run(Control.write("1", VIB_ENABLE), VIB_ENABLE + "enable", context);
         }
         run(Control.write(String.valueOf(value), FILE), FILE, context);
-        if (Utils.existFile(VIB_LIGHT)) {
+        if (mHasVibLight) {
             run(Control.write(String.valueOf(value - 300 < 116 ? 116 : value - 300), VIB_LIGHT), VIB_LIGHT, context);
         }
-        if (enable) {
+        if (mHasVibEnable) {
             run(Control.write("0", VIB_ENABLE), VIB_ENABLE + "disable", context);
         }
     }
@@ -105,9 +109,7 @@ public class Vibration {
         if (FILE != null) {
             return Utils.strToInt(Utils.readFile(FILE).replace("%", ""));
         }
-        supported();
-        if (FILE == null) return 0;
-        return get();
+        return 0;
     }
 
     public boolean supported() {

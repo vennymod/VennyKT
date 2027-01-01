@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -49,7 +49,7 @@ public class Dt2s {
     private static final String WIDTH = "/sys/android_touch2/doubletap2sleep_x";
     private static final String HEIGHT = "/sys/android_touch2/doubletap2sleep_y";
 
-    private static final HashMap<String, List<Integer>> mFiles = new HashMap<>();
+    private static final LinkedHashMap<String, List<Integer>> mFiles = new LinkedHashMap<>();
     private static final List<Integer> mGenericMenu = new ArrayList<>();
 
     static {

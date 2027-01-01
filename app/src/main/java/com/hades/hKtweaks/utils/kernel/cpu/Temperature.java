@@ -30,6 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.HashMap;
 
 /**
@@ -48,7 +49,8 @@ public class Temperature {
 
     private static final HashMap<String, Integer> sCPUTemps = new HashMap<>();
 
-    private static final String THERMAL_ZONE0 = "/sys/class/thermal/thermal_zone0/temp";
+    private static final String THERMAL_DIR = "/sys/class/thermal";
+    private static final String THERMAL_ZONE0 = THERMAL_DIR + "/thermal_zone0/temp";
 
     static {
         sCPUTemps.put("/sys/devices/platform/omap/omap_temp_sensor.0/temperature", 1000);
@@ -74,50 +76,41 @@ public class Temperature {
     private static boolean isExynos = false;
     private static boolean isSnappy = false;
     private static void getSnappyNodes() {
-        for (String node : new String[] {
-                // Add on this list needed values for temp zones.
-                "/sys/class/thermal/thermal_zone"}
-        ) {
-            for (int i = 0; i < 65; i++) {
-                if (Utils.existFile(node + i)) {
-                    try {
-                        String type = "/type";
-                        if (Utils.readFile(node + i + type).contains("gpuss-0-usr")) {
-                            SD_GPU_NODE = node + i + "/temp";
-                            SD_GPU_OFFSET = (int) Math.pow(10, Utils.readFile(SD_GPU_NODE).length() - (Utils.readFile(SD_GPU_NODE).length() - 3));
-                        } else if (Utils.readFile(node + i + type).contains("cpu-0-0-usr")) {
-                            SD_CPU_NODE = node + i + "/temp";
-                            SD_CPU_OFFSET = (int) Math.pow(10, Utils.readFile(SD_CPU_NODE).length() - (Utils.readFile(SD_CPU_NODE).length() - 3));
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        break;
-                    }
-                }
+        File[] zones = new File(THERMAL_DIR).listFiles();
+        if (zones == null) return;
+        for (File zone : zones) {
+            if (!zone.getName().startsWith("thermal_zone")) continue;
+            String base = zone.getAbsolutePath();
+            String type = Utils.readFile(base + "/type");
+            if (type.contains("gpuss-0-usr")) {
+                SD_GPU_NODE = base + "/temp";
+                SD_GPU_OFFSET = 1000;
+            } else if (type.contains("cpu-0-0-usr")) {
+                SD_CPU_NODE = base + "/temp";
+                SD_CPU_OFFSET = 1000;
+            }
+            if (SD_GPU_NODE != null && SD_CPU_NODE != null) {
+                break;
             }
         }
     }
+
     private static void getExyNodes() {
-        for (String node : new String[] {
-                // Add on this list needed values for temp zones.
-                "/sys/class/thermal/thermal_zone"}
-        ) {
-            for (int i = 0; i < 30; i++) {
-                if (Utils.existFile(node + i)) {
-                    try {
-                        String type = "/cdev0/type";
-                        if (Utils.readFile(node + i + type).contains("gpu")) {
-                            EXYNOS_GPU_NODE = node + i + "/temp";
-                            EXYNOS_GPU_OFFSET = (int) Math.pow(10, Utils.readFile(EXYNOS_GPU_NODE).length() - (Utils.readFile(EXYNOS_GPU_NODE).length() - 3));
-                        } else if (Utils.readFile(node + i + type).contains("cpufreq-0")) {
-                            EXYNOS_CPU_NODE = node + i + "/temp";
-                            EXYNOS_CPU_OFFSET = (int) Math.pow(10, Utils.readFile(EXYNOS_CPU_NODE).length() - (Utils.readFile(EXYNOS_CPU_NODE).length() - 3));
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        break;
-                    }
-                }
+        File[] zones = new File(THERMAL_DIR).listFiles();
+        if (zones == null) return;
+        for (File zone : zones) {
+            if (!zone.getName().startsWith("thermal_zone")) continue;
+            String base = zone.getAbsolutePath();
+            String type = Utils.readFile(base + "/cdev0/type");
+            if (type.contains("gpu")) {
+                EXYNOS_GPU_NODE = base + "/temp";
+                EXYNOS_GPU_OFFSET = 1000;
+            } else if (type.contains("cpufreq-0")) {
+                EXYNOS_CPU_NODE = base + "/temp";
+                EXYNOS_CPU_OFFSET = 1000;
+            }
+            if (EXYNOS_GPU_NODE != null && EXYNOS_CPU_NODE != null) {
+                break;
             }
         }
     }
@@ -141,7 +134,14 @@ public class Temperature {
         return (double) Utils.strToInt(Utils.readFile(GPU_NODE)) / GPU_OFFSET;
     }
 
+    private boolean mGpuChecked;
+    private boolean mCpuChecked;
+
     public boolean hasGPU() {
+        if (mGpuChecked) {
+            return GPU_NODE != null;
+        }
+        mGpuChecked = true;
         if ((isExynos) && EXYNOS_GPU_NODE != null) {
             GPU_NODE = EXYNOS_GPU_NODE;
             GPU_OFFSET = EXYNOS_GPU_OFFSET;
@@ -177,6 +177,10 @@ public class Temperature {
     }
 
     public boolean hasCPU() {
+        if (mCpuChecked) {
+            return CPU_NODE != null;
+        }
+        mCpuChecked = true;
         if ((isExynos) && EXYNOS_CPU_NODE != null) {
             CPU_NODE = EXYNOS_CPU_NODE;
             CPU_OFFSET = EXYNOS_CPU_OFFSET;
@@ -196,7 +200,6 @@ public class Temperature {
             }
             CPU_NODE = null;
         }
-        if (CPU_NODE != null) return true;
         for (String node : sCPUTemps.keySet()) {
             if (Utils.existFile(node)) {
                 CPU_NODE = node;
@@ -219,8 +222,6 @@ public class Temperature {
     }
 
     private static class TempJson {
-
-        private final String TAG = TempJson.class.getSimpleName();
 
         private JSONObject mDeviceJson;
 

@@ -73,7 +73,6 @@ public class ArizonaSound {
     }
 
     public static String getHeadphone(){
-        Utils.readFile(ARIZONA_HP_L);
         return Utils.readFile(ARIZONA_HP_R);
     }
 
@@ -83,20 +82,12 @@ public class ArizonaSound {
     }
 
 
-    public static boolean hasHeadphoneL(){
-        return Utils.existFile(ARIZONA_HP_L);
-    }
-
     public static String getHeadphoneL(){
         return Utils.readFile(ARIZONA_HP_L);
     }
 
     public static void setHeadphoneL(String value, Context context){
         run(Control.write(value, ARIZONA_HP_L), ARIZONA_HP_L, context);
-    }
-
-    public static boolean hasHeadphoneR(){
-        return Utils.existFile(ARIZONA_HP_R);
     }
 
     public static String getHeadphoneR(){

@@ -28,7 +28,6 @@ public class MoroSound {
     private static final String EQ_3_GAIN = MORO_SOUND + "eq_b3_gain";
     private static final String EQ_4_GAIN = MORO_SOUND + "eq_b4_gain";
     private static final String EQ_5_GAIN = MORO_SOUND + "eq_b5_gain";
-    private static final String EQ_GAINS = MORO_SOUND + "eq_gains";
 
     //private static final String HEADPHONE_LIMITS = MORO_SOUND + "headphone_limits";
 
@@ -62,10 +61,6 @@ public class MoroSound {
 
 
     // VERSION
-    public static boolean hasVersion(){
-        return Utils.existFile(VERSION);
-    }
-
     public static String getVersion(){
         return Utils.readFile(VERSION);
     }
@@ -196,13 +191,13 @@ public class MoroSound {
 
     // Grx
     public static String getCurrentProfileString(){
-        String value="";
+        StringBuilder value = new StringBuilder();
         int size = sEqGains.size();
-        for(int i = 0 ; i< size ; i++) {
-            value+=Utils.readFile(sEqGains.get(i));
-            if(i<size-1) value+=",";
+        for (int i = 0; i < size; i++) {
+            value.append(Utils.readFile(sEqGains.get(i)));
+            if (i < size - 1) value.append(",");
         }
-        return value;
+        return value.toString();
     }
 
     public static String getEqValue(int id){

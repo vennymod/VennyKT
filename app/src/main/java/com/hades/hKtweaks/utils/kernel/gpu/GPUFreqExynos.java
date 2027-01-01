@@ -24,13 +24,14 @@ import android.content.Context;
 import com.hades.hKtweaks.R;
 import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
 import com.hades.hKtweaks.utils.Utils;
+import com.hades.hKtweaks.utils.kernel.VoltageTables;
 import com.hades.hKtweaks.utils.root.Control;
 import com.hades.hKtweaks.utils.root.RootUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 12.05.16.
@@ -57,169 +58,20 @@ public class GPUFreqExynos {
     private static final String MIN_S7_FREQ_STOCK = "/sys/devices/platform/gpusysfs/gpu_min_clock";
     private static final String AVAILABLE_S7_FREQS_STOCK = "/sys/devices/platform/gpusysfs/gpu_freq_table";
 
-    private static final String MAX_7885_FREQ = "/sys/devices/platform/11500000.mali/max_clock";
-    private static final String MIN_7885_FREQ = "/sys/devices/platform/11500000.mali/min_clock";
-    private static final String CUR_7885_FREQ = "/sys/devices/platform/11500000.mali/clock";
-    private static final String AVAILABLE_7885_FREQS = "/sys/devices/platform/11500000.mali/volt_table";
-    private static final String AVAILABLE_7885_GOVERNORS = "/sys/devices/platform/11500000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_7885_CLOCK = "/sys/devices/platform/11500000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_7885_LOAD = "/sys/devices/platform/11500000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_7885_DELAY = "/sys/devices/platform/11500000.mali/highspeed_delay";
-    private static final String POWER_POLICY_7885 = "/sys/devices/platform/11500000.mali/power_policy";
-    private static final String USAGE_7885 = "/sys/devices/platform/11500000.mali/utilization";
+    private static final Pattern NON_NUMERIC_PATTERN = Pattern.compile("[^0-9.\\-]");
 
-    private static final String MAX_78x0_FREQ = "/sys/devices/11400000.mali/max_clock";
-    private static final String MIN_78x0_FREQ = "/sys/devices/11400000.mali/min_clock";
-    private static final String CUR_78x0_FREQ = "/sys/devices/11400000.mali/clock";
-    private static final String AVAILABLE_78x0_FREQS = "/sys/devices/11400000.mali/volt_table";
-    private static final String AVAILABLE_78x0_GOVERNORS = "/sys/devices/11400000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_78x0_CLOCK = "/sys/devices/11400000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_78x0_LOAD = "/sys/devices/11400000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_78x0_DELAY = "/sys/devices/11400000.mali/highspeed_delay";
-    private static final String POWER_POLICY_78x0 = "/sys/devices/11400000.mali/power_policy";
-    private static final String USAGE_78x0 = "/sys/devices/11400000.mali/utilization";
+    private static final String[] MALI_DIRS = {
+            "/sys/devices/platform/11500000.mali",
+            "/sys/devices/11400000.mali",
+            "/sys/devices/14ac0000.mali",
+            "/sys/devices/platform/13900000.mali",
+            "/sys/devices/platform/17500000.mali",
+            "/sys/devices/platform/18500000.mali"
+    };
 
-    private static final String MAX_S7_FREQ = "/sys/devices/14ac0000.mali/max_clock";
-    private static final String MIN_S7_FREQ = "/sys/devices/14ac0000.mali/min_clock";
-    private static final String CUR_S7_FREQ = "/sys/devices/14ac0000.mali/clock";
-    private static final String AVAILABLE_S7_FREQS = "/sys/devices/14ac0000.mali/volt_table";
-    private static final String AVAILABLE_S7_GOVERNORS = "/sys/devices/14ac0000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_S7_CLOCK = "/sys/devices/14ac0000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_S7_LOAD = "/sys/devices/14ac0000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_S7_DELAY = "/sys/devices/14ac0000.mali/highspeed_delay";
-    private static final String POWER_POLICY_S7 = "/sys/devices/14ac0000.mali/power_policy";
-    private static final String USAGE_S7 = "/sys/devices/14ac0000.mali/utilization";
-
-    private static final String MAX_S8_FREQ = "/sys/devices/platform/13900000.mali/max_clock";
-    private static final String MIN_S8_FREQ = "/sys/devices/platform/13900000.mali/min_clock";
-    private static final String CUR_S8_FREQ = "/sys/devices/platform/13900000.mali/clock";
-    private static final String AVAILABLE_S8_FREQS = "/sys/devices/platform/13900000.mali/volt_table";
-    private static final String AVAILABLE_S8_GOVERNORS = "/sys/devices/platform/13900000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_S8_CLOCK = "/sys/devices/platform/13900000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_S8_LOAD = "/sys/devices/platform/13900000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_S8_DELAY = "/sys/devices/platform/13900000.mali/highspeed_delay";
-    private static final String POWER_POLICY_S8 = "/sys/devices/platform/13900000.mali/power_policy";
-    private static final String USAGE_S8 = "/sys/devices/platform/13900000.mali/utilization";
-
-    private static final String MAX_S9_FREQ = "/sys/devices/platform/17500000.mali/max_clock";
-    private static final String MIN_S9_FREQ = "/sys/devices/platform/17500000.mali/min_clock";
-    private static final String CUR_S9_FREQ = "/sys/devices/platform/17500000.mali/clock";
-    private static final String AVAILABLE_S9_FREQS = "/sys/devices/platform/17500000.mali/volt_table";
-    private static final String AVAILABLE_S9_GOVERNORS = "/sys/devices/platform/17500000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_S9_CLOCK = "/sys/devices/platform/17500000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_S9_LOAD = "/sys/devices/platform/17500000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_S9_DELAY = "/sys/devices/platform/17500000.mali/highspeed_delay";
-    private static final String POWER_POLICY_S9 = "/sys/devices/platform/17500000.mali/power_policy";
-    private static final String USAGE_S9 = "/sys/devices/platform/17500000.mali/utilization";
-
-    private static final String MAX_S10_FREQ = "/sys/devices/platform/18500000.mali/max_clock";
-    private static final String MIN_S10_FREQ = "/sys/devices/platform/18500000.mali/min_clock";
-    private static final String CUR_S10_FREQ = "/sys/devices/platform/18500000.mali/clock";
-    private static final String AVAILABLE_S10_FREQS = "/sys/devices/platform/18500000.mali/volt_table";
-    private static final String AVAILABLE_S10_GOVERNORS = "/sys/devices/platform/18500000.mali/dvfs_governor";
-    private static final String TUNABLE_HIGHSPEED_S10_CLOCK = "/sys/devices/platform/18500000.mali/highspeed_clock";
-    private static final String TUNABLE_HIGHSPEED_S10_LOAD = "/sys/devices/platform/18500000.mali/highspeed_load";
-    private static final String TUNABLE_HIGHSPEED_S10_DELAY = "/sys/devices/platform/18500000.mali/highspeed_delay";
-    private static final String POWER_POLICY_S10 = "/sys/devices/platform/18500000.mali/power_policy";
-    private static final String USAGE_S10 = "/sys/devices/platform/18500000.mali/utilization";
-
-
-    private final HashMap<String, Integer> mAvailableVolts = new HashMap<>();
-    private final HashMap<String, Integer> mCurrentFreqs = new HashMap<>();
-    private final List<String> mMaxFreqs = new ArrayList<>();
-    private final List<String> mMinFreqs = new ArrayList<>();
-    private final List<String> mAvailableFreqs = new ArrayList<>();
-    private final List<String> mScalingGovernors = new ArrayList<>();
-    private final HashMap<String, Integer> mTunableHighspeedClocks = new HashMap<>();
-    private final HashMap<String, Integer> mTunableHighspeedLoads = new HashMap<>();
-    private final HashMap<String, Integer> mTunableHighspeedDelays = new HashMap<>();
-    private final HashMap<String, Integer> mPowerPolicies = new HashMap<>();
-    private final HashMap<String, Integer> mUsage = new HashMap<>();
-
-    {
-        mAvailableVolts.put(AVAILABLE_7885_FREQS, 1000);
-        mAvailableVolts.put(AVAILABLE_78x0_FREQS, 1000);
-        mAvailableVolts.put(AVAILABLE_S7_FREQS, 1000);
-        mAvailableVolts.put(AVAILABLE_S8_FREQS, 1000);
-        mAvailableVolts.put(AVAILABLE_S9_FREQS, 1000);
-        mAvailableVolts.put(AVAILABLE_S10_FREQS, 1000);
-
-        mCurrentFreqs.put(CUR_7885_FREQ, 1);
-        mCurrentFreqs.put(CUR_78x0_FREQ, 1);
-        mCurrentFreqs.put(CUR_S7_FREQ, 1);
-        mCurrentFreqs.put(CUR_S8_FREQ, 1);
-        mCurrentFreqs.put(CUR_S9_FREQ, 1);
-        mCurrentFreqs.put(CUR_S10_FREQ, 1);
-
-        mMaxFreqs.add(MAX_7885_FREQ);
-        mMaxFreqs.add(MAX_78x0_FREQ);
-        mMaxFreqs.add(MAX_S7_FREQ);
-        mMaxFreqs.add(MAX_S8_FREQ);
-        mMaxFreqs.add(MAX_S9_FREQ);
-        mMaxFreqs.add(MAX_S10_FREQ);
-        mMaxFreqs.add(MAX_S7_FREQ_STOCK);
-        mMaxFreqs.add(MAX_FREQ_STOCK);
-
-        mMinFreqs.add(MIN_7885_FREQ);
-        mMinFreqs.add(MIN_78x0_FREQ);
-        mMinFreqs.add(MIN_S7_FREQ);
-        mMinFreqs.add(MIN_S8_FREQ);
-        mMinFreqs.add(MIN_S9_FREQ);
-        mMinFreqs.add(MIN_S10_FREQ);
-        mMinFreqs.add(MIN_S7_FREQ_STOCK);
-        mMinFreqs.add(MIN_FREQ_STOCK);
-
-        mAvailableFreqs.add(AVAILABLE_7885_FREQS);
-        mAvailableFreqs.add(AVAILABLE_78x0_FREQS);
-        mAvailableFreqs.add(AVAILABLE_S7_FREQS);
-        mAvailableFreqs.add(AVAILABLE_S8_FREQS);
-        mAvailableFreqs.add(AVAILABLE_S9_FREQS);
-        mAvailableFreqs.add(AVAILABLE_S10_FREQS);
-        mAvailableFreqs.add(AVAILABLE_S7_FREQS_STOCK);
-        mAvailableFreqs.add(AVAILABLE_FREQS_STOCK);
-
-        mScalingGovernors.add(AVAILABLE_7885_GOVERNORS);
-        mScalingGovernors.add(AVAILABLE_78x0_GOVERNORS);
-        mScalingGovernors.add(AVAILABLE_S7_GOVERNORS);
-        mScalingGovernors.add(AVAILABLE_S8_GOVERNORS);
-        mScalingGovernors.add(AVAILABLE_S9_GOVERNORS);
-        mScalingGovernors.add(AVAILABLE_S10_GOVERNORS);
-
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_7885_CLOCK, 1);
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_78x0_CLOCK, 1);
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_S7_CLOCK, 1);
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_S8_CLOCK, 1);
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_S9_CLOCK, 1);
-        mTunableHighspeedClocks.put(TUNABLE_HIGHSPEED_S10_CLOCK, 1);
-
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_7885_LOAD, 1);
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_78x0_LOAD, 1);
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_S7_LOAD, 1);
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_S8_LOAD, 1);
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_S9_LOAD, 1);
-        mTunableHighspeedLoads.put(TUNABLE_HIGHSPEED_S10_LOAD, 1);
-
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_7885_DELAY, 1);
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_78x0_DELAY, 1);
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_S7_DELAY, 1);
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_S8_DELAY, 1);
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_S9_DELAY, 1);
-        mTunableHighspeedDelays.put(TUNABLE_HIGHSPEED_S10_DELAY, 1);
-
-        mPowerPolicies.put(POWER_POLICY_7885, 1);
-        mPowerPolicies.put(POWER_POLICY_78x0, 1);
-        mPowerPolicies.put(POWER_POLICY_S7, 1);
-        mPowerPolicies.put(POWER_POLICY_S8, 1);
-        mPowerPolicies.put(POWER_POLICY_S9, 1);
-        mPowerPolicies.put(POWER_POLICY_S10, 1);
-
-        mUsage.put(USAGE_7885, 1);
-        mUsage.put(USAGE_78x0, 1);
-        mUsage.put(USAGE_S7, 1);
-        mUsage.put(USAGE_S8, 1);
-        mUsage.put(USAGE_S9, 1);
-        mUsage.put(USAGE_S10, 1);
-    }
+    private static final String[] MAX_FREQ_STOCK_PATHS = {MAX_S7_FREQ_STOCK, MAX_FREQ_STOCK};
+    private static final String[] MIN_FREQ_STOCK_PATHS = {MIN_S7_FREQ_STOCK, MIN_FREQ_STOCK};
+    private static final String[] AVAILABLE_FREQS_STOCK_PATHS = {AVAILABLE_S7_FREQS_STOCK, AVAILABLE_FREQS_STOCK};
 
     public String AVAILABLE_VOLTS;
     private int AVAILABLE_VOLTS_OFFSET;
@@ -236,111 +88,119 @@ public class GPUFreqExynos {
     private String POWER_POLICY;
     private String USAGE;
 
-    private final String SPLIT_NEW_LINE = "\\r?\\n";
-    private final String SPLIT_LINE = " ";
-
-
     private GPUFreqExynos() {
-        for (String file : mAvailableVolts.keySet()) {
-            if (Utils.existFile(file)) {
-                AVAILABLE_VOLTS = file;
-                AVAILABLE_VOLTS_OFFSET = mAvailableVolts.get(file);
-                break;
-            }
-        }
+        for (String dir : MALI_DIRS) {
+            if (!Utils.existFile(dir)) continue;
 
-        for (String file : mCurrentFreqs.keySet()) {
-            if (Utils.existFile(file)) {
-                CUR_FREQ = file;
-                CUR_FREQ_OFFSET = mCurrentFreqs.get(file);
-                break;
-            }
-        }
-
-        for (String file : mMaxFreqs) {
-            if (Utils.existFile(file)) {
-                MAX_FREQ = file;
-                break;
-            }
-        }
-
-        for (String file : mMinFreqs) {
-            if (Utils.existFile(file)) {
-                MIN_FREQ = file;
-                break;
-            }
-        }
-
-        for (String file : mAvailableFreqs) {
-            if (Utils.existFile(file)) {
-                if ((file.equals(AVAILABLE_S7_FREQS_STOCK)) || (file.equals(AVAILABLE_FREQS_STOCK))){
-                    String[] freqs = Utils.readFile(file).split(" ");
-                    AVAILABLE_FREQS = new ArrayList<>();
-                    AVAILABLE_FREQS_SORT = new ArrayList<>();
-                    for (String freq : freqs) {
-                        AVAILABLE_FREQS.add(Utils.strToInt(freq.trim()));
-                        AVAILABLE_FREQS_SORT.add(Utils.strToInt(freq.trim()));
-                    }
-                } else {
-                    String[] freqs = Utils.readFile(file).split("\\r?\\n");
-                    AVAILABLE_FREQS = new ArrayList<>();
-                    AVAILABLE_FREQS_SORT = new ArrayList<>();
-                    for (String freq : freqs) {
-                        String[] freqLine = freq.split(" ");
-                        AVAILABLE_FREQS.add(Utils.strToInt(freqLine[0].trim()));
-                        AVAILABLE_FREQS_SORT.add(Utils.strToInt(freqLine[0].trim()));
+            if (AVAILABLE_VOLTS == null) {
+                String voltTable = dir + "/volt_table";
+                if (Utils.existFile(voltTable)) {
+                    AVAILABLE_VOLTS = voltTable;
+                    AVAILABLE_VOLTS_OFFSET = 1000;
+                    if (AVAILABLE_FREQS == null) {
+                        loadAvailableFreqs(voltTable);
                     }
                 }
-                Collections.sort(AVAILABLE_FREQS_SORT);
-                break;
+            }
+            if (CUR_FREQ == null && Utils.existFile(dir + "/clock")) {
+                CUR_FREQ = dir + "/clock";
+                CUR_FREQ_OFFSET = 1;
+            }
+            if (MAX_FREQ == null && Utils.existFile(dir + "/max_clock")) {
+                MAX_FREQ = dir + "/max_clock";
+            }
+            if (MIN_FREQ == null && Utils.existFile(dir + "/min_clock")) {
+                MIN_FREQ = dir + "/min_clock";
+            }
+            if (GOVERNOR == null && Utils.existFile(dir + "/dvfs_governor")) {
+                GOVERNOR = dir + "/dvfs_governor";
+            }
+            if (TUNABLE_HIGHSPEED_CLOCK == null && Utils.existFile(dir + "/highspeed_clock")) {
+                TUNABLE_HIGHSPEED_CLOCK = dir + "/highspeed_clock";
+            }
+            if (TUNABLE_HIGHSPEED_LOAD == null && Utils.existFile(dir + "/highspeed_load")) {
+                TUNABLE_HIGHSPEED_LOAD = dir + "/highspeed_load";
+            }
+            if (TUNABLE_HIGHSPEED_DELAY == null && Utils.existFile(dir + "/highspeed_delay")) {
+                TUNABLE_HIGHSPEED_DELAY = dir + "/highspeed_delay";
+            }
+            if (POWER_POLICY == null && Utils.existFile(dir + "/power_policy")) {
+                POWER_POLICY = dir + "/power_policy";
+            }
+            if (USAGE == null && Utils.existFile(dir + "/utilization")) {
+                USAGE = dir + "/utilization";
             }
         }
 
-        for (String file : mScalingGovernors) {
-            if (Utils.existFile(file)) {
-                GOVERNOR = file;
-                break;
+        if (AVAILABLE_VOLTS == null) {
+            String file = VoltageTables.findMaliVoltageTable(null);
+            if (file != null) {
+                AVAILABLE_VOLTS = file;
+                AVAILABLE_VOLTS_OFFSET = 1000;
             }
         }
 
-        for (String file : mTunableHighspeedClocks.keySet()) {
-            if (Utils.existFile(file)) {
-                TUNABLE_HIGHSPEED_CLOCK = file;
-                break;
+        if (MAX_FREQ == null) {
+            for (String file : MAX_FREQ_STOCK_PATHS) {
+                if (Utils.existFile(file)) {
+                    MAX_FREQ = file;
+                    break;
+                }
             }
         }
 
-        for (String file : mTunableHighspeedLoads.keySet()) {
-            if (Utils.existFile(file)) {
-                TUNABLE_HIGHSPEED_LOAD = file;
-                break;
+        if (MIN_FREQ == null) {
+            for (String file : MIN_FREQ_STOCK_PATHS) {
+                if (Utils.existFile(file)) {
+                    MIN_FREQ = file;
+                    break;
+                }
             }
         }
 
-        for (String file : mTunableHighspeedDelays.keySet()) {
-            if (Utils.existFile(file)) {
-                TUNABLE_HIGHSPEED_DELAY = file;
-                break;
+        if (AVAILABLE_FREQS == null) {
+            for (String file : AVAILABLE_FREQS_STOCK_PATHS) {
+                if (Utils.existFile(file)) {
+                    loadAvailableFreqs(file);
+                    break;
+                }
             }
         }
-
-        for (String file : mPowerPolicies.keySet()) {
-            if (Utils.existFile(file)) {
-                POWER_POLICY = file;
-                break;
-            }
-        }
-
-        for (String file : mUsage.keySet()) {
-            if (Utils.existFile(file)) {
-                USAGE = file;
-                break;
-            }
+        if (AVAILABLE_FREQS == null && AVAILABLE_VOLTS != null) {
+            loadAvailableFreqs(AVAILABLE_VOLTS);
         }
     }
 
+    private void loadAvailableFreqs(String file) {
+        String value = VoltageTables.readFile(file);
+        if (value == null || value.isEmpty()) return;
+
+        List<Integer> freqs = new ArrayList<>();
+        if ((file.equals(AVAILABLE_S7_FREQS_STOCK)) || (file.equals(AVAILABLE_FREQS_STOCK))) {
+            String[] items = value.split("\\s+");
+            for (String freq : items) {
+                String number = freq == null ? "" : NON_NUMERIC_PATTERN.matcher(freq).replaceAll("");
+                if (!number.isEmpty()) {
+                    freqs.add(Utils.strToInt(number));
+                }
+            }
+        } else {
+            List<String> parsedFreqs = VoltageTables.parseFrequencyColumn(value, 1);
+            if (parsedFreqs != null) {
+                for (String freq : parsedFreqs) {
+                    freqs.add(Utils.strToInt(freq));
+                }
+            }
+        }
+
+        if (freqs.isEmpty()) return;
+
+        AVAILABLE_FREQS = new ArrayList<>(freqs);
+        AVAILABLE_FREQS_SORT = new ArrayList<>(freqs);
+        Collections.sort(AVAILABLE_FREQS_SORT);
+    }
+
     public boolean needRefactor;
-    private String hz;
     public String refactor(String hz){
         if (hz.length() > 4){
             hz = String.valueOf(Utils.strToInt(hz) / 1000);
@@ -505,46 +365,36 @@ public class GPUFreqExynos {
     }
 
     public void setVoltage(Integer freq, String voltage, Context context) {
+        if (!hasVoltage()) return;
+
         String volt = String.valueOf((int)(Utils.strToFloat(voltage) * AVAILABLE_VOLTS_OFFSET));
         run(Control.write(freq + " " + volt, AVAILABLE_VOLTS), AVAILABLE_VOLTS + freq, context);
     }
 
     public List<String> getStockVoltages() {
-        String value = Utils.readFile(BACKUP);
-        if (!value.isEmpty()) {
-            String[] lines = value.split(SPLIT_NEW_LINE);
-            List<String> voltages = new ArrayList<>();
-            for (String line : lines) {
-                String[] voltageLine = line.split(SPLIT_LINE);
-                if (voltageLine.length > 1) {
-                    voltages.add(String.valueOf(Utils.strToFloat(voltageLine[1].trim()) / AVAILABLE_VOLTS_OFFSET));
+        if (!hasVoltage()) return null;
 
-                }
-            }
-            return voltages;
+        String value = VoltageTables.readFile(BACKUP);
+        if (value == null || value.isEmpty()) {
+            value = VoltageTables.readFile(AVAILABLE_VOLTS);
         }
-        return null;
+        return VoltageTables.parseTableColumn(value, 1, getVoltageOffset());
     }
 
     public List<String> getVoltages() {
-        String value = Utils.readFile(AVAILABLE_VOLTS);
-        if (!value.isEmpty()) {
-            String[] lines = value.split(SPLIT_NEW_LINE);
-            List<String> voltages = new ArrayList<>();
-            for (String line : lines) {
-                String[] voltageLine = line.split(SPLIT_LINE);
-                if (voltageLine.length > 1) {
-                    voltages.add(String.valueOf(Utils.strToFloat(voltageLine[1].trim()) / AVAILABLE_VOLTS_OFFSET));
+        if (!hasVoltage()) return null;
 
-                }
-            }
-            return voltages;
-        }
-        return null;
+        return VoltageTables.parseTableColumn(VoltageTables.readFile(AVAILABLE_VOLTS),
+                1, getVoltageOffset());
     }
 
+    private Boolean mHasVoltage;
+
     public boolean hasVoltage() {
-        return AVAILABLE_VOLTS != null;
+        if (mHasVoltage == null) {
+            mHasVoltage = AVAILABLE_VOLTS != null && VoltageTables.hasVoltageTable(AVAILABLE_VOLTS);
+        }
+        return mHasVoltage;
     }
 
     public void setPowerPolicy(String value, Context context) {
@@ -583,14 +433,14 @@ public class GPUFreqExynos {
     }
 
     public int getVoltageOffset () {
-        return AVAILABLE_VOLTS_OFFSET;
+        return AVAILABLE_VOLTS_OFFSET != 0 ? AVAILABLE_VOLTS_OFFSET : 1;
     }
 
     public boolean hasDriverVersion() {
         return Utils.existFile(DRIVER_VERSION);
     }
 
-    public String getDriverVersion() {
+    public static String getDriverVersion() {
         return Utils.readFile(DRIVER_VERSION);
     }
 

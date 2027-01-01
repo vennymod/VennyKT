@@ -137,14 +137,21 @@ public class Wakelocks {
         return Utils.existFile(BCMDHD_DIVIDER);
     }
 
+    private static void setMappedDivider(String path, int value, Context context) {
+        run(Control.write(String.valueOf(value == 15 ? 0 : value + 1), path), path, context);
+    }
+
+    private static int getMappedDivider(String path) {
+        int value = Utils.strToInt(Utils.readFile(path));
+        return value == 0 ? 16 : value - 1;
+    }
+
     public static void setMsmHsicDivider(int value, Context context) {
-        run(Control.write(String.valueOf(value == 15 ? 0 : value + 1), MSM_HSIC_DIVIDER),
-                MSM_HSIC_DIVIDER, context);
+        setMappedDivider(MSM_HSIC_DIVIDER, value, context);
     }
 
     public static int getMsmHsicDivider() {
-        int value = Utils.strToInt(Utils.readFile(MSM_HSIC_DIVIDER));
-        return value == 0 ? 16 : value - 1;
+        return getMappedDivider(MSM_HSIC_DIVIDER);
     }
 
     public static boolean hasMsmHsicDivider() {
@@ -152,13 +159,11 @@ public class Wakelocks {
     }
 
     public static void setWlanrxDivider(int value, Context context) {
-        run(Control.write(String.valueOf(value == 15 ? 0 : value + 1), WLAN_RX_DIVIDER),
-                WLAN_RX_DIVIDER, context);
+        setMappedDivider(WLAN_RX_DIVIDER, value, context);
     }
 
     public static int getWlanrxDivider() {
-        int value = Utils.strToInt(Utils.readFile(WLAN_RX_DIVIDER));
-        return value == 0 ? 16 : value - 1;
+        return getMappedDivider(WLAN_RX_DIVIDER);
     }
 
     public static boolean hasWlanrxDivider() {
@@ -166,13 +171,11 @@ public class Wakelocks {
     }
 
     public static void setWlanctrlDivider(int value, Context context) {
-        run(Control.write(String.valueOf(value == 15 ? 0 : value + 1), WLAN_CTRL_DIVIDER),
-                WLAN_CTRL_DIVIDER, context);
+        setMappedDivider(WLAN_CTRL_DIVIDER, value, context);
     }
 
     public static int getWlanctrlDivider() {
-        int value = Utils.strToInt(Utils.readFile(WLAN_CTRL_DIVIDER));
-        return value == 0 ? 16 : value - 1;
+        return getMappedDivider(WLAN_CTRL_DIVIDER);
     }
 
     public static boolean hasWlanctrlDivider() {

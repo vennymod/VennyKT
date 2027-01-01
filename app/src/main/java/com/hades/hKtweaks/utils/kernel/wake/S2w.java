@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -48,19 +48,19 @@ public class S2w {
     private static final String SW2 = "/sys/android_touch/sweep2wake";
     private static final String SW2_2 = "/sys/android_touch2/sweep2wake";
 
+    private static final int[] DIRECTION_FLAGS = {1, 2, 4, 8};
+    private static final int[] DIRECTION_RES = {
+            R.string.right, R.string.left, R.string.up, R.string.down
+    };
+
     private final String LENIENT = "/sys/android_touch/sweep2wake_sensitive";
 
-    private final HashMap<String, List<Integer>> mFiles = new HashMap<>();
-    private final List<Integer> mS2wMenu = new ArrayList<>();
+    private final LinkedHashMap<String, List<Integer>> mFiles = new LinkedHashMap<>();
     private final List<Integer> mS2w2Menu = new ArrayList<>();
     private final List<Integer> mS2w3Menu = new ArrayList<>();
     private final List<Integer> mGenericMenu = new ArrayList<>();
 
     {
-        mS2wMenu.add(R.string.disabled);
-        mS2wMenu.add(R.string.s2w_s2s);
-        mS2wMenu.add(R.string.s2s);
-
         mS2w2Menu.add(R.string.disabled);
         mS2w2Menu.add(R.string.s2w_right);
         mS2w2Menu.add(R.string.s2w_left);
@@ -113,58 +113,22 @@ public class S2w {
     }
 
     public String getStringValue(Context context, int value) {
-        switch (value) {
-            case 0:
-                return context.getResources().getString(R.string.disabled);
-            case 1:
-                return context.getResources().getString(R.string.right);
-            case 2:
-                return context.getResources().getString(R.string.left);
-            case 3:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.left);
-            case 4:
-                return context.getResources().getString(R.string.up);
-            case 5:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.up);
-            case 6:
-                return context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.up);
-            case 7:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.up);
-            case 8:
-                return context.getResources().getString(R.string.down);
-            case 9:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 10:
-                return context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 11:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 12:
-                return context.getResources().getString(R.string.up) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 13:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.up) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 14:
-                return context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.up) + ", " +
-                        context.getResources().getString(R.string.down);
-            case 15:
-                return context.getResources().getString(R.string.right) + ", " +
-                        context.getResources().getString(R.string.left) + ", " +
-                        context.getResources().getString(R.string.up) + ", " +
-                        context.getResources().getString(R.string.down);
+        if (value == 0) {
+            return context.getString(R.string.disabled);
         }
-        return context.getResources().getString(R.string.not_in_range);
+        if (value < 0 || value > 15) {
+            return context.getString(R.string.not_in_range);
+        }
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < DIRECTION_FLAGS.length; i++) {
+            if ((value & DIRECTION_FLAGS[i]) != 0) {
+                if (result.length() > 0) {
+                    result.append(", ");
+                }
+                result.append(context.getString(DIRECTION_RES[i]));
+            }
+        }
+        return result.toString();
     }
 
     public List<String> getMenu(Context context) {

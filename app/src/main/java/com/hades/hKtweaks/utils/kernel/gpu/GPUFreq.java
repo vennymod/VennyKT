@@ -30,7 +30,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Created by willi on 12.05.16.
@@ -87,9 +89,9 @@ public class GPUFreq {
     private static final String AVAILABLE_POWERVR_GOVERNORS = "/sys/devices/platform/dfrgx/devfreq/dfrgx/available_governors";
 
     private final List<String> mGpuBusys = new ArrayList<>();
-    private final HashMap<String, Integer> mCurrentFreqs = new HashMap<>();
-    private final HashMap<String, Integer> mMaxFreqs = new HashMap<>();
-    private final HashMap<String, Integer> mMinFreqs = new HashMap<>();
+    private final List<String> mCurrentFreqs = new ArrayList<>();
+    private final List<String> mMaxFreqs = new ArrayList<>();
+    private final List<String> mMinFreqs = new ArrayList<>();
     private final HashMap<String, Integer> mAvailableFreqs = new HashMap<>();
     private final List<String> mScalingGovernors = new ArrayList<>();
     private final List<String> mAvailableGovernors = new ArrayList<>();
@@ -99,21 +101,21 @@ public class GPUFreq {
         mGpuBusys.add(KGSL3D0_GPUBUSY);
         mGpuBusys.add(KGSL3D0_DEVFREQ_GPUBUSY);
 
-        mCurrentFreqs.put(CUR_KGSL3D0_FREQ, 1000000);
-        mCurrentFreqs.put(CUR_KGSL3D0_DEVFREQ_FREQ, 1000000);
-        mCurrentFreqs.put(CUR_OMAP_FREQ, 1000000);
-        mCurrentFreqs.put(CUR_TEGRA_FREQ, 1000000);
-        mCurrentFreqs.put(CUR_POWERVR_FREQ, 1000);
+        mCurrentFreqs.add(CUR_KGSL3D0_FREQ);
+        mCurrentFreqs.add(CUR_KGSL3D0_DEVFREQ_FREQ);
+        mCurrentFreqs.add(CUR_OMAP_FREQ);
+        mCurrentFreqs.add(CUR_TEGRA_FREQ);
+        mCurrentFreqs.add(CUR_POWERVR_FREQ);
 
-        mMaxFreqs.put(MAX_KGSL3D0_FREQ, 1000000);
-        mMaxFreqs.put(MAX_KGSL3D0_DEVFREQ_FREQ, 1000000);
-        mMaxFreqs.put(MAX_OMAP_FREQ, 1000000);
-        mMaxFreqs.put(MAX_TEGRA_FREQ, 1000000);
-        mMaxFreqs.put(MAX_POWERVR_FREQ, 1000);
+        mMaxFreqs.add(MAX_KGSL3D0_FREQ);
+        mMaxFreqs.add(MAX_KGSL3D0_DEVFREQ_FREQ);
+        mMaxFreqs.add(MAX_OMAP_FREQ);
+        mMaxFreqs.add(MAX_TEGRA_FREQ);
+        mMaxFreqs.add(MAX_POWERVR_FREQ);
 
-        mMinFreqs.put(MIN_KGSL3D0_DEVFREQ_FREQ, 1000000);
-        mMinFreqs.put(MIN_TEGRA_FREQ, 1000000);
-        mMinFreqs.put(MIN_POWERVR_FREQ, 1000);
+        mMinFreqs.add(MIN_KGSL3D0_DEVFREQ_FREQ);
+        mMinFreqs.add(MIN_TEGRA_FREQ);
+        mMinFreqs.add(MIN_POWERVR_FREQ);
 
         mAvailableFreqs.put(AVAILABLE_KGSL3D0_FREQS, 1000000);
         mAvailableFreqs.put(AVAILABLE_KGSL3D0_DEVFREQ_FREQS, 1000000);
@@ -135,12 +137,9 @@ public class GPUFreq {
 
     private String BUSY;
     private String CUR_FREQ;
-    private int CUR_FREQ_OFFSET;
     private List<Integer> AVAILABLE_FREQS;
     private String MAX_FREQ;
-    private int MAX_FREQ_OFFSET;
     private String MIN_FREQ;
-    private int MIN_FREQ_OFFSET;
     private String GOVERNOR;
     private String[] AVAILABLE_GOVERNORS;
     private int AVAILABLE_GOVERNORS_OFFSET;
@@ -156,10 +155,9 @@ public class GPUFreq {
             }
         }
 
-        for (String file : mCurrentFreqs.keySet()) {
+        for (String file : mCurrentFreqs) {
             if (Utils.existFile(file)) {
                 CUR_FREQ = file;
-                CUR_FREQ_OFFSET = mCurrentFreqs.get(file);
                 break;
             }
         }
@@ -167,30 +165,27 @@ public class GPUFreq {
         for (String file : mAvailableFreqs.keySet()) {
             if (Utils.existFile(file)) {
                 String[] freqs = Utils.readFile(file).split(" ");
-                AVAILABLE_FREQS = new ArrayList<>();
+                Set<Integer> unique = new LinkedHashSet<>();
                 for (String freq : freqs) {
-                    if (!AVAILABLE_FREQS.contains(Utils.strToInt(freq))) {
-                        AVAILABLE_FREQS.add(Utils.strToInt(freq));
-                    }
+                    unique.add(Utils.strToInt(freq));
                 }
+                AVAILABLE_FREQS = new ArrayList<>(unique);
                 AVAILABLE_GOVERNORS_OFFSET = mAvailableFreqs.get(file);
                 Collections.sort(AVAILABLE_FREQS);
                 break;
             }
         }
 
-        for (String file : mMaxFreqs.keySet()) {
+        for (String file : mMaxFreqs) {
             if (Utils.existFile(file)) {
                 MAX_FREQ = file;
-                MAX_FREQ_OFFSET = mMaxFreqs.get(file);
                 break;
             }
         }
 
-        for (String file : mMinFreqs.keySet()) {
+        for (String file : mMinFreqs) {
             if (Utils.existFile(file)) {
                 MIN_FREQ = file;
-                MIN_FREQ_OFFSET = mMinFreqs.get(file);
                 break;
             }
         }
@@ -272,12 +267,11 @@ public class GPUFreq {
                 for (int i = 0; i < freqs.length; i++) {
                     AVAILABLE_2D_FREQS[i] = Utils.strToInt(freqs[i]);
                 }
+                Arrays.sort(AVAILABLE_2D_FREQS);
             }
         }
         if (AVAILABLE_2D_FREQS == null) return null;
-        List<Integer> list = Arrays.asList(AVAILABLE_2D_FREQS);
-        Collections.sort(list);
-        return list;
+        return Arrays.asList(AVAILABLE_2D_FREQS);
     }
 
     public int get2dCurFreq() {
@@ -308,10 +302,6 @@ public class GPUFreq {
         run(Control.write(String.valueOf(value), MIN_FREQ), MIN_FREQ, context);
     }
 
-    public int getMinFreqOffset() {
-        return MIN_FREQ_OFFSET;
-    }
-
     public int getMinFreq() {
         return Utils.strToInt(Utils.readFile(MIN_FREQ));
     }
@@ -322,10 +312,6 @@ public class GPUFreq {
 
     public void setMaxFreq(int value, Context context) {
         run(Control.write(String.valueOf(value), MAX_FREQ), MAX_FREQ, context);
-    }
-
-    public int getMaxFreqOffset() {
-        return MAX_FREQ_OFFSET;
     }
 
     public int getMaxFreq() {
@@ -348,10 +334,6 @@ public class GPUFreq {
         return AVAILABLE_FREQS;
     }
 
-    public int getCurFreqOffset() {
-        return CUR_FREQ_OFFSET;
-    }
-
     public int getCurFreq() {
         return Utils.strToInt(Utils.readFile(CUR_FREQ));
     }
@@ -361,9 +343,10 @@ public class GPUFreq {
     }
 
     public int getBusy() {
-        String value = Utils.readFile(BUSY);
-        float arg1 = Utils.strToFloat(value.split(" ")[0]);
-        float arg2 = Utils.strToFloat(value.split(" ")[1]);
+        String[] parts = Utils.readFile(BUSY).split(" ");
+        if (parts.length < 2) return 0;
+        float arg1 = Utils.strToFloat(parts[0]);
+        float arg2 = Utils.strToFloat(parts[1]);
         return arg2 == 0 ? 0 : Math.round(arg1 / arg2 * 100f);
     }
 

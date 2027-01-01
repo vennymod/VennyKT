@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.kernel.Switch;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -62,8 +62,8 @@ public class Misc {
     private static final String MASTER_SEQUENCE = "/sys/class/misc/mdnie/sequence_intercept";
 
     private final List<String> mBackLightDimmer = new ArrayList<>();
-    private final HashMap<String, Integer> mMinBrightnessFiles = new HashMap<>();
-    private final HashMap<String, Switch> mGloveMode = new HashMap<>();
+    private final LinkedHashMap<String, Integer> mMinBrightnessFiles = new LinkedHashMap<>();
+    private final LinkedHashMap<String, Switch> mGloveMode = new LinkedHashMap<>();
 
     {
         mBackLightDimmer.add(LM3630_BACKLIGHT_DIMMER);

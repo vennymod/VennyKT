@@ -30,16 +30,13 @@ public class Dvfs {
     }
 
     public static String getDecisionMode() {
-        if (Utils.readFile(DECISION_MODE) != null) {
-            String value = Utils.readFile(DECISION_MODE);
-            switch (value) {
-                case "0":
-                    return "Battery";
-                case "1":
-                    return "Balance";
-                case "2":
-                    return "Performance";
-            }
+        switch (Utils.readFile(DECISION_MODE)) {
+            case "0":
+                return "Battery";
+            case "1":
+                return "Balance";
+            case "2":
+                return "Performance";
         }
         return null;
     }

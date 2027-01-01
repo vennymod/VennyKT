@@ -27,9 +27,9 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 31.07.16.
@@ -50,10 +50,12 @@ public class LED {
     private static final String RED_SPEED = "/sys/class/leds/red/led_speed";
     private static final String GREEN_RATE = "/sys/class/leds/green/rate";
 
+    private static final Pattern VALUE_SUFFIX = Pattern.compile("\\d.+.(-)*");
+
     private final LinkedHashMap<Integer, Boolean> mRedSpeed = new LinkedHashMap<>();
     private final LinkedHashMap<Integer, Boolean> mGreenRate = new LinkedHashMap<>();
 
-    private final HashMap<String, LinkedHashMap<Integer, Boolean>> mSpeeds = new HashMap<>();
+    private final LinkedHashMap<String, LinkedHashMap<Integer, Boolean>> mSpeeds = new LinkedHashMap<>();
 
     {
         mRedSpeed.put(R.string.stock, true);
@@ -87,7 +89,7 @@ public class LED {
 
     public int getSpeed() {
         String value = Utils.readFile(SPEED);
-        if (value.matches("\\d.+.(-)*")) {
+        if (VALUE_SUFFIX.matcher(value).matches()) {
             value = value.split("-")[0].trim();
         }
         return Utils.strToInt(value);
@@ -111,7 +113,7 @@ public class LED {
 
     public int getIntensity() {
         String value = Utils.readFile(RED_INTENSITY);
-        if (value.matches("\\d.+.(-)*")) {
+        if (VALUE_SUFFIX.matcher(value).matches()) {
             value = value.split("-")[0].trim();
         }
         return Utils.strToInt(value);

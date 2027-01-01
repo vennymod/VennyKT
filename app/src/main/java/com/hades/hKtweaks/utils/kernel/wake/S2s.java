@@ -27,7 +27,7 @@ import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -48,10 +48,9 @@ public class S2s {
     private static final String S2S_2 = "/sys/android_touch2/sweep2sleep";
     private static final String S2S_3 = "/sys/sweep2sleep/sweep2sleep";
 
-    private final HashMap<String, List<Integer>> mFiles = new HashMap<>();
+    private final LinkedHashMap<String, List<Integer>> mFiles = new LinkedHashMap<>();
     private final List<Integer> mS2s2Menu = new ArrayList<>();
     private final List<Integer> mS2s3Menu = new ArrayList<>();
-    private final List<Integer> mGenericMenu = new ArrayList<>();
 
     {
         mS2s2Menu.add(R.string.s2s_right);
@@ -62,9 +61,6 @@ public class S2s {
         mS2s3Menu.add(R.string.s2s_right);
         mS2s3Menu.add(R.string.s2s_left);
         mS2s3Menu.add(R.string.s2s_any);
-
-        mGenericMenu.add(R.string.disabled);
-        mGenericMenu.add(R.string.enabled);
 
         mFiles.put(S2S, mS2s3Menu);
         mFiles.put(S2S_2, mS2s2Menu);

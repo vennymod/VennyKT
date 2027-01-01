@@ -60,6 +60,7 @@ public class KSM {
 
     private final List<String> mParent = new ArrayList<>();
     private final LinkedHashMap<String, Integer> mInfos = new LinkedHashMap<>();
+    private final String[] mInfoKeys;
 
     {
         mParent.add(KSM);
@@ -70,6 +71,8 @@ public class KSM {
         mInfos.put(PAGES_SHARING, R.string.pages_sharing);
         mInfos.put(PAGES_UNSHARED, R.string.pages_unshared);
         mInfos.put(PAGES_VOLATILE, R.string.pages_volatile);
+
+        mInfoKeys = mInfos.keySet().toArray(new String[0]);
     }
 
     private String PARENT;
@@ -83,8 +86,8 @@ public class KSM {
         }
     }
 
-    public boolean isUKSM(){
-        return Utils.existFile(UKSM);
+    public boolean isUKSM() {
+        return UKSM.equals(PARENT);
     }
 
     public boolean hasCpuGovernor(){
@@ -175,19 +178,19 @@ public class KSM {
     }
 
     public String getInfo(int position) {
-        return Utils.readFile(PARENT + mInfos.keySet().toArray(new String[mInfos.size()])[position]);
+        return Utils.readFile(PARENT + mInfoKeys[position]);
     }
 
     public boolean hasInfo(int position) {
-        return Utils.existFile(PARENT + mInfos.keySet().toArray(new String[mInfos.size()])[position]);
+        return Utils.existFile(PARENT + mInfoKeys[position]);
     }
 
     public String getInfoText(int position, Context context) {
-        return context.getString(mInfos.get(mInfos.keySet().toArray(new String[mInfos.size()])[position]));
+        return context.getString(mInfos.get(mInfoKeys[position]));
     }
 
     public int getInfosSize() {
-        return mInfos.size();
+        return mInfoKeys.length;
     }
 
     public boolean supported() {

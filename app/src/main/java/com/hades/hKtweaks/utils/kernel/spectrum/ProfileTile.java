@@ -1,8 +1,6 @@
 package com.hades.hKtweaks.utils.kernel.spectrum;
 
-import android.annotation.TargetApi;
 import android.graphics.drawable.Icon;
-import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
@@ -13,7 +11,6 @@ import com.hades.hKtweaks.utils.AppSettings;
  * Created by Morogoku on 01/08/2017.
  */
 
-@TargetApi(Build.VERSION_CODES.N)
 public class ProfileTile extends TileService {
 
     private static final String SERVICE_STATUS_FLAG = "serviceStatus";

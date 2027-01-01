@@ -77,19 +77,6 @@ public class GammaProfiles {
         }
     }
 
-    public void refresh(String json) {
-        try {
-            JSON = new JSONObject(json);
-        } catch (JSONException e) {
-            Log.e("Failed to read gamma profiles");
-            JSON = null;
-        }
-    }
-
-    public boolean readable() {
-        return JSON != null;
-    }
-
     public static abstract class GammaProfile {
 
         private final JSONArray JSON;

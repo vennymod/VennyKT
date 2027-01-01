@@ -25,9 +25,6 @@ import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
 import com.hades.hKtweaks.utils.Utils;
 import com.hades.hKtweaks.utils.root.Control;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Created by Morogoku on 26.06.18.
  */
@@ -42,86 +39,13 @@ public class GPUFreqTmu {
         return sIOInstance;
     }
 
-    private static final String TMU_7885 = "/sys/devices/platform/11500000.mali/tmu";
-    private static final String THROTTLING1_7885 = "/sys/devices/platform/11500000.mali/throttling1";
-    private static final String THROTTLING2_7885 = "/sys/devices/platform/11500000.mali/throttling2";
-    private static final String THROTTLING3_7885 = "/sys/devices/platform/11500000.mali/throttling3";
-    private static final String THROTTLING4_7885 = "/sys/devices/platform/11500000.mali/throttling4";
-    private static final String TRIPPING_7885 = "/sys/devices/platform/11500000.mali/tripping";
-
-    private static final String TMU_78x0 = "/sys/devices/11400000.mali/tmu";
-    private static final String THROTTLING1_78x0 = "/sys/devices/11400000.mali/throttling1";
-    private static final String THROTTLING2_78x0 = "/sys/devices/11400000.mali/throttling2";
-    private static final String THROTTLING3_78x0 = "/sys/devices/11400000.mali/throttling3";
-    private static final String THROTTLING4_78x0 = "/sys/devices/11400000.mali/throttling4";
-    private static final String TRIPPING_78x0 = "/sys/devices/11400000.mali/tripping";
-
-    private static final String TMU_S7 = "/sys/devices/14ac0000.mali/tmu";
-    private static final String THROTTLING1_S7 = "/sys/devices/14ac0000.mali/throttling1";
-    private static final String THROTTLING2_S7 = "/sys/devices/14ac0000.mali/throttling2";
-    private static final String THROTTLING3_S7 = "/sys/devices/14ac0000.mali/throttling3";
-    private static final String THROTTLING4_S7 = "/sys/devices/14ac0000.mali/throttling4";
-    private static final String TRIPPING_S7 = "/sys/devices/14ac0000.mali/tripping";
-
-    private static final String TMU_S8 = "/sys/devices/platform/13900000.mali/tmu";
-    private static final String THROTTLING1_S8 = "/sys/devices/platform/13900000.mali/throttling1";
-    private static final String THROTTLING2_S8 = "/sys/devices/platform/13900000.mali/throttling2";
-    private static final String THROTTLING3_S8 = "/sys/devices/platform/13900000.mali/throttling3";
-    private static final String THROTTLING4_S8 = "/sys/devices/platform/13900000.mali/throttling4";
-    private static final String TRIPPING_S8 = "/sys/devices/platform/13900000.mali/tripping";
-
-    private static final String TMU_S9 = "/sys/devices/platform/17500000.mali/tmu";
-    private static final String THROTTLING1_S9 = "/sys/devices/platform/17500000.mali/throttling1";
-    private static final String THROTTLING2_S9 = "/sys/devices/platform/17500000.mali/throttling2";
-    private static final String THROTTLING3_S9 = "/sys/devices/platform/17500000.mali/throttling3";
-    private static final String THROTTLING4_S9 = "/sys/devices/platform/17500000.mali/throttling4";
-    private static final String TRIPPING_S9 = "/sys/devices/platform/17500000.mali/tripping";
-
-    private final List<String> mTmu = new ArrayList<>();
-    private final List<String> mThrottling1 = new ArrayList<>();
-    private final List<String> mThrottling2 = new ArrayList<>();
-    private final List<String> mThrottling3 = new ArrayList<>();
-    private final List<String> mThrottling4 = new ArrayList<>();
-    private final List<String> mTripping = new ArrayList<>();
-
-
-    {
-        mTmu.add(TMU_7885);
-        mTmu.add(TMU_78x0);
-        mTmu.add(TMU_S7);
-        mTmu.add(TMU_S8);
-        mTmu.add(TMU_S9);
-
-        mThrottling1.add(THROTTLING1_7885);
-        mThrottling1.add(THROTTLING1_78x0);
-        mThrottling1.add(THROTTLING1_S7);
-        mThrottling1.add(THROTTLING1_S8);
-        mThrottling1.add(THROTTLING1_S9);
-
-        mThrottling2.add(THROTTLING2_7885);
-        mThrottling2.add(THROTTLING2_78x0);
-        mThrottling2.add(THROTTLING2_S7);
-        mThrottling2.add(THROTTLING2_S8);
-        mThrottling2.add(THROTTLING2_S9);
-
-        mThrottling3.add(THROTTLING3_7885);
-        mThrottling3.add(THROTTLING3_78x0);
-        mThrottling3.add(THROTTLING3_S7);
-        mThrottling3.add(THROTTLING3_S8);
-        mThrottling3.add(THROTTLING3_S9);
-
-        mThrottling4.add(THROTTLING4_7885);
-        mThrottling4.add(THROTTLING4_78x0);
-        mThrottling4.add(THROTTLING4_S7);
-        mThrottling4.add(THROTTLING4_S8);
-        mThrottling4.add(THROTTLING4_S9);
-
-        mTripping.add(TRIPPING_7885);
-        mTripping.add(TRIPPING_78x0);
-        mTripping.add(TRIPPING_S7);
-        mTripping.add(TRIPPING_S8);
-        mTripping.add(TRIPPING_S9);
-    }
+    private static final String[] MALI_DIRS = {
+            "/sys/devices/platform/11500000.mali",
+            "/sys/devices/11400000.mali",
+            "/sys/devices/14ac0000.mali",
+            "/sys/devices/platform/13900000.mali",
+            "/sys/devices/platform/17500000.mali"
+    };
 
     private String TMU;
     private String THROTTLING1;
@@ -131,45 +55,26 @@ public class GPUFreqTmu {
     private String TRIPPING;
 
     private GPUFreqTmu() {
-        for (String file : mTmu) {
-            if (Utils.existFile(file)) {
-                TMU = file;
-                break;
-            }
-        }
+        for (String dir : MALI_DIRS) {
+            if (!Utils.existFile(dir)) continue;
 
-        for (String file : mThrottling1) {
-            if (Utils.existFile(file)) {
-                THROTTLING1 = file;
-                break;
+            if (TMU == null && Utils.existFile(dir + "/tmu")) {
+                TMU = dir + "/tmu";
             }
-        }
-
-        for (String file : mThrottling2) {
-            if (Utils.existFile(file)) {
-                THROTTLING2 = file;
-                break;
+            if (THROTTLING1 == null && Utils.existFile(dir + "/throttling1")) {
+                THROTTLING1 = dir + "/throttling1";
             }
-        }
-
-        for (String file : mThrottling3) {
-            if (Utils.existFile(file)) {
-                THROTTLING3 = file;
-                break;
+            if (THROTTLING2 == null && Utils.existFile(dir + "/throttling2")) {
+                THROTTLING2 = dir + "/throttling2";
             }
-        }
-
-        for (String file : mThrottling4) {
-            if (Utils.existFile(file)) {
-                THROTTLING4 = file;
-                break;
+            if (THROTTLING3 == null && Utils.existFile(dir + "/throttling3")) {
+                THROTTLING3 = dir + "/throttling3";
             }
-        }
-
-        for (String file : mTripping) {
-            if (Utils.existFile(file)) {
-                TRIPPING = file;
-                break;
+            if (THROTTLING4 == null && Utils.existFile(dir + "/throttling4")) {
+                THROTTLING4 = dir + "/throttling4";
+            }
+            if (TRIPPING == null && Utils.existFile(dir + "/tripping")) {
+                TRIPPING = dir + "/tripping";
             }
         }
     }
@@ -247,8 +152,8 @@ public class GPUFreqTmu {
     }
 
     public boolean supported() {
-        return hasThrottling1() || hasThrottling2() || hasThrottling3() || hasThrottling4()
-                || hasTripping();
+        return hasTmu() || hasThrottling1() || hasThrottling2() || hasThrottling3()
+                || hasThrottling4() || hasTripping();
     }
 
     private void run(String command, String id, Context context) {

@@ -8,8 +8,11 @@ import com.hades.hKtweaks.utils.root.Control;
 import com.hades.hKtweaks.utils.root.RootUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Created by Morogoku on 27/10/2017.
@@ -46,57 +49,44 @@ public class BoefflaWakelock {
         return Utils.readFile(VERSION);
     }
 
-    public static void CopyWakelockBlockerDefault(){
-        try {
-            String wbd = Utils.readFile(WAKELOCK_BLOCKER_DEFAULT);
-            if (!wbd.contentEquals("")) {
-                String list = "";
-                try {
-                    list = Utils.readFile(WAKELOCK_BLOCKER);
-                    if (list.contentEquals("")) {
-                        list = wbd;
-                    } else {
-                        list = list + ";" + wbd;
-                    }
-                } catch (Exception ignored) {
-                }
+    public static void CopyWakelockBlockerDefault() {
+        String wbd = Utils.readFile(WAKELOCK_BLOCKER_DEFAULT);
+        if (wbd == null || wbd.isEmpty()) return;
 
-                RootUtils.runCommand("echo '" + list + "' > " + WAKELOCK_BLOCKER);
-                RootUtils.runCommand("echo '" + "" + "' > " + WAKELOCK_BLOCKER_DEFAULT);
-            }
-        }catch(Exception ignored){
+        String list = Utils.readFile(WAKELOCK_BLOCKER);
+        if (list == null || list.isEmpty()) {
+            list = wbd;
+        } else {
+            list = list + ";" + wbd;
         }
+        RootUtils.runCommand("echo '" + list + "' > " + WAKELOCK_BLOCKER
+                + " && echo '' > " + WAKELOCK_BLOCKER_DEFAULT);
     }
 
-    public static void setWakelockBlocked(String wakelock, Context context){
-        String list = "";
-        try {
-            list = Utils.readFile(WAKELOCK_BLOCKER);
-            if (list.contentEquals("")) {
-                list = wakelock;
-            } else {
-                list += ";" + wakelock;
-            }
-        } catch (Exception ignored){
+    public static void setWakelockBlocked(String wakelock, Context context) {
+        String list = Utils.readFile(WAKELOCK_BLOCKER);
+        if (list == null || list.isEmpty()) {
+            list = wakelock;
+        } else {
+            list += ";" + wakelock;
         }
 
         run(Control.write(list, WAKELOCK_BLOCKER), WAKELOCK_BLOCKER, context);
     }
 
-    public static void setWakelockAllowed(String wakelock, Context context){
+    public static void setWakelockAllowed(String wakelock, Context context) {
         StringBuilder list = new StringBuilder();
-        try {
-            String[] wakes = Utils.readFile(WAKELOCK_BLOCKER).split(";");
-            for(String wake : wakes){
-                if(!wake.contentEquals(wakelock)){
-                    if (list.toString().contentEquals("")) {
-                        list = new StringBuilder(wake);
+        String blocker = Utils.readFile(WAKELOCK_BLOCKER);
+        if (blocker != null && !blocker.isEmpty()) {
+            for (String wake : blocker.split(";")) {
+                if (!wake.contentEquals(wakelock)) {
+                    if (list.length() == 0) {
+                        list.append(wake);
                     } else {
                         list.append(";").append(wake);
                     }
                 }
             }
-        } catch (Exception ignored){
         }
 
         run(Control.write(list.toString(), WAKELOCK_BLOCKER), WAKELOCK_BLOCKER, context);
@@ -110,36 +100,25 @@ public class BoefflaWakelock {
         mWakelockOrder = order;
     }
 
-    public static List<WakeLockInfo> getWakelockInfo(){
-
+    public static List<WakeLockInfo> getWakelockInfo() {
         List<WakeLockInfo> wakelocksinfo = new ArrayList<>();
 
-        try {
-            String[] lines = Utils.readFile(WAKELOCK_SOURCES).split("\\r?\\n");
-            for (String line : lines) {
-                if (!line.startsWith("name")) {
-                    String[] wl = line.split("\\s+");
-                    wakelocksinfo.add(new WakeLockInfo(wl[0], Integer.valueOf(wl[6]), Integer.valueOf(wl[3])));
-                }
+        String sources = Utils.readFile(WAKELOCK_SOURCES);
+        if (sources != null && !sources.isEmpty()) {
+            for (String line : sources.split("\\r?\\n")) {
+                if (line.startsWith("name")) continue;
+                String[] wl = line.split("\\s+");
+                if (wl.length < 7) continue;
+                wakelocksinfo.add(new WakeLockInfo(wl[0], Utils.strToInt(wl[6]), Utils.strToInt(wl[3])));
             }
-        }catch (Exception ignored) {
         }
 
-
-        String[] blocked = null;
-
-        try {
-            blocked = Utils.readFile(WAKELOCK_BLOCKER).split(";");
-        }catch (Exception ignored){
-        }
-
-        if( blocked != null){
-            for (String name_bloqued : blocked) {
-                for (WakeLockInfo wakeLockInfo : wakelocksinfo) {
-                    if (wakeLockInfo.wName.equals(name_bloqued)) {
-                        wakeLockInfo.wState = false;
-                        break;
-                    }
+        String blocker = Utils.readFile(WAKELOCK_BLOCKER);
+        if (blocker != null && !blocker.isEmpty()) {
+            Set<String> blocked = new HashSet<>(Arrays.asList(blocker.split(";")));
+            for (WakeLockInfo wakeLockInfo : wakelocksinfo) {
+                if (blocked.contains(wakeLockInfo.wName)) {
+                    wakeLockInfo.wState = false;
                 }
             }
         }

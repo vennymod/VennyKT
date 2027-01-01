@@ -70,7 +70,7 @@ public class IO {
         INTERNAL = exists(sInternal);
 
         List<String> sExternal = new ArrayList<>();
-        if (isUFS()) {
+        if (UFS.equals(INTERNAL)) {
             sExternal.add("/sys/block/mmcblk0/queue");
         }
         sExternal.add("/sys/block/mmcblk1/queue");
@@ -198,10 +198,6 @@ public class IO {
 
     public boolean supported() {
         return INTERNAL != null;
-    }
-
-    private boolean isUFS() {
-        return Utils.existFile(UFS);
     }
 
     private String getPath(Storage storage, String file) {

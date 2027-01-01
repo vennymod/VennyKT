@@ -27,6 +27,7 @@ import com.hades.hKtweaks.utils.root.Control;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Created by willi on 03.08.16.
@@ -38,6 +39,7 @@ public class ZRAM {
     private static final String DISKSIZE = "/sys/block/zram0/disksize";
     private static final String RESET = "/sys/block/zram0/reset";
     private static final String COMPRESSION = "/sys/block/zram0/comp_algorithm";
+    private static final Pattern WHITESPACE_SPLIT = Pattern.compile("\\s+");
 
     public static void setDisksize(final long value, final Context context) {
         long size = value * 1024 * 1024;
@@ -57,20 +59,33 @@ public class ZRAM {
     }
 
     public static String getCompAlgorithm() {
-        String[] algorithms = Utils.readFile(COMPRESSION).split(" ");
-        for (String algorithm : algorithms) {
+        String value = Utils.readFile(COMPRESSION);
+        if (value == null) return "";
+
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) return "";
+
+        for (String algorithm : WHITESPACE_SPLIT.split(trimmed)) {
             if (algorithm.startsWith("[") && algorithm.endsWith("]")) {
-                return algorithm.replace("[", "").replace("]", "");
+                return algorithm.substring(1, algorithm.length() - 1);
             }
         }
         return "";
     }
 
     public static List<String> getCompAlgorithms() {
-        String[] algorithms = Utils.readFile(COMPRESSION).split(" ");
         List<String> list = new ArrayList<>();
-        for (String algorithm : algorithms) {
-            list.add(algorithm.replace("[", "").replace("]", ""));
+        String value = Utils.readFile(COMPRESSION);
+        if (value == null) return list;
+
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) return list;
+
+        for (String algorithm : WHITESPACE_SPLIT.split(trimmed)) {
+            String normalized = algorithm.replace("[", "").replace("]", "");
+            if (!normalized.isEmpty()) {
+                list.add(normalized);
+            }
         }
         return list;
     }
