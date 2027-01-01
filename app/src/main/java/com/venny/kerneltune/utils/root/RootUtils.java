@@ -46,7 +46,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class RootUtils {
 
-    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean sBindRequested = new AtomicBoolean();
 
     private static volatile Context sAppContext;
@@ -87,7 +86,7 @@ public class RootUtils {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             RootService.bind(intent, sFsConnection);
         } else {
-            sMainHandler.post(() -> RootService.bind(intent, sFsConnection));
+            new Handler(Looper.getMainLooper()).post(() -> RootService.bind(intent, sFsConnection));
         }
     }
 
@@ -112,16 +111,20 @@ public class RootUtils {
         return !runCommand("command -v busybox || command -v toybox").isEmpty();
     }
 
+    public static String shellQuote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
     public static void chmod(String file, String permission) {
         chmod(file, permission, getSU());
     }
 
     public static void chmod(String file, String permission, SU su) {
-        su.runCommand("chmod " + permission + " " + file);
+        su.runCommand("chmod " + shellQuote(permission) + " " + shellQuote(file));
     }
 
     public static String getProp(String prop) {
-        return runCommand("getprop " + prop);
+        return runCommand("getprop " + shellQuote(prop));
     }
 
     public static void mount(boolean writeable, String mountpoint) {
@@ -130,9 +133,10 @@ public class RootUtils {
 
     public static void mount(boolean writeable, String mountpoint, SU su) {
         String mode = writeable ? "rw" : "ro";
+        String quoted = shellQuote(mountpoint);
         su.runCommand(String.format(
                 "mount -o remount,%1$s %2$s %2$s || mount -o remount,%1$s %2$s || mount -o %1$s,remount %2$s",
-                mode, mountpoint));
+                mode, quoted));
     }
 
     public static String runScript(String text, String... arguments) {

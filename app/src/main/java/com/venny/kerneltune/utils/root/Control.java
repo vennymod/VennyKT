@@ -52,27 +52,27 @@ public class Control {
     private long mSettingsLastModified = -1;
 
     public static String setProp(String prop, String value) {
-        return "setprop " + prop + " " + value;
+        return "setprop " + RootUtils.shellQuote(prop) + " " + RootUtils.shellQuote(value);
     }
 
     public static String startService(String prop) {
-        return setProp("ctl.start", prop) + ";start " + prop;
+        return setProp("ctl.start", prop) + ";start " + RootUtils.shellQuote(prop);
     }
 
     public static String stopService(String prop) {
-        return setProp("ctl.stop", prop) + ";stop " + prop;
+        return setProp("ctl.stop", prop) + ";stop " + RootUtils.shellQuote(prop);
     }
 
     public static String write(String text, String path) {
-        return "echo '" + text + "' > " + path;
+        return "echo " + RootUtils.shellQuote(text) + " > " + RootUtils.shellQuote(path);
     }
 
     public static String chmod(String permission, String file) {
-        return "chmod " + permission + " " + file;
+        return "chmod " + RootUtils.shellQuote(permission) + " " + RootUtils.shellQuote(file);
     }
 
     public static String chown(String group, String file) {
-        return "chown " + group + " " + file;
+        return "chown " + RootUtils.shellQuote(group) + " " + RootUtils.shellQuote(file);
     }
 
     private void apply(String command, String category, String id, final Context context) {

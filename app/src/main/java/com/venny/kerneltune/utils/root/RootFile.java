@@ -59,29 +59,34 @@ public class RootFile {
             fs.getFile(mFile).mkdirs();
             return;
         }
-        mSU.runCommand("mkdir -p '" + mFile + "'");
+        mSU.runCommand("mkdir -p " + RootUtils.shellQuote(mFile));
     }
 
     public void cp(String path) {
-        mSU.runCommand("cp -r '" + mFile + "' '" + path + "'");
+        mSU.runCommand("cp -r " + RootUtils.shellQuote(mFile) + " " + RootUtils.shellQuote(path));
     }
 
     public void write(String text, boolean append) {
         String op = append ? ">>" : ">";
-        mSU.runCommand("cat << 'HKTWEAKS_EOF' " + op + " '" + mFile + "'\n"
-                + text + "\nHKTWEAKS_EOF\nchmod 755 '" + mFile + "'");
+        String quotedFile = RootUtils.shellQuote(mFile);
+        String delimiter = "VENNYKT_EOF";
+        while (text.contains(delimiter)) {
+            delimiter += "_";
+        }
+        mSU.runCommand("cat << '" + delimiter + "' " + op + " " + quotedFile + "\n"
+                + text + "\n" + delimiter + "\nchmod 755 " + quotedFile);
     }
 
     public String execute(String... arguments) {
-        StringBuilder args = new StringBuilder();
+        StringBuilder cmd = new StringBuilder(RootUtils.shellQuote(mFile));
         for (String arg : arguments) {
-            args.append(" \"").append(arg).append("\"");
+            cmd.append(" ").append(RootUtils.shellQuote(arg));
         }
-        return mSU.runCommand(mFile + args);
+        return mSU.runCommand(cmd.toString());
     }
 
     public void delete() {
-        mSU.runCommand("rm -r '" + mFile + "'");
+        mSU.runCommand("rm -r " + RootUtils.shellQuote(mFile));
     }
 
     public List<String> list() {
@@ -95,7 +100,8 @@ public class RootFile {
             }
             return list;
         }
-        String files = mSU.runCommand("[ -d '" + mFile + "' ] && ls -1 '" + mFile + "'");
+        String quoted = RootUtils.shellQuote(mFile);
+        String files = mSU.runCommand("[ -d " + quoted + " ] && ls -1 " + quoted);
         if (!files.isEmpty()) {
             for (String file : files.split("\\r?\\n")) {
                 if (!file.isEmpty()) {
@@ -120,7 +126,7 @@ public class RootFile {
         if (fs != null) {
             return fs.getFile(mFile).isDirectory();
         }
-        return "true".equals(mSU.runCommand("[ -d '" + mFile + "' ] && echo true"));
+        return "true".equals(mSU.runCommand("[ -d " + RootUtils.shellQuote(mFile) + " ] && echo true"));
     }
 
     public RootFile getParentFile() {
@@ -135,7 +141,7 @@ public class RootFile {
             } catch (IOException ignored) {
             }
         }
-        return new RootFile(mSU.runCommand("realpath '" + mFile + "'"), mSU);
+        return new RootFile(mSU.runCommand("realpath " + RootUtils.shellQuote(mFile)), mSU);
     }
 
     public boolean exists() {
@@ -143,7 +149,7 @@ public class RootFile {
         if (fs != null) {
             return fs.getFile(mFile).exists();
         }
-        return "true".equals(mSU.runCommand("[ -e '" + mFile + "' ] && echo true"));
+        return "true".equals(mSU.runCommand("[ -e " + RootUtils.shellQuote(mFile) + " ] && echo true"));
     }
 
     public String readFile() {
@@ -161,7 +167,7 @@ public class RootFile {
                 return "";
             }
         }
-        return mSU.runCommand("cat '" + mFile + "'");
+        return mSU.runCommand("cat " + RootUtils.shellQuote(mFile));
     }
 
     @Override
