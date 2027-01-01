@@ -110,7 +110,7 @@ public class GrxEqualizerManager extends RecyclerViewItem
     }
 
     private void setThemeColor(){
-        TypedArray b = mContext.obtainStyledAttributes(new int[]{R.attr.colorSecondary});
+        TypedArray b = mContext.obtainStyledAttributes(new int[]{androidx.appcompat.R.attr.colorPrimary});
         mThemeColor = b.getColor(0, 0);
         b.recycle();
     }
@@ -204,7 +204,7 @@ public class GrxEqualizerManager extends RecyclerViewItem
             if(view != null){
                 String value = mEquProfiles.get(mSelectedEqProfile).getBandValue(i);
                 MoroSound.setEqValues(value, i, mContext);
-                ((GrxEqualizerBandController)view).mVerticalSeekBar.grxSetSeekBarProgress(value);
+                ((GrxEqualizerBandController) view).setGainValue(value);
             }
         }
     }

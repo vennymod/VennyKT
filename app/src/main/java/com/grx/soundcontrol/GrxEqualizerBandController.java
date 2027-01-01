@@ -3,30 +3,35 @@ package com.grx.soundcontrol;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.widget.AppCompatTextView;
+
+import com.google.android.material.slider.Slider;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.kernel.sound.MoroSound;
 
-import androidx.appcompat.widget.AppCompatTextView;
+public class GrxEqualizerBandController extends LinearLayout {
 
-
-public class GrxEqualizerBandController extends LinearLayout implements SeekBar.OnSeekBarChangeListener {
+    private static final int MIN_GAIN = -12;
+    private static final int MAX_GAIN = 12;
 
     public int mBandId;
+    public Slider mSlider;
+    public AppCompatTextView mValueTextView;
 
     EqBandValueChange mCallBack = null;
+    String mCurrentValue = "0";
+    String mOldValue = "0";
+    private boolean mUpdatingFromCode;
 
-    String mCurrentValue, mOldValue;
-
-
-    public interface EqBandValueChange{
+    public interface EqBandValueChange {
         void EqValueChanged(int id, String value);
     }
 
     public GrxEqualizerBandController(Context context) {
-       this(context, null, 0);
+        this(context, null, 0);
     }
 
     public GrxEqualizerBandController(Context context, AttributeSet attrs) {
@@ -34,70 +39,86 @@ public class GrxEqualizerBandController extends LinearLayout implements SeekBar.
     }
 
     public GrxEqualizerBandController(Context context, AttributeSet attrs, int defStyleAttr) {
-         super(context, attrs, defStyleAttr);
-         initView();
+        super(context, attrs, defStyleAttr);
+        initView();
     }
 
-    public void setCallBack(EqBandValueChange listener){
-        mCallBack=listener;
+    public void setCallBack(EqBandValueChange listener) {
+        mCallBack = listener;
     }
 
-    public VerticalSeekBar mVerticalSeekBar;
-    public AppCompatTextView mValueTextView;
-
-    private void initView(){
-        String tag = (String) getTag();
-        mBandId = Integer.valueOf( (String) getTag() );
-
-       inflate(getContext(),R.layout.grx_equalizer_band,this);
+    private void initView() {
+        mBandId = Integer.parseInt((String) getTag());
+        inflate(getContext(), R.layout.grx_equalizer_band, this);
     }
 
     @Override
-    protected void onFinishInflate(){
+    protected void onFinishInflate() {
         super.onFinishInflate();
-        mVerticalSeekBar = findViewById(R.id.eqseekbar);
-        mVerticalSeekBar.grxSetInitialized(false);
-        mVerticalSeekBar.setOnSeekBarChangeListener(this);
+        mSlider = findViewById(R.id.eqseekbar);
         mValueTextView = findViewById(R.id.value);
 
-        TextView bandview = findViewById(R.id.band);
+        mSlider.setLabelFormatter(value -> Math.round(value) + " dB");
+        mSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (mUpdatingFromCode) {
+                return;
+            }
+            int intValue = Math.round(value);
+            String newValue = String.valueOf(intValue);
+            mCurrentValue = newValue;
+            mValueTextView.setText(newValue + " dB");
+            MoroSound.setEqValues(newValue, mBandId, getContext());
+        });
+        mSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+                mOldValue = mCurrentValue;
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                mCurrentValue = String.valueOf(Math.round(slider.getValue()));
+                if (mCurrentValue.equals(mOldValue)) {
+                    return;
+                }
+                mOldValue = mCurrentValue;
+                if (mCallBack != null) {
+                    mCallBack.EqValueChanged(mBandId, mCurrentValue);
+                }
+            }
+        });
+
+        TextView bandView = findViewById(R.id.band);
         String[] bands = getResources().getStringArray(R.array.equalizerbands);
-        bandview.setText(String.valueOf(  bands[mBandId]    ));
+        bandView.setText(bands[mBandId]);
+        mSlider.setContentDescription(bands[mBandId]);
         updateSeekBar();
     }
 
-    public void updateSeekBar(){
-        mVerticalSeekBar.grxSetCurrentKernelValue(mBandId);
-        mVerticalSeekBar.grxSetInitialized(true);
-        mValueTextView.setText(mVerticalSeekBar.grxGetNormalizedProgress() + " dB");
-
-        mCurrentValue = MoroSound.getEqValue(mBandId);
-        if(mCurrentValue==null || mCurrentValue.isEmpty()) mCurrentValue="0";
-        mOldValue=mCurrentValue;
-        mVerticalSeekBar.grxSetSeekBarProgress(mCurrentValue);
+    public void updateSeekBar() {
+        String kernelValue = MoroSound.getEqValue(mBandId);
+        setGainValue(kernelValue);
+        mOldValue = mCurrentValue;
     }
 
-
-    /************** seekbar listener ***********/
-
-    public void onStopTrackingTouch(SeekBar seekBar) {
-        mCurrentValue = ((VerticalSeekBar) seekBar).grxGetNormalizedStringProgress();
-        if(mCurrentValue==null || mCurrentValue.isEmpty()) mCurrentValue="0";
-        if(mCurrentValue.equals(mOldValue)) return;
-        mOldValue=mCurrentValue;
-        if(mCallBack!=null) mCallBack.EqValueChanged(mBandId,mCurrentValue);
+    public void setGainValue(String value) {
+        int gain = 0;
+        if (value != null && !value.isEmpty()) {
+            try {
+                gain = Integer.parseInt(value.trim());
+            } catch (NumberFormatException ignored) {
+                gain = 0;
+            }
+        }
+        gain = Math.max(MIN_GAIN, Math.min(MAX_GAIN, gain));
+        mCurrentValue = String.valueOf(gain);
+        if (mValueTextView != null) {
+            mValueTextView.setText(mCurrentValue + " dB");
+        }
+        if (mSlider != null) {
+            mUpdatingFromCode = true;
+            mSlider.setValue(gain);
+            mUpdatingFromCode = false;
+        }
     }
-
-    public void onStartTrackingTouch(SeekBar seekBar) {
-            mOldValue=mCurrentValue;
-    }
-
-    public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                 String newvalue = ((VerticalSeekBar) seekBar).grxGetNormalizedStringProgress();
-
-           if(newvalue!=null) {
-               mValueTextView.setText(newvalue + "dB");
-                MoroSound.setEqValues(newvalue, mBandId,getContext());
-           }
-     }
 }

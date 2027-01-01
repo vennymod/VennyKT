@@ -1,173 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="vertical" android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <LinearLayout
-        android:foreground="?attr/selectableItemBackground"
-        android:layout_width="match_parent"
-        android:id="@+id/switchcontainer"
-        android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:focusable="true"
-        android:padding="10dp">
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/maintitle"
-            android:text="@string/arizona_eq_sw"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/summary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switcher"
-                android:layout_width="80dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical|end"
-                android:background="@null"
-                android:clickable="false"
-                android:focusable="false" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/profilescontainer"
-        android:padding="10dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:text="@string/eq_profile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:foreground="?attr/selectableItemBackground"
-                android:id="@+id/button_eq_profile"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_vertical"
-                android:layout_height="wrap_content" />
-
-            <ImageView
-                android:focusable="true"
-                android:clickable="true"
-                android:id="@+id/button_eq_save"
-                android:foreground="?attr/selectableItemBackground"
-                android:layout_marginStart="10dp"
-                app:srcCompat="@drawable/ic_save"
-                android:layout_gravity="center_vertical|end"
-                android:gravity="center|right"
-                android:padding="4dp"
-                android:layout_width="28dp"
-                android:layout_height="28dp" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
-
-    <FrameLayout
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
-<!--        <com.grx.soundcontrol.GrxVisualizerView
-            android:gravity="bottom"
-            android:id="@+id/visualizerview"
-            android:visibility="visible"
-            android:layout_width="match_parent"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:layout_marginBottom="45dp"
-            android:paddingStart="10dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="8dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
 
-            android:paddingEnd="10dp"
-            android:layout_height="match_parent" />
--->
-
-    <LinearLayout
-
-        android:paddingTop="20dp"
-        android:id="@+id/bandscontainer"
-        android:paddingBottom="20dp"
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.VennyKT.Card.Filled"
         android:layout_width="match_parent"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:orientation="horizontal"
-        android:layout_gravity="center"
-        android:gravity="center"
         android:layout_height="wrap_content">
 
-        <com.grx.soundcontrol.GrxEqualizerBandController
-            android:layout_weight="1"
-            android:tag="0"
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-        <com.grx.soundcontrol.GrxEqualizerBandController
-            xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:layout_weight="1"
-            android:tag="1"
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"/>
+            <LinearLayout
+                android:id="@+id/switchcontainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="12dp">
 
-        <com.grx.soundcontrol.GrxEqualizerBandController
-            xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:layout_weight="1"
-            android:tag="2"
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="16dp">
 
-        <com.grx.soundcontrol.GrxEqualizerBandController
-            xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:layout_weight="1"
-            android:tag="3"
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"/>
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/maintitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/arizona_eq_sw"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="?attr/colorOnSurface" />
 
-        <com.grx.soundcontrol.GrxEqualizerBandController
-            xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:layout_weight="1"
-            android:tag="4"
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"/>
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
 
-    </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switcher"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical|end"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:minWidth="@dimen/venny_touch_target_min"
+                    android:minHeight="@dimen/venny_touch_target_min" />
 
-    </FrameLayout>
+            </LinearLayout>
+
+            <View
+                style="@style/Divider"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp" />
+
+            <LinearLayout
+                android:id="@+id/profilescontainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/eq_profile"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/button_eq_profile"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/venny_touch_target_min"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="8dp"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorPrimary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/button_eq_save"
+                        style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+                        android:layout_width="@dimen/venny_touch_target_min"
+                        android:layout_height="@dimen/venny_touch_target_min"
+                        android:layout_marginStart="8dp"
+                        android:contentDescription="@string/eq_profile_save"
+                        app:icon="@drawable/ic_save"
+                        app:iconTint="?attr/colorOnSecondaryContainer" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bandscontainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="16dp">
+
+                <com.grx.soundcontrol.GrxEqualizerBandController
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:tag="0" />
+
+                <com.grx.soundcontrol.GrxEqualizerBandController
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:tag="1" />
+
+                <com.grx.soundcontrol.GrxEqualizerBandController
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:tag="2" />
+
+                <com.grx.soundcontrol.GrxEqualizerBandController
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:tag="3" />
+
+                <com.grx.soundcontrol.GrxEqualizerBandController
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:tag="4" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>
