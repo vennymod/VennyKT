@@ -272,9 +272,6 @@ public class NavigationActivity extends BaseActivity
                 mFragmentsComplete = true;
             }
             init(null);
-            if (!mFragmentsComplete) {
-                scheduleOptionalFragmentScan();
-            }
         } else {
             mFragments = savedInstanceState.getParcelableArrayList("fragments");
             mFragmentsComplete = savedInstanceState.getBoolean(STATE_FRAGMENTS_COMPLETE, true);
@@ -287,9 +284,12 @@ public class NavigationActivity extends BaseActivity
                 mFragments = restored != null ? restored : createInitialFragments();
             }
             init(savedInstanceState);
-            if (!mFragmentsComplete) {
-                scheduleOptionalFragmentScan();
-            }
+        }
+
+        if (!mFragmentsComplete) {
+            scheduleOptionalFragmentScan();
+        } else {
+            setShortcuts();
         }
     }
 
@@ -905,20 +905,27 @@ public class NavigationActivity extends BaseActivity
     }
 
     @DrawableRes
-    private int getShortcutIconRes(NavigationFragment fragment) {
-        if (fragment.mFragmentClass == CPUFragment.class) {
-            return R.drawable.ic_shortcut_cpu;
+    private Icon createShortcutIcon(NavigationFragment fragment, int bgColor, int fgColor) {
+        int sizePx = Math.round(48 * getResources().getDisplayMetrics().density);
+
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+                sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(bgColor);
+        float radius = sizePx / 2f;
+        canvas.drawCircle(radius, radius, radius, paint);
+
+        int iconRes = fragment.mDrawable == 0 ? R.drawable.ic_blank : fragment.mDrawable;
+        Drawable drawable = ContextCompat.getDrawable(this, iconRes);
+        if (drawable != null) {
+            drawable = DrawableCompat.wrap(drawable.mutate());
+            DrawableCompat.setTint(drawable, fgColor);
+            int inset = sizePx / 4;
+            drawable.setBounds(inset, inset, sizePx - inset, sizePx - inset);
+            drawable.draw(canvas);
         }
-        if (fragment.mFragmentClass == GPUFragment.class) {
-            return R.drawable.ic_shortcut_gpu;
-        }
-        if (fragment.mFragmentClass == BatteryFragment.class) {
-            return R.drawable.ic_shortcut_battery;
-        }
-        if (fragment.mFragmentClass == SettingsFragment.class) {
-            return R.drawable.ic_shortcut_settings;
-        }
-        return fragment.mDrawable == 0 ? R.drawable.ic_blank : fragment.mDrawable;
+        return Icon.createWithBitmap(bitmap);
     }
 
     private void setShortcuts() {
@@ -929,6 +936,7 @@ public class NavigationActivity extends BaseActivity
                 fragmentsByClass.put(fragment.mFragmentClass, fragment);
             }
         }
+        NavigationFragment settingsFragment = fragmentsByClass.get(SettingsFragment.class);
         List<NavigationFragment> candidates = new ArrayList<>();
         for (Class<? extends Fragment> fragmentClass : mActualFragments.values()) {
             if (fragmentClass == null || fragmentClass == SettingsFragment.class) continue;
@@ -937,6 +945,10 @@ public class NavigationActivity extends BaseActivity
                 candidates.add(fragment);
             }
         }
+        int bgColor = ViewUtils.getThemeColor(this,
+                com.google.android.material.R.attr.colorPrimaryContainer);
+        int fgColor = ViewUtils.getThemeColor(this,
+                com.google.android.material.R.attr.colorOnPrimaryContainer);
         int generation = ++mShortcutGeneration;
         ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
         mShortcutExecutor.execute(() -> {
@@ -950,10 +962,19 @@ public class NavigationActivity extends BaseActivity
             candidates.sort((o1, o2) ->
                     Integer.compare(openedCounts.get(o2), openedCounts.get(o1)));
 
-            int count = Math.min(4, candidates.size());
-            List<ShortcutInfo> shortcutInfos = new ArrayList<>(count);
+            int dynamicLimit = settingsFragment != null ? 3 : 4;
+            int count = Math.min(dynamicLimit, candidates.size());
+            List<NavigationFragment> selected = new ArrayList<>(count + 1);
             for (int i = 0; i < count; i++) {
-                NavigationFragment fragment = candidates.get(i);
+                selected.add(candidates.get(i));
+            }
+            if (settingsFragment != null) {
+                selected.add(settingsFragment);
+            }
+
+            List<ShortcutInfo> shortcutInfos = new ArrayList<>(selected.size());
+            for (int i = 0; i < selected.size(); i++) {
+                NavigationFragment fragment = selected.get(i);
                 Intent intent = new Intent(this, MainActivity.class);
                 intent.setAction(Intent.ACTION_VIEW);
                 intent.putExtra(INTENT_SECTION, fragment.mFragmentClass.getCanonicalName());
@@ -963,7 +984,7 @@ public class NavigationActivity extends BaseActivity
                         fragment.mFragmentClass.getSimpleName())
                         .setShortLabel(getString(fragment.mId))
                         .setLongLabel(Utils.strFormat(getString(R.string.open), getString(fragment.mId)))
-                        .setIcon(Icon.createWithResource(this, getShortcutIconRes(fragment)))
+                        .setIcon(createShortcutIcon(fragment, bgColor, fgColor))
                         .setIntent(intent)
                         .setRank(i)
                         .build();
