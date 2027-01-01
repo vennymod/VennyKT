@@ -40,6 +40,7 @@
                 android:layout_weight="1"
                 android:background="?attr/colorSurface"
                 app:tabGravity="start"
+                app:tabIndicatorAnimationMode="elastic"
                 app:tabIndicatorColor="?attr/colorPrimary"
                 app:tabIndicatorFullWidth="false"
                 app:tabInlineLabel="true"

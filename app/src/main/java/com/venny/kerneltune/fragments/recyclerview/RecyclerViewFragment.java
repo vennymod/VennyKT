@@ -372,12 +372,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             return;
         }
         appendItems(items);
-        hideProgress();
+        hideProgress(savedInstanceState == null && isResumed());
         postInit();
-        if (savedInstanceState == null && isResumed()) {
-            ExpressiveMotion.reveal(mRecyclerView, 0);
-            ExpressiveMotion.fadeIn(mViewPagerParent);
-        }
         mLoader = null;
     }
 
@@ -1052,12 +1048,38 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     protected void hideProgress() {
+        hideProgress(false);
+    }
+
+    private void hideProgress(boolean animate) {
         if (mProgress == null) {
             return;
         }
-        mProgress.setVisibility(View.GONE);
-        mRecyclerView.setVisibility(View.VISIBLE);
-        mViewPagerParent.setVisibility(hasHeaderContent() ? View.VISIBLE : View.GONE);
+        boolean showHeader = hasHeaderContent();
+        if (animate && ExpressiveMotion.areAnimationsEnabled()) {
+            ExpressiveMotion.fadeOut(mProgress);
+            mRecyclerView.setAlpha(0f);
+            mRecyclerView.setVisibility(View.VISIBLE);
+            ExpressiveMotion.reveal(mRecyclerView, 0);
+            if (showHeader) {
+                mViewPagerParent.setAlpha(0f);
+                mViewPagerParent.setVisibility(View.VISIBLE);
+                ExpressiveMotion.fadeIn(mViewPagerParent);
+            } else {
+                mViewPagerParent.setVisibility(View.GONE);
+            }
+        } else {
+            mProgress.animate().cancel();
+            mProgress.setAlpha(1f);
+            mProgress.setVisibility(View.GONE);
+            mRecyclerView.animate().cancel();
+            mRecyclerView.setAlpha(1f);
+            mRecyclerView.setTranslationY(0f);
+            mRecyclerView.setVisibility(View.VISIBLE);
+            mViewPagerParent.animate().cancel();
+            mViewPagerParent.setAlpha(1f);
+            mViewPagerParent.setVisibility(showHeader ? View.VISIBLE : View.GONE);
+        }
         if (mTopFab != null && showTopFab()) {
             mTopFab.show();
         }
@@ -1086,20 +1108,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     public void hideViewAnimation(View view) {
-        view.animate().cancel();
-        if (!ExpressiveMotion.areAnimationsEnabled()) {
-            view.setVisibility(View.GONE);
-            return;
-        }
-        view.animate()
-                .alpha(0f)
-                .setDuration(ExpressiveMotion.getShortDuration(view.getContext()))
-                .setInterpolator(ExpressiveMotion.getStandard(view.getContext()))
-                .withEndAction(() -> {
-                    view.setVisibility(View.GONE);
-                    view.setAlpha(1f);
-                })
-                .start();
+        ExpressiveMotion.fadeOut(view);
     }
 
     public void showForeground() {

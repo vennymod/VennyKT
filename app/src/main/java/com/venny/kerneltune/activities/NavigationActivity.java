@@ -112,6 +112,7 @@ import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Device;
 import com.venny.kerneltune.utils.Themes;
 import com.venny.kerneltune.utils.Utils;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.kernel.battery.Battery;
 import com.venny.kerneltune.utils.kernel.boefflawakelock.BoefflaWakelock;
@@ -652,6 +653,7 @@ public class NavigationActivity extends BaseActivity
         mPagerAdapter = new NavigationPagerAdapter(this);
         mViewPager.setAdapter(mPagerAdapter);
         mViewPager.setOffscreenPageLimit(1);
+        mViewPager.setPageTransformer(ExpressiveMotion.createExpressivePageTransformer());
         View pagerChild = mViewPager.getChildAt(0);
         if (pagerChild instanceof androidx.recyclerview.widget.RecyclerView) {
             androidx.recyclerview.widget.RecyclerView pagerRecycler =
@@ -675,6 +677,7 @@ public class NavigationActivity extends BaseActivity
             public void onPageScrollStateChanged(int state) {
                 mPagerScrollState = state;
                 if (state == ViewPager2.SCROLL_STATE_IDLE) {
+                    setPagerPageLayers(View.LAYER_TYPE_NONE);
                     if (mPendingSaveOpened) {
                         mPendingSaveOpened = false;
                         Class<? extends Fragment> cls = mActualFragments.get(mSelection);
@@ -692,11 +695,13 @@ public class NavigationActivity extends BaseActivity
                             action.run();
                         }
                     }
+                } else {
+                    setPagerPageLayers(View.LAYER_TYPE_HARDWARE);
                 }
             }
         });
 
-        mTabLayoutMediator = new TabLayoutMediator(mTabLayout, mViewPager, true, false,
+        mTabLayoutMediator = new TabLayoutMediator(mTabLayout, mViewPager, true, true,
                 (tab, position) -> {
                     if (position < 0 || position >= mPagerItems.size()) return;
                     NavigationFragment item = mPagerItems.get(position);
@@ -707,6 +712,20 @@ public class NavigationActivity extends BaseActivity
                     }
                 });
         mTabLayoutMediator.attach();
+    }
+
+    private void setPagerPageLayers(int layerType) {
+        if (mViewPager == null) return;
+        View child = mViewPager.getChildAt(0);
+        if (!(child instanceof androidx.recyclerview.widget.RecyclerView)) return;
+        androidx.recyclerview.widget.RecyclerView pagerRecycler =
+                (androidx.recyclerview.widget.RecyclerView) child;
+        for (int i = 0; i < pagerRecycler.getChildCount(); i++) {
+            View page = pagerRecycler.getChildAt(i);
+            if (page.getLayerType() != layerType) {
+                page.setLayerType(layerType, null);
+            }
+        }
     }
 
     private void initDrawer(Toolbar toolbar) {
@@ -1021,6 +1040,7 @@ public class NavigationActivity extends BaseActivity
         }
         mMainHandler.removeCallbacksAndMessages(null);
         mPagerIdleActions.clear();
+        setPagerPageLayers(View.LAYER_TYPE_NONE);
         if (mTabLayoutMediator != null) {
             mTabLayoutMediator.detach();
             mTabLayoutMediator = null;
@@ -1114,7 +1134,13 @@ public class NavigationActivity extends BaseActivity
         mPendingDrawerNavRunnable = () -> {
             mPendingDrawerNavRunnable = null;
             if (!isFinishing() && !isDestroyed()) {
-                getSupportFragmentManager().beginTransaction().replace(
+                FragmentManager fm = getSupportFragmentManager();
+                Fragment current = fm.findFragmentById(R.id.content_frame);
+                if (current != null && current != fragment) {
+                    ExpressiveMotion.applyFragmentFadeThrough(current);
+                }
+                ExpressiveMotion.applyFragmentFadeThrough(fragment);
+                fm.beginTransaction().replace(
                         R.id.content_frame, fragment, res + "_key").commitAllowingStateLoss();
             }
         };
