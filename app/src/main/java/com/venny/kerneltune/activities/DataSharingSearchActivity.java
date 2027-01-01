@@ -49,6 +49,7 @@ public class DataSharingSearchActivity extends BaseActivity {
         setContentView(R.layout.activity_fragments);
 
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.content_frame));
 
         getSupportFragmentManager().beginTransaction().replace(R.id.content_frame,
                 getFragment(), "create_fragment").commit();

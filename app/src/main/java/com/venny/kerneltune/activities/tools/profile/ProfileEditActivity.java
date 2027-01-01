@@ -57,6 +57,7 @@ public class ProfileEditActivity extends BaseActivity {
 
         setContentView(R.layout.activity_fragments);
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.content_frame));
 
         getSupportActionBar().setTitle(getString(R.string.edit));
 

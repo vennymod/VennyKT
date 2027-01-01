@@ -20,13 +20,17 @@
 package com.venny.kerneltune.activities.tools;
 
 import android.os.Bundle;
-import androidx.annotation.Nullable;
-import com.google.android.material.tabs.TabLayout;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapter;
-import androidx.viewpager.widget.ViewPager;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.activities.BaseActivity;
 import com.venny.kerneltune.fragments.tools.downloads.AboutFragment;
@@ -46,6 +50,8 @@ public class DownloadsActivity extends BaseActivity {
 
     public static final String JSON_INTENT = "json";
 
+    private TabLayoutMediator mTabLayoutMediator;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,10 +59,16 @@ public class DownloadsActivity extends BaseActivity {
 
         initToolBar();
 
-        SupportedDownloads.KernelContent content = new SupportedDownloads.KernelContent(getIntent().getStringExtra(JSON_INTENT));
-        getSupportActionBar().setTitle(Utils.htmlFrom(content.getName()).toString());
+        ViewPager2 viewPager = findViewById(R.id.viewpager);
+        TabLayout tabLayout = findViewById(R.id.tablayout);
+        applySystemBarInsets(findViewById(R.id.appbarlayout), viewPager);
 
-        final ViewPager viewPager = findViewById(R.id.viewpager);
+        SupportedDownloads.KernelContent content =
+                new SupportedDownloads.KernelContent(getIntent().getStringExtra(JSON_INTENT));
+        ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null) {
+            actionBar.setTitle(Utils.htmlFrom(content.getName()).toString());
+        }
 
         LinkedHashMap<String, Fragment> items = new LinkedHashMap<>();
 
@@ -75,42 +87,47 @@ public class DownloadsActivity extends BaseActivity {
             items.put(getString(R.string.downloads), DownloadKernelFragment.newInstance(downloads));
         }
 
-        viewPager.setOffscreenPageLimit(items.size());
-        PagerAdapter pagerAdapter = new PagerAdapter(getSupportFragmentManager(), items);
-        viewPager.setAdapter(pagerAdapter);
+        List<String> titles = new ArrayList<>(items.keySet());
+        List<Fragment> fragments = new ArrayList<>(items.values());
 
-        TabLayout tabLayout = findViewById(R.id.tablayout);
-        tabLayout.setupWithViewPager(viewPager);
+        if (!fragments.isEmpty()) {
+            viewPager.setOffscreenPageLimit(fragments.size());
+        }
+        viewPager.setAdapter(new PagerAdapter(this, fragments));
 
-        viewPager.addOnPageChangeListener(new TabLayout.TabLayoutOnPageChangeListener(tabLayout));
+        mTabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager,
+                (tab, position) -> tab.setText(titles.get(position)));
+        mTabLayoutMediator.attach();
     }
 
-    private class PagerAdapter extends FragmentStatePagerAdapter {
+    @Override
+    protected void onDestroy() {
+        if (mTabLayoutMediator != null) {
+            mTabLayoutMediator.detach();
+            mTabLayoutMediator = null;
+        }
+        super.onDestroy();
+    }
 
-        private final List<String> mTitles;
+    private static class PagerAdapter extends FragmentStateAdapter {
+
         private final List<Fragment> mFragments;
 
-        private PagerAdapter(FragmentManager fm, LinkedHashMap<String, Fragment> fragments) {
-            super(fm);
-            mTitles = new ArrayList<>(fragments.keySet());
-            mFragments = new ArrayList<>(fragments.values());
+        private PagerAdapter(@NonNull FragmentActivity activity, List<Fragment> fragments) {
+            super(activity);
+            mFragments = fragments;
         }
 
+        @NonNull
         @Override
-        public Fragment getItem(int position) {
+        public Fragment createFragment(int position) {
             return mFragments.get(position);
         }
 
         @Override
-        public int getCount() {
+        public int getItemCount() {
             return mFragments.size();
         }
-
-        @Override
-        public CharSequence getPageTitle(int position) {
-            return mTitles.get(position);
-        }
-
     }
 
 }

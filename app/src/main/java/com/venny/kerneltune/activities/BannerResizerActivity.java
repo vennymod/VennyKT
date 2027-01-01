@@ -20,13 +20,18 @@
 package com.venny.kerneltune.activities;
 
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.BaseFragment;
@@ -34,12 +39,11 @@ import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 
-import org.adw.library.widgets.discreteseekbar.DiscreteSeekBar;
+import com.google.android.material.slider.Slider;
 
 /**
  * Created by willi on 09.08.16.
  */
-
 public class BannerResizerActivity extends BaseActivity {
 
     @Override
@@ -50,11 +54,28 @@ public class BannerResizerActivity extends BaseActivity {
 
         initToolBar();
 
-        getSupportActionBar().setTitle(getString(R.string.banner_resizer));
+        ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null) {
+            actionBar.setTitle(getString(R.string.banner_resizer));
+        }
+
         getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, getFragment(),
                 BannerResizerFragment.class.getSimpleName()).commit();
-        findViewById(R.id.content_frame).setPadding(0,
-                Math.round(ViewUtils.getActionBarSize(this)), 0, 0);
+
+        View appBar = findViewById(R.id.appbarlayout);
+        View contentFrame = findViewById(R.id.content_frame);
+        int actionBarSize = Math.round(ViewUtils.getActionBarSize(this));
+        contentFrame.setPaddingRelative(0, actionBarSize, 0, 0);
+        applySystemBarInsets(appBar, null);
+        ViewCompat.setOnApplyWindowInsetsListener(contentFrame, (v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout());
+            v.setPaddingRelative(insets.left, actionBarSize + insets.top,
+                    insets.right, insets.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(contentFrame);
     }
 
     private Fragment getFragment() {
@@ -85,33 +106,25 @@ public class BannerResizerActivity extends BaseActivity {
             final TextView text = rootView.findViewById(R.id.seekbar_text);
             text.setText(Utils.strFormat("%d" + getString(R.string.px), px));
 
-            final DiscreteSeekBar seekBar = rootView.findViewById(R.id.seekbar);
-            seekBar.setMax(maxHeight - minHeight);
-            seekBar.setProgress(px - minHeight);
-            seekBar.setOnProgressChangeListener(new DiscreteSeekBar.OnProgressChangeListener() {
-                @Override
-                public void onProgressChanged(DiscreteSeekBar seekBar, int value, boolean fromUser) {
-                    text.setText(Utils.strFormat("%d" + getString(R.string.px), value + minHeight));
-                    setHeight(banner, value + minHeight);
-                }
-
-                @Override
-                public void onStartTrackingTouch(DiscreteSeekBar seekBar) {
-                }
-
-                @Override
-                public void onStopTrackingTouch(DiscreteSeekBar seekBar) {
-                }
+            final Slider seekBar = rootView.findViewById(R.id.seekbar);
+            seekBar.setValueFrom(0f);
+            seekBar.setValueTo(Math.max(1f, maxHeight - minHeight));
+            seekBar.setStepSize(1f);
+            seekBar.setValue(Math.max(0f, Math.min(maxHeight - minHeight, px - minHeight)));
+            seekBar.addOnChangeListener((slider, value, fromUser) -> {
+                int newHeight = Math.round(value) + minHeight;
+                text.setText(Utils.strFormat("%d" + getString(R.string.px), newHeight));
+                setHeight(banner, newHeight);
             });
 
             rootView.findViewById(R.id.cancel).setOnClickListener(v
-                    -> seekBar.setProgress(px - minHeight));
+                    -> seekBar.setValue(Math.max(0f, Math.min(maxHeight - minHeight, px - minHeight))));
 
             rootView.findViewById(R.id.restore).setOnClickListener(v
-                    -> seekBar.setProgress(defaultHeight - minHeight));
+                    -> seekBar.setValue(Math.max(0f, Math.min(maxHeight - minHeight, defaultHeight - minHeight))));
 
             rootView.findViewById(R.id.done).setOnClickListener(v -> {
-                AppSettings.saveBannerSize(seekBar.getProgress() + minHeight, getActivity());
+                AppSettings.saveBannerSize(Math.round(seekBar.getValue()) + minHeight, getActivity());
                 getActivity().finish();
             });
 

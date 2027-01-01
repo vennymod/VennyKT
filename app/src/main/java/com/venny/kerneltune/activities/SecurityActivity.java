@@ -20,24 +20,28 @@
 package com.venny.kerneltune.activities;
 
 import android.app.KeyguardManager;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import androidx.annotation.Nullable;
-import androidx.core.hardware.fingerprint.FingerprintManagerCompat;
-import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.appcompat.widget.AppCompatEditText;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ImageView;
+import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+import androidx.core.hardware.fingerprint.FingerprintManagerCompat;
+import androidx.core.os.CancellationSignal;
+
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.AppSettings;
-import com.venny.kerneltune.utils.FingerprintUiHelper;
 import com.venny.kerneltune.utils.Utils;
-import com.mattprecious.swirl.SwirlView;
+import com.venny.kerneltune.utils.ViewUtils;
 
 import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
@@ -65,21 +69,35 @@ public class SecurityActivity extends BaseActivity {
     private static final String KEY_NAME = "fp_key";
     private static final String SECRET_MESSAGE = "secret_message";
 
+    private TextInputLayout mPasswordInputLayout;
+    private TextInputEditText mEditText;
     private View mPasswordWrong;
+    private MaterialCardView mFingerprintCard;
+    private ImageView mFingerprintIcon;
+    private TextView mFingerprintStatusText;
+
     private FingerprintManagerCompat mFingerprintManagerCompat;
     private Cipher mCipher;
-    private FingerprintUiHelper mFingerprintUiHelper;
     private FingerprintManagerCompat.CryptoObject mCryptoObject;
+    private CancellationSignal mCancellationSignal;
+    private boolean mSelfCancelled;
+    private boolean mListening;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_security);
+        applyAllSystemBarInsets(findViewById(R.id.security_root));
 
         final String password = Utils.decodeString(getIntent().getStringExtra(PASSWORD_INTENT));
-        AppCompatEditText editText = findViewById(R.id.edittext);
+        mPasswordInputLayout = findViewById(R.id.password_input_layout);
+        mEditText = findViewById(R.id.edittext);
         mPasswordWrong = findViewById(R.id.password_wrong);
-        editText.addTextChangedListener(new TextWatcher() {
+        mFingerprintCard = findViewById(R.id.fingerprint_parent);
+        mFingerprintIcon = findViewById(R.id.fingerprint_icon);
+        mFingerprintStatusText = findViewById(R.id.fingerprint_status_text);
+
+        mEditText.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
             }
@@ -91,37 +109,66 @@ public class SecurityActivity extends BaseActivity {
             @Override
             public void afterTextChanged(Editable editable) {
                 if (editable.toString().equals(password)) {
-                    mPasswordWrong.setVisibility(View.GONE);
-                    setResult(1);
-                    finish();
+                    unlock();
                 } else {
-                    mPasswordWrong.setVisibility(editable.toString().isEmpty() ? View.GONE : View.VISIBLE);
+                    boolean showError = editable.length() > 0;
+                    mPasswordWrong.setVisibility(View.GONE);
+                    mPasswordInputLayout.setError(showError ? getString(R.string.password_wrong) : null);
                 }
             }
         });
 
+        mEditText.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                checkPassword(password);
+                return true;
+            }
+            return false;
+        });
+
+        findViewById(R.id.unlock_button).setOnClickListener(v -> checkPassword(password));
+
         if (AppSettings.isFingerprint(this)) {
             mFingerprintManagerCompat = FingerprintManagerCompat.from(this);
+            KeyguardManager keyguardManager = getSystemService(KeyguardManager.class);
             if (mFingerprintManagerCompat.isHardwareDetected()
                     && mFingerprintManagerCompat.hasEnrolledFingerprints()
-                    && getSystemService(KeyguardManager.class).isDeviceSecure()) {
+                    && keyguardManager != null
+                    && keyguardManager.isDeviceSecure()) {
                 loadFingerprint();
             }
         }
     }
 
+    private void checkPassword(String expected) {
+        Editable text = mEditText.getText();
+        String entered = text != null ? text.toString() : "";
+        if (entered.equals(expected)) {
+            unlock();
+        } else {
+            mPasswordInputLayout.setError(getString(R.string.password_wrong));
+        }
+    }
+
+    private void unlock() {
+        mPasswordWrong.setVisibility(View.GONE);
+        mPasswordInputLayout.setError(null);
+        setResult(1);
+        finish();
+    }
+
     private void loadFingerprint() {
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-            KeyGenerator keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            KeyGenerator keyGenerator = KeyGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
             mCipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
                     + KeyProperties.BLOCK_MODE_CBC + "/"
                     + KeyProperties.ENCRYPTION_PADDING_PKCS7);
 
             keyStore.load(null);
             keyGenerator.init(new KeyGenParameterSpec.Builder(KEY_NAME,
-                    KeyProperties.PURPOSE_ENCRYPT |
-                            KeyProperties.PURPOSE_DECRYPT)
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_CBC)
                     .setUserAuthenticationRequired(true)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_PKCS7)
@@ -137,49 +184,98 @@ public class SecurityActivity extends BaseActivity {
         }
 
         mCryptoObject = new FingerprintManagerCompat.CryptoObject(mCipher);
-        FrameLayout fingerprintParent = findViewById(R.id.fingerprint_parent);
-        final SwirlView swirlView = new SwirlView(new ContextThemeWrapper(this, R.style.Swirl));
-        swirlView.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        fingerprintParent.addView(swirlView);
-        fingerprintParent.setVisibility(View.VISIBLE);
+        mFingerprintCard.setVisibility(View.VISIBLE);
+        mFingerprintCard.setOnClickListener(v -> {
+            if (!mListening) {
+                startListening();
+            }
+        });
+        setFingerprintState(false, getString(R.string.fingerprint));
+    }
 
-        mFingerprintUiHelper = new FingerprintUiHelper.FingerprintUiHelperBuilder(
-                mFingerprintManagerCompat).build(swirlView,
-                new FingerprintUiHelper.Callback() {
+    private void setFingerprintState(boolean isError, CharSequence message) {
+        int bgColor = ViewUtils.getThemeColor(this, isError
+                ? com.google.android.material.R.attr.colorErrorContainer
+                : com.google.android.material.R.attr.colorSecondaryContainer);
+        int textColor = ViewUtils.getThemeColor(this, isError
+                ? com.google.android.material.R.attr.colorOnErrorContainer
+                : com.google.android.material.R.attr.colorOnSecondaryContainer);
+        int iconTint = ViewUtils.getThemeColor(this, isError
+                ? androidx.appcompat.R.attr.colorError
+                : androidx.appcompat.R.attr.colorPrimary);
+
+        mFingerprintCard.setCardBackgroundColor(bgColor);
+        mFingerprintStatusText.setText(message);
+        mFingerprintStatusText.setTextColor(textColor);
+        mFingerprintIcon.setImageResource(isError ? R.drawable.ic_cancel : R.drawable.ic_touch);
+        mFingerprintIcon.setImageTintList(ColorStateList.valueOf(iconTint));
+    }
+
+    private void startListening() {
+        if (mFingerprintManagerCompat == null || mCryptoObject == null || mListening) {
+            return;
+        }
+        mListening = true;
+        mSelfCancelled = false;
+        mCancellationSignal = new CancellationSignal();
+        setFingerprintState(false, getString(R.string.fingerprint));
+        mFingerprintManagerCompat.authenticate(mCryptoObject, 0, mCancellationSignal,
+                new FingerprintManagerCompat.AuthenticationCallback() {
                     @Override
-                    public void onAuthenticated() {
-                        try {
-                            mCipher.doFinal(SECRET_MESSAGE.getBytes());
-                            mPasswordWrong.setVisibility(View.GONE);
-                            setResult(1);
-                            finish();
-                        } catch (IllegalBlockSizeException | BadPaddingException e) {
-                            e.printStackTrace();
-                            swirlView.setState(SwirlView.State.ERROR);
+                    public void onAuthenticationError(int errMsgId, CharSequence errString) {
+                        mListening = false;
+                        if (!mSelfCancelled) {
+                            setFingerprintState(true, errString != null && errString.length() > 0
+                                    ? errString : getString(R.string.fingerprint));
                         }
                     }
 
                     @Override
-                    public void onError() {
+                    public void onAuthenticationHelp(int helpMsgId, CharSequence helpString) {
+                        if (helpString != null && helpString.length() > 0) {
+                            setFingerprintState(true, helpString);
+                        }
                     }
-                });
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                        setFingerprintState(true, getString(R.string.password_wrong));
+                    }
+
+                    @Override
+                    public void onAuthenticationSucceeded(
+                            FingerprintManagerCompat.AuthenticationResult result) {
+                        mListening = false;
+                        try {
+                            mCipher.doFinal(SECRET_MESSAGE.getBytes());
+                            unlock();
+                        } catch (IllegalBlockSizeException | BadPaddingException e) {
+                            setFingerprintState(true, getString(R.string.fingerprint));
+                        }
+                    }
+                }, null);
     }
 
+    private void stopListening() {
+        if (mCancellationSignal != null) {
+            mSelfCancelled = true;
+            mCancellationSignal.cancel();
+            mCancellationSignal = null;
+            mListening = false;
+        }
+    }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (mFingerprintUiHelper != null) {
-            mFingerprintUiHelper.startListening(mCryptoObject);
+        if (mCryptoObject != null) {
+            startListening();
         }
     }
 
     @Override
     public void onPause() {
         super.onPause();
-        if (mFingerprintUiHelper != null) {
-            mFingerprintUiHelper.stopListening();
-        }
+        stopListening();
     }
 }

@@ -22,11 +22,13 @@ package com.venny.kerneltune.activities;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
+import androidx.appcompat.app.ActionBar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.appcompat.app.ActionBar;
+import androidx.fragment.app.Fragment;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
@@ -52,6 +54,7 @@ public class FilePickerActivity extends BaseActivity {
     private String mPath;
     private String mExtension;
     private FilePickerFragment mFragment;
+    private OnBackPressedCallback mBackPressedCallback;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -59,12 +62,28 @@ public class FilePickerActivity extends BaseActivity {
         setContentView(R.layout.activity_fragments);
 
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.content_frame));
 
         mPath = getIntent().getStringExtra(PATH_INTENT);
         mExtension = getIntent().getStringExtra(EXTENSION_INTENT);
 
-        getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, mFragment
-                = (FilePickerFragment) getFragment(), "fragment").commit();
+        mFragment = (FilePickerFragment) getFragment();
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.content_frame, mFragment, "fragment").commit();
+
+        mBackPressedCallback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mFragment != null && mFragment.mPath != null && !"/".equals(mFragment.mPath)) {
+                    mFragment.mPath = new RootFile(mFragment.mPath).getParentFile().toString();
+                    mFragment.reload();
+                } else {
+                    mBackPressedCallback.setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);
     }
 
     private Fragment getFragment() {
@@ -73,16 +92,6 @@ public class FilePickerActivity extends BaseActivity {
             filePickerFragment = FilePickerFragment.newInstance(mPath, mExtension);
         }
         return filePickerFragment;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (mFragment != null && !"/".equals(mFragment.mPath)) {
-            mFragment.mPath = new RootFile(mFragment.mPath).getParentFile().toString();
-            mFragment.reload();
-        } else {
-            super.onBackPressed();
-        }
     }
 
     public static class FilePickerFragment extends RecyclerViewFragment {
@@ -119,12 +128,12 @@ public class FilePickerActivity extends BaseActivity {
             int accentColor = ViewUtils.getThemeAccentColor(getContext());
             if (mDirImage == null) {
                 mDirImage = DrawableCompat.wrap(
-                        ContextCompat.getDrawable(getActivity(), R.drawable.ic_dir));
+                        ContextCompat.getDrawable(getActivity(), R.drawable.ic_dir).mutate());
                 DrawableCompat.setTint(mDirImage, accentColor);
             }
             if (mFileImage == null) {
                 mFileImage = DrawableCompat.wrap(
-                        ContextCompat.getDrawable(getActivity(), R.drawable.ic_file));
+                        ContextCompat.getDrawable(getActivity(), R.drawable.ic_file).mutate());
                 DrawableCompat.setTint(mFileImage, ViewUtils.getTextSecondaryColor(getContext()));
             }
             if (mPickDialog != null) {

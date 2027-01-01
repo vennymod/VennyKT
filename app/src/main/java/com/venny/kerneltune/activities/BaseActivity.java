@@ -23,20 +23,25 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.LocaleList;
-import androidx.annotation.Nullable;
-import com.google.android.material.appbar.AppBarLayout;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.widget.Toolbar;
-import android.view.Window;
-import android.view.WindowManager;
+import android.view.View;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.appbar.AppBarLayout;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Themes;
-import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 
 import java.util.Locale;
@@ -46,26 +51,24 @@ import java.util.Locale;
  */
 public abstract class BaseActivity extends AppCompatActivity {
 
+    private int mAppliedThemeRes;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-
-        AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
-        Utils.DARK_THEME = Themes.isDarkTheme(this);
-        Utils.AMOLED_DARK_THEME = Themes.isAmoledBlack(this);
-        Themes.Theme theme = Themes.getTheme(this, Utils.DARK_THEME, Utils.AMOLED_DARK_THEME);
-        if (Utils.DARK_THEME) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-        } else {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-        }
-        setTheme(theme.getStyle());
+        mAppliedThemeRes = Themes.applyTheme(this);
+        boolean isDark = Themes.isDarkTheme(this);
+        SystemBarStyle barStyle = isDark
+                ? SystemBarStyle.dark(Color.TRANSPARENT)
+                : SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT);
+        EdgeToEdge.enable(this, barStyle, barStyle);
         super.onCreate(savedInstanceState);
+    }
 
-        if (setStatusBarColor()) {
-            Window window = getWindow();
-            window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(statusBarColor());
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Themes.getThemeRes(this) != mAppliedThemeRes) {
+            recreate();
         }
     }
 
@@ -80,13 +83,10 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     public static ContextWrapper wrap(Context context, Locale newLocale) {
         Resources res = context.getResources();
-        Configuration configuration = res.getConfiguration();
-        configuration.setLocale(newLocale);
-
+        Configuration configuration = new Configuration(res.getConfiguration());
         LocaleList localeList = new LocaleList(newLocale);
         LocaleList.setDefault(localeList);
         configuration.setLocales(localeList);
-
         return new ContextWrapper(context.createConfigurationContext(configuration));
     }
 
@@ -103,12 +103,67 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (toolbar != null) {
             setSupportActionBar(toolbar);
             toolbar.setNavigationOnClickListener(v -> finish());
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            ActionBar actionBar = getSupportActionBar();
+            if (actionBar != null) {
+                actionBar.setDisplayHomeAsUpEnabled(true);
+            }
         }
     }
 
+    protected void applySystemBarInsets(@Nullable View topView, @Nullable View bottomView) {
+        if (topView != null) {
+            final int start = topView.getPaddingStart();
+            final int top = topView.getPaddingTop();
+            final int end = topView.getPaddingEnd();
+            final int bottom = topView.getPaddingBottom();
+            ViewCompat.setOnApplyWindowInsetsListener(topView, (v, windowInsets) -> {
+                Insets insets = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout());
+                v.setPaddingRelative(start + insets.left, top + insets.top,
+                        end + insets.right, bottom);
+                return windowInsets;
+            });
+            ViewCompat.requestApplyInsets(topView);
+        }
+        if (bottomView != null) {
+            final int start = bottomView.getPaddingStart();
+            final int top = bottomView.getPaddingTop();
+            final int end = bottomView.getPaddingEnd();
+            final int bottom = bottomView.getPaddingBottom();
+            ViewCompat.setOnApplyWindowInsetsListener(bottomView, (v, windowInsets) -> {
+                Insets insets = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout()
+                                | WindowInsetsCompat.Type.ime());
+                v.setPaddingRelative(start + insets.left, top,
+                        end + insets.right, bottom + insets.bottom);
+                return windowInsets;
+            });
+            ViewCompat.requestApplyInsets(bottomView);
+        }
+    }
+
+    protected void applyAllSystemBarInsets(@Nullable View target) {
+        if (target == null) return;
+        final int start = target.getPaddingStart();
+        final int top = target.getPaddingTop();
+        final int end = target.getPaddingEnd();
+        final int bottom = target.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(target, (v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime());
+            v.setPaddingRelative(start + insets.left, top + insets.top,
+                    end + insets.right, bottom + insets.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(target);
+    }
+
     protected boolean setStatusBarColor() {
-        return true;
+        return false;
     }
 
     protected int statusBarColor() {

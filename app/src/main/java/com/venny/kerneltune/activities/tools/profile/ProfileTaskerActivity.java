@@ -44,6 +44,7 @@ public class ProfileTaskerActivity extends BaseActivity {
         setContentView(R.layout.activity_fragments);
 
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.content_frame));
 
         getSupportActionBar().setTitle(getString(R.string.profile_select));
         getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, getFragment(),

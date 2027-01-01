@@ -46,6 +46,7 @@ public class CustomControlsActivity extends BaseActivity {
         setContentView(R.layout.activity_fragments);
 
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.content_frame));
 
         mSettings = getIntent().getParcelableArrayListExtra(SETTINGS_INTENT);
         for (Items.Setting setting : mSettings) {

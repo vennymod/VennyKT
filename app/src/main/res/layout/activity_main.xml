@@ -1,66 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/startup_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="?attr/colorSurface"
+    android:fillViewport="true">
 
-    <View
-        android:id="@+id/splash_background"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="160dp"
-        android:background="?attr/colorPrimary" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:background="?attr/colorPrimaryDark"
-        android:gravity="center_vertical"
-        android:paddingLeft="38dp"
-        android:paddingStart="38dp"
-        android:text="@string/checking_info"
-        android:textColor="@color/white"
-        android:textSize="22sp" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="32dp">
 
         <LinearLayout
+            android:id="@+id/splash_background"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
+            android:layout_height="wrap_content"
+            android:gravity="center"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingBottom="28dp">
 
-            <TextView
-                android:id="@+id/root_access_text"
-                android:layout_width="match_parent"
+            <ImageView
+                android:id="@+id/startup_wordmark"
+                android:layout_width="220dp"
                 android:layout_height="wrap_content"
-                android:padding="20dp"
-                android:text="@string/checking_root" />
-
-            <TextView
-                android:id="@+id/busybox_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="20dp"
-                android:text="@string/searching_busybox" />
-
-            <TextView
-                android:id="@+id/info_collect_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="20dp"
-                android:text="@string/collecting_info" />
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
+                android:src="@drawable/venny_wordmark"
+                app:tint="?attr/colorOnSurface" />
 
         </LinearLayout>
 
-        <ProgressBar
-            style="@style/Base.Widget.AppCompat.ProgressBar.Horizontal"
+        <com.google.android.material.loadingindicator.LoadingIndicator
+            android:id="@+id/startup_loading_indicator"
+            style="@style/Widget.Material3.LoadingIndicator.Contained"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:contentDescription="@string/checking_info" />
+
+        <TextView
+            android:id="@+id/startup_headline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="28dp"
+            android:gravity="center"
+            android:text="@string/checking_info"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="-7dp"
-            android:indeterminate="true" />
-    </FrameLayout>
+            android:layout_gravity="center_horizontal"
+            android:maxWidth="420dp"
+            android:orientation="vertical">
 
-</LinearLayout>
+            <!-- Root access check pill -->
+            <LinearLayout
+                android:id="@+id/root_access_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/startup_status_pill_background"
+                android:backgroundTint="?attr/colorSurfaceContainerHigh"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
+
+                <ImageView
+                    android:id="@+id/root_access_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/startup_status_icon_background"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
+                    android:importantForAccessibility="no"
+                    android:padding="10dp"
+                    app:srcCompat="@drawable/ic_security"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/root_access_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/checking_root"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <ImageView
+                    android:id="@+id/root_access_status_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:visibility="invisible"
+                    app:srcCompat="@drawable/ic_done"
+                    app:tint="?attr/colorPrimary" />
+
+            </LinearLayout>
+
+            <!-- BusyBox check pill -->
+            <LinearLayout
+                android:id="@+id/busybox_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/startup_status_pill_background"
+                android:backgroundTint="?attr/colorSurfaceContainerHigh"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
+
+                <ImageView
+                    android:id="@+id/busybox_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/startup_status_icon_background"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
+                    android:importantForAccessibility="no"
+                    android:padding="10dp"
+                    app:srcCompat="@drawable/ic_shell"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/busybox_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/searching_busybox"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <ImageView
+                    android:id="@+id/busybox_status_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:visibility="invisible"
+                    app:srcCompat="@drawable/ic_done"
+                    app:tint="?attr/colorPrimary" />
+
+            </LinearLayout>
+
+            <!-- Device info collection pill -->
+            <LinearLayout
+                android:id="@+id/info_collect_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/startup_status_pill_background"
+                android:backgroundTint="?attr/colorSurfaceContainerHigh"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
+
+                <ImageView
+                    android:id="@+id/info_collect_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/startup_status_icon_background"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
+                    android:importantForAccessibility="no"
+                    android:padding="10dp"
+                    app:srcCompat="@drawable/ic_device"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/info_collect_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/collecting_info"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <ImageView
+                    android:id="@+id/info_collect_status_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:visibility="invisible"
+                    app:srcCompat="@drawable/ic_done"
+                    app:tint="?attr/colorPrimary" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

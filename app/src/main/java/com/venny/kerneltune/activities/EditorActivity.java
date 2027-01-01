@@ -20,17 +20,20 @@
 package com.venny.kerneltune.activities;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.appcompat.widget.AppCompatEditText;
 import android.view.Menu;
 import android.view.MenuItem;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+
+import com.google.android.material.textfield.TextInputEditText;
 import com.venny.kerneltune.R;
+import com.venny.kerneltune.utils.ViewUtils;
 
 /**
  * Created by willi on 01.07.16.
@@ -40,7 +43,7 @@ public class EditorActivity extends BaseActivity {
     public static final String TITLE_INTENT = "title";
     public static final String TEXT_INTENT = "text";
 
-    private AppCompatEditText mEditText;
+    private TextInputEditText mEditText;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -48,9 +51,12 @@ public class EditorActivity extends BaseActivity {
         setContentView(R.layout.activity_editor);
 
         initToolBar();
+        applySystemBarInsets(findViewById(R.id.appbarlayout), findViewById(R.id.editor_scroll));
+
         String title = getIntent().getStringExtra(TITLE_INTENT);
-        if (title != null) {
-            getSupportActionBar().setTitle(title);
+        ActionBar actionBar = getSupportActionBar();
+        if (title != null && actionBar != null) {
+            actionBar.setTitle(title);
         }
 
         mEditText = findViewById(R.id.edittext);
@@ -65,18 +71,28 @@ public class EditorActivity extends BaseActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         Drawable drawable = ContextCompat.getDrawable(this, R.drawable.ic_save);
-        DrawableCompat.setTint(drawable, Color.WHITE);
-        menu.add(0, Menu.FIRST, Menu.FIRST, getString(R.string.save)).setIcon(drawable)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        if (drawable != null) {
+            drawable = DrawableCompat.wrap(drawable.mutate());
+            DrawableCompat.setTint(drawable, ViewUtils.getThemeColor(this,
+                    com.google.android.material.R.attr.colorOnSurface));
+        }
+        MenuItem item = menu.add(0, Menu.FIRST, Menu.FIRST, getString(R.string.save));
+        if (drawable != null) {
+            item.setIcon(drawable);
+        }
+        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         return super.onCreateOptionsMenu(menu);
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        Intent intent = new Intent();
-        intent.putExtra(TEXT_INTENT, mEditText.getText());
-        setResult(0, intent);
-        finish();
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == Menu.FIRST) {
+            Intent intent = new Intent();
+            intent.putExtra(TEXT_INTENT, mEditText.getText());
+            setResult(0, intent);
+            finish();
+            return true;
+        }
         return super.onOptionsItemSelected(item);
     }
 

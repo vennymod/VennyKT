@@ -33,7 +33,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Default.Blue"
+        android:theme="@style/Theme.VennyKT.Default"
         tools:ignore="GoogleAppIndexingWarning"
         android:requestLegacyExternalStorage="true">
 
@@ -68,6 +68,9 @@
 
         <activity android:name="com.venny.kerneltune.activities.MainActivity" />
         <activity android:name="com.venny.kerneltune.activities.NavigationActivity" />
+        <activity
+            android:name="com.venny.kerneltune.activities.ThemeActivity"
+            android:exported="false" />
         <activity android:name="com.venny.kerneltune.activities.TextActivity" />
         <activity
             android:name="com.venny.kerneltune.views.NavHeaderView$MainHeaderActivity"

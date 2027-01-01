@@ -21,22 +21,30 @@ package com.venny.kerneltune.activities.tools.profile;
 
 import android.content.Intent;
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import com.google.android.material.tabs.TabLayout;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapter;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.viewpager.widget.ViewPager;
-import androidx.appcompat.widget.AppCompatCheckBox;
-import androidx.appcompat.widget.AppCompatImageButton;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.widget.AppCompatCheckBox;
+import androidx.appcompat.widget.AppCompatImageButton;
+import androidx.core.graphics.Insets;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.activities.BaseActivity;
 import com.venny.kerneltune.activities.NavigationActivity;
@@ -65,7 +73,10 @@ public class ProfileActivity extends BaseActivity {
     public static final String RESULT_COMMAND_INTENT = "result_command";
 
     private final LinkedHashMap<String, Fragment> mItems = new LinkedHashMap<>();
-    private PagerAdapter mPagerAdapter;
+    private final List<String> mTitles = new ArrayList<>();
+    private final List<Fragment> mFragments = new ArrayList<>();
+    private TabLayoutMediator mTabLayoutMediator;
+    private OnBackPressedCallback mBackPressedCallback;
 
     private int mProfilePosition;
     private int mMode;
@@ -98,6 +109,21 @@ public class ProfileActivity extends BaseActivity {
             return;
         }
 
+        mBackPressedCallback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mMode == 1 && mCurPosition >= 0 && mCurPosition < mFragments.size()) {
+                    Fragment current = mFragments.get(mCurPosition);
+                    if (current instanceof BaseFragment && ((BaseFragment) current).onBackPressed()) {
+                        return;
+                    }
+                }
+                mBackPressedCallback.setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);
+
         mProfilePosition = intent.getIntExtra(POSITION_INTENT, -1);
         if (savedInstanceState != null && (mMode = savedInstanceState.getInt("mode")) != 0) {
             if (mMode == 1) {
@@ -124,7 +150,8 @@ public class ProfileActivity extends BaseActivity {
         FragmentManager fragmentManager = getSupportFragmentManager();
         Fragment fragment = fragmentManager.findFragmentByTag(res + "_key");
         if (fragment == null) {
-            fragment = Fragment.instantiate(this, fragmentClass.getCanonicalName());
+            fragment = fragmentManager.getFragmentFactory().instantiate(
+                    getClassLoader(), fragmentClass.getCanonicalName());
         }
         return fragment;
     }
@@ -132,11 +159,33 @@ public class ProfileActivity extends BaseActivity {
     private void initNewMode(Bundle savedInstanceState) {
         mMode = 1;
         setContentView(R.layout.activity_profile);
+        initToolBar();
+        ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null) {
+            actionBar.setTitle(R.string.profile);
+        }
 
         Control.clearProfileCommands();
         Control.setProfileMode(true);
 
-        final ViewPager viewPager = findViewById(R.id.viewpager);
+        ViewPager2 viewPager = findViewById(R.id.viewpager);
+        TabLayout tabLayout = findViewById(R.id.tablayout);
+        View doneFab = findViewById(R.id.done);
+
+        applySystemBarInsets(findViewById(R.id.appbarlayout), viewPager);
+        ViewGroup.MarginLayoutParams baseLp = (ViewGroup.MarginLayoutParams) doneFab.getLayoutParams();
+        final int baseBottom = baseLp.bottomMargin;
+        final int baseEnd = baseLp.getMarginEnd();
+        ViewCompat.setOnApplyWindowInsetsListener(doneFab, (v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout());
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+            lp.bottomMargin = baseBottom + insets.bottom;
+            lp.setMarginEnd(baseEnd + insets.right);
+            v.setLayoutParams(lp);
+            return windowInsets;
+        });
 
         if (savedInstanceState != null) {
             mHideWarningDialog = savedInstanceState.getBoolean("hidewarningdialog");
@@ -147,32 +196,27 @@ public class ProfileActivity extends BaseActivity {
                     }, dialog -> mHideWarningDialog = true, this).show();
         }
 
-        viewPager.setOffscreenPageLimit(mItems.size());
-        mPagerAdapter = new PagerAdapter(getSupportFragmentManager(), mItems);
-        viewPager.setAdapter(mPagerAdapter);
+        mTitles.clear();
+        mFragments.clear();
+        mTitles.addAll(mItems.keySet());
+        mFragments.addAll(mItems.values());
 
-        TabLayout tabLayout = findViewById(R.id.tablayout);
-        tabLayout.setupWithViewPager(viewPager);
-
-        viewPager.addOnPageChangeListener(new TabLayout.TabLayoutOnPageChangeListener(tabLayout));
-        viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
-            @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-                mCurPosition = position;
-            }
-
+        if (!mFragments.isEmpty()) {
+            viewPager.setOffscreenPageLimit(mFragments.size());
+        }
+        viewPager.setAdapter(new PagerAdapter(this, mFragments));
+        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
                 mCurPosition = position;
             }
-
-            @Override
-            public void onPageScrollStateChanged(int state) {
-            }
         });
 
-        findViewById(R.id.done).setOnClickListener(view ->
-                returnIntent(Control.getProfileCommands()));
+        mTabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager,
+                (tab, position) -> tab.setText(mTitles.get(position)));
+        mTabLayoutMediator.attach();
+
+        doneFab.setOnClickListener(view -> returnIntent(Control.getProfileCommands()));
     }
 
     private void currentSettings() {
@@ -183,8 +227,8 @@ public class ProfileActivity extends BaseActivity {
     private void returnIntent(LinkedHashMap<String, String> commandsList) {
         ArrayList<String> ids = new ArrayList<>();
         ArrayList<String> commands = new ArrayList<>();
-        Collections.addAll(ids, commandsList.keySet().toArray(new String[commands.size()]));
-        Collections.addAll(commands, commandsList.values().toArray(new String[commands.size()]));
+        Collections.addAll(ids, commandsList.keySet().toArray(new String[0]));
+        Collections.addAll(commands, commandsList.values().toArray(new String[0]));
         if (commands.size() > 0) {
             Intent intent = new Intent();
             intent.putExtra(POSITION_INTENT, mProfilePosition);
@@ -211,41 +255,32 @@ public class ProfileActivity extends BaseActivity {
     }
 
     @Override
-    public void onBackPressed() {
-        if (mPagerAdapter == null || mCurPosition >= mPagerAdapter.getCount()) {
-            super.onBackPressed();
-            return;
+    protected void onDestroy() {
+        if (mTabLayoutMediator != null) {
+            mTabLayoutMediator.detach();
+            mTabLayoutMediator = null;
         }
-        BaseFragment fragment = (BaseFragment) mPagerAdapter.getItem(mCurPosition);
-        if (!fragment.onBackPressed()) {
-            super.onBackPressed();
-        }
+        super.onDestroy();
     }
 
-    private class PagerAdapter extends FragmentStatePagerAdapter {
+    private static class PagerAdapter extends FragmentStateAdapter {
 
-        private final List<String> mTitles;
         private final List<Fragment> mFragments;
 
-        private PagerAdapter(FragmentManager fm, LinkedHashMap<String, Fragment> fragments) {
-            super(fm);
-            mTitles = new ArrayList<>(fragments.keySet());
-            mFragments = new ArrayList<>(fragments.values());
+        private PagerAdapter(@NonNull FragmentActivity activity, List<Fragment> fragments) {
+            super(activity);
+            mFragments = fragments;
         }
 
+        @NonNull
         @Override
-        public Fragment getItem(int position) {
+        public Fragment createFragment(int position) {
             return mFragments.get(position);
         }
 
         @Override
-        public int getCount() {
+        public int getItemCount() {
             return mFragments.size();
-        }
-
-        @Override
-        public CharSequence getPageTitle(int position) {
-            return mTitles.get(position);
         }
     }
 
@@ -276,7 +311,8 @@ public class ProfileActivity extends BaseActivity {
             final HashMap<AppCompatCheckBox, Class> checkBoxes = new HashMap<>();
             for (final String name : mList.keySet()) {
                 AppCompatCheckBox compatCheckBox = new AppCompatCheckBox(getActivity());
-                compatCheckBox.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                compatCheckBox.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
                 compatCheckBox.setText(name);
                 checkBoxParent.addView(compatCheckBox);
