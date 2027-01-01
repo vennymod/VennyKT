@@ -64,6 +64,7 @@ public class AboutFragment extends RecyclerViewFragment {
     static {
         sLibraries.put("Google,AndroidX (Core, AppCompat, Preference, ViewPager2)", "https://developer.android.com/jetpack/androidx");
         sLibraries.put("Google,Material Components for Android (Material 3 Expressive)", "https://github.com/material-components/material-components-android");
+        sLibraries.put("topjohnwu,libsu (Shell, RootService, NIO)", "https://github.com/topjohnwu/libsu");
     }
 
     @Override
