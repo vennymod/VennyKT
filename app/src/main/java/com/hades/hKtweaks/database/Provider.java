@@ -25,6 +25,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,32 +94,26 @@ public abstract class Provider {
      *
      * @return all sets in a list
      */
-    protected List<DBJsonItem> getAllItems() {
-        List<DBJsonItem> items = new ArrayList<>();
-        try {
-            for (int i = 0; i < length(); i++) {
-                items.add(getItem(mDatabaseItems.getJSONObject(i)));
+    @SuppressWarnings("unchecked")
+    protected <T extends DBJsonItem> List<T> getAllItems() {
+        List<T> items = new ArrayList<>(length());
+        for (int i = 0; i < length(); i++) {
+            JSONObject obj = mDatabaseItems.optJSONObject(i);
+            if (obj != null) {
+                items.add((T) getItem(obj));
             }
-        } catch (JSONException e) {
-            e.printStackTrace();
         }
         return items;
+    }
+
+    protected JSONObject getJSONObject(int position) {
+        return mDatabaseItems.optJSONObject(position);
     }
 
     public abstract DBJsonItem getItem(JSONObject item);
 
     public void delete(int position) {
-        JSONArray jsonArray = new JSONArray();
-        try {
-            for (int i = 0; i < length(); i++) {
-                if (i != position) {
-                    jsonArray.put(mDatabaseItems.getJSONObject(i));
-                }
-            }
-            mDatabaseItems = jsonArray;
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
+        mDatabaseItems.remove(position);
     }
 
     public int length() {
@@ -133,8 +130,16 @@ public abstract class Provider {
     public void commit() {
         try {
             mDatabaseMain.put("database", mDatabaseItems);
-            Utils.writeFile(mPath, mDatabaseMain.toString(), false, false);
-        } catch (JSONException e) {
+            File target = new File(mPath);
+            File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
+            try (FileWriter writer = new FileWriter(tmp, false)) {
+                writer.write(mDatabaseMain.toString());
+                writer.flush();
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.delete();
+            }
+        } catch (JSONException | IOException e) {
             e.printStackTrace();
         }
     }

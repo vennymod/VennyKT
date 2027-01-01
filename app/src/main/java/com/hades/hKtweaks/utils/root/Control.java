@@ -27,12 +27,14 @@ import android.os.IBinder;
 
 import com.hades.hKtweaks.database.Settings;
 import com.hades.hKtweaks.services.monitor.Monitor;
+import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.Log;
 
+import java.io.File;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Created by willi on 02.05.16.
@@ -41,10 +43,13 @@ public class Control {
 
     private static Control sControl;
 
-    private boolean mProfileMode;
+    private volatile boolean mProfileMode;
     private final LinkedHashMap<String, String> mProfileCommands = new LinkedHashMap<>();
 
     private final Executor mExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicInteger mPending = new AtomicInteger();
+    private Settings mSettings;
+    private long mSettingsLastModified = -1;
 
     public static String setProp(String prop, String value) {
         return "setprop " + prop + " " + value;
@@ -76,45 +81,55 @@ public class Control {
                 Log.i("Added to profile: " + id);
                 mProfileCommands.put(id, command);
             } else {
-                Settings settings = new Settings(context);
-                List<Settings.SettingsItem> items = settings.getAllSettings();
-                for (int i = 0; i < items.size(); i++) {
-                    if (items.get(i).getId().equals(id)
-                            && items.get(i).getCategory().equals(category)) {
-                        settings.delete(i);
-                    }
+                File settingsFile = new File(context.getFilesDir(), "settings.json");
+                long lastModified = settingsFile.lastModified();
+                if (mSettings == null || lastModified != mSettingsLastModified) {
+                    mSettings = new Settings(context);
+                    mSettingsLastModified = lastModified;
                 }
-                settings.putSetting(category, command, id);
-                settings.commit();
+                mSettings.deleteSetting(category, id);
+                mSettings.putSetting(category, command, id);
+                if (mPending.get() == 1) {
+                    mSettings.commit();
+                    mSettingsLastModified = settingsFile.lastModified();
+                }
                 Log.i("saved " + id);
             }
         }
 
-        if (command.startsWith("#")) return;
-        RootUtils.runCommand(command);
-        Log.i(command);
-        if (context != null) {
-            context.bindService(new Intent(context, Monitor.class), new ServiceConnection() {
-                        @Override
-                        public void onServiceConnected(ComponentName componentName,
-                                                       IBinder iBinder) {
-                            Monitor.MonitorBinder monitorBinder =
-                                    (Monitor.MonitorBinder) iBinder;
-                            monitorBinder.onSettingsChange();
-                            context.unbindService(this);
-                        }
+        if (!command.startsWith("#")) {
+            RootUtils.runCommand(command);
+            Log.i(command);
+            if (context != null && AppSettings.isDataSharing(context)) {
+                context.bindService(new Intent(context, Monitor.class), new ServiceConnection() {
+                            @Override
+                            public void onServiceConnected(ComponentName componentName,
+                                                           IBinder iBinder) {
+                                Monitor.MonitorBinder monitorBinder =
+                                        (Monitor.MonitorBinder) iBinder;
+                                monitorBinder.onSettingsChange();
+                                context.unbindService(this);
+                            }
 
-                        @Override
-                        public void onServiceDisconnected(ComponentName componentName) {
-                        }
-                    },
-                    Context.BIND_AUTO_CREATE);
+                            @Override
+                            public void onServiceDisconnected(ComponentName componentName) {
+                            }
+                        },
+                        0);
+            }
         }
     }
 
     private synchronized void run(final String command, final String category, final String id,
                                   final Context context) {
-        mExecutor.execute(() -> apply(command, category, id, context));
+        mPending.incrementAndGet();
+        mExecutor.execute(() -> {
+            try {
+                apply(command, category, id, context);
+            } finally {
+                mPending.decrementAndGet();
+            }
+        });
     }
 
     private static Control getInstance() {

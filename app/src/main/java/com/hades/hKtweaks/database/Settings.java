@@ -21,19 +21,18 @@ package com.hades.hKtweaks.database;
 
 import android.content.Context;
 
-import com.hades.hKtweaks.utils.Utils;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Created by willi on 15.04.15.
  */
 public class Settings extends Provider {
+
+    private static volatile boolean sLegacyCommandsChecked;
 
     /**
      * Read the JSON file from cache
@@ -43,8 +42,12 @@ public class Settings extends Provider {
     public Settings(Context context) {
         super(context.getFilesDir() + "/settings.json", 1);
 
-        if (Utils.existFile(context.getFilesDir() + "/commands.json", false)) {
-            new File(context.getFilesDir() + "/commands.json").delete();
+        if (!sLegacyCommandsChecked) {
+            sLegacyCommandsChecked = true;
+            File legacy = new File(context.getFilesDir(), "commands.json");
+            if (legacy.exists()) {
+                legacy.delete();
+            }
         }
     }
 
@@ -65,12 +68,19 @@ public class Settings extends Provider {
         }
     }
 
-    public List<SettingsItem> getAllSettings() {
-        List<SettingsItem> items = new ArrayList<>();
-        for (DBJsonItem jsonItem : getAllItems()) {
-            items.add((SettingsItem) jsonItem);
+    public void deleteSetting(String category, String id) {
+        for (int i = length() - 1; i >= 0; i--) {
+            JSONObject item = getJSONObject(i);
+            if (item != null
+                    && id.equals(item.optString("id"))
+                    && category.equals(item.optString("category"))) {
+                delete(i);
+            }
         }
-        return items;
+    }
+
+    public List<SettingsItem> getAllSettings() {
+        return getAllItems();
     }
 
     public static class SettingsItem extends DBJsonItem {

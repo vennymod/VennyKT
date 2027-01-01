@@ -27,7 +27,6 @@ import com.hades.hKtweaks.utils.tools.customcontrols.Items;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
@@ -59,11 +58,7 @@ public class Controls extends Provider {
     }
 
     public List<ControlItem> getAllControls() {
-        List<ControlItem> items = new ArrayList<>();
-        for (DBJsonItem item : getAllItems()) {
-            items.add(new ControlItem(item.getItem()));
-        }
-        return items;
+        return getAllItems();
     }
 
     public static class ControlItem extends DBJsonItem {

@@ -64,11 +64,7 @@ public class Profiles extends Provider {
     }
 
     public List<ProfileItem> getAllProfiles() {
-        List<ProfileItem> items = new ArrayList<>();
-        for (DBJsonItem jsonItem : getAllItems()) {
-            items.add((ProfileItem) jsonItem);
-        }
-        return items;
+        return getAllItems();
     }
 
     public static class ProfileItem extends DBJsonItem {
@@ -86,19 +82,6 @@ public class Profiles extends Provider {
                 } catch (JSONException e) {
                     e.printStackTrace();
                 }
-            }
-        }
-
-        public ProfileItem(String name, List<String> commands) {
-            try {
-                mCommands = new JSONArray();
-                for (String command : commands) {
-                    mCommands.put(command);
-                }
-                getItem().put("name", name);
-                getItem().put("commands", mCommands);
-            } catch (JSONException e) {
-                e.printStackTrace();
             }
         }
 
@@ -154,7 +137,7 @@ public class Profiles extends Provider {
                     JSONObject object = mCommands.getJSONObject(i);
                     CommandItem item = new CommandItem(object);
                     if (!item.getPath().equals(commandItem.getPath())
-                            && !item.getCommand().equals(commandItem.getCommand())) {
+                            || !item.getCommand().equals(commandItem.getCommand())) {
                         newCommands.put(object);
                     }
                 } catch (JSONException ignored) {

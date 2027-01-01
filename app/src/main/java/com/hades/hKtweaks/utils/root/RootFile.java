@@ -19,8 +19,6 @@
  */
 package com.hades.hKtweaks.utils.root;
 
-import com.hades.hKtweaks.utils.Utils;
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,22 +49,14 @@ public class RootFile {
         mSU.runCommand("mkdir -p '" + mFile + "'");
     }
 
-    public RootFile mv(String newPath) {
-        mSU.runCommand("mv -f '" + mFile + "' '" + newPath + "'");
-        return new RootFile(newPath);
-    }
-
     public void cp(String path) {
         mSU.runCommand("cp -r '" + mFile + "' '" + path + "'");
     }
 
     public void write(String text, boolean append) {
-        String[] array = text.split("\\r?\\n");
-        if (!append) delete();
-        for (String line : array) {
-            mSU.runCommand("echo '" + line + "' >> " + mFile);
-        }
-        RootUtils.chmod(mFile, "755", mSU);
+        String op = append ? ">>" : ">";
+        mSU.runCommand("cat << 'HKTWEAKS_EOF' " + op + " '" + mFile + "'\n"
+                + text + "\nHKTWEAKS_EOF\nchmod 755 '" + mFile + "'");
     }
 
     public String execute(String... arguments) {
@@ -83,11 +73,10 @@ public class RootFile {
 
     public List<String> list() {
         List<String> list = new ArrayList<>();
-        String files = mSU.runCommand("ls '" + mFile + "/'");
-        if (files != null) {
-            // Make sure the files exists
+        String files = mSU.runCommand("[ -d '" + mFile + "' ] && ls -1 '" + mFile + "'");
+        if (!files.isEmpty()) {
             for (String file : files.split("\\r?\\n")) {
-                if (file != null && !file.isEmpty() && Utils.existFile(mFile + "/" + file)) {
+                if (!file.isEmpty()) {
                     list.add(file);
                 }
             }
@@ -97,14 +86,9 @@ public class RootFile {
 
     public List<RootFile> listFiles() {
         List<RootFile> list = new ArrayList<>();
-        String files = mSU.runCommand("ls '" + mFile + "/'");
-        if (files != null) {
-            // Make sure the files exists
-            for (String file : files.split("\\r?\\n")) {
-                if (file != null && !file.isEmpty() && Utils.existFile(mFile + "/" + file)) {
-                    list.add(new RootFile(mFile.equals("/") ? mFile + file : mFile + "/" + file, mSU));
-                }
-            }
+        String prefix = mFile.equals("/") ? mFile : mFile + "/";
+        for (String file : list()) {
+            list.add(new RootFile(prefix + file, mSU));
         }
         return list;
     }
@@ -121,13 +105,8 @@ public class RootFile {
         return new RootFile(mSU.runCommand("realpath '" + mFile + "'"), mSU);
     }
 
-    public boolean isEmpty() {
-        return "false".equals(mSU.runCommand("find '" + mFile + "' -mindepth 1 | read || echo false"));
-    }
-
     public boolean exists() {
-        String output = mSU.runCommand("[ -e '" + mFile + "' ] && echo true");
-        return output != null && output.equals("true");
+        return "true".equals(mSU.runCommand("[ -e '" + mFile + "' ] && echo true"));
     }
 
     public String readFile() {

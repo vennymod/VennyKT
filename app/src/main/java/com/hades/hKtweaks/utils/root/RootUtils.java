@@ -27,6 +27,10 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -34,32 +38,25 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public class RootUtils {
 
-    private static SU sInstance;
+    private static final long ROOT_ACCESS_TIMEOUT_MS = 15_000;
+    private static final ScheduledExecutorService sTimeoutExecutor =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "RootUtils-Timeout");
+                t.setDaemon(true);
+                return t;
+            });
+
+    private static volatile SU sInstance;
+    private static final ThreadLocal<Long> sCommandTimeoutMillis = new ThreadLocal<>();
 
     public static boolean rootAccess() {
         SU su = getSU();
-        su.runCommand("echo /testRoot/");
-        return !su.mDenied;
+        String result = su.runCommand("echo /testRoot/", ROOT_ACCESS_TIMEOUT_MS);
+        return !su.mDenied && result.contains("/testRoot/");
     }
 
     public static boolean busyboxInstalled() {
-        return existBinary("busybox") || existBinary("toybox");
-    }
-
-    private static boolean existBinary(String binary) {
-        String paths;
-        if (System.getenv("PATH") != null) {
-            paths = System.getenv("PATH");
-        } else {
-            paths = "/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin";
-        }
-        for (String path : paths.split(":")) {
-            if (!path.endsWith("/")) path += "/";
-            if (Utils.existFile(path + binary, false) || Utils.existFile(path + binary)) {
-                return true;
-            }
-        }
-        return false;
+        return !runCommand("command -v busybox || command -v toybox").isEmpty();
     }
 
     public static void chmod(String file, String permission) {
@@ -79,22 +76,19 @@ public class RootUtils {
     }
 
     public static void mount(boolean writeable, String mountpoint, SU su) {
-        su.runCommand(String.format("mount -o remount,%s %s %s",
-                writeable ? "rw" : "ro", mountpoint, mountpoint));
-        su.runCommand(String.format("mount -o remount,%s %s",
-                writeable ? "rw" : "ro", mountpoint));
-        su.runCommand(String.format("mount -o %s,remount %s",
-                writeable ? "rw" : "ro", mountpoint));
+        String mode = writeable ? "rw" : "ro";
+        su.runCommand(String.format(
+                "mount -o remount,%1$s %2$s %2$s || mount -o remount,%1$s %2$s || mount -o %1$s,remount %2$s",
+                mode, mountpoint));
     }
 
     public static String runScript(String text, String... arguments) {
         RootFile script = new RootFile("/data/local/tmp/kerneladiutortmp.sh");
-        script.mkdir();
         script.write(text, false);
         return script.execute(arguments);
     }
 
-    public static void closeSU() {
+    public static synchronized void closeSU() {
         if (sInstance != null) sInstance.close();
         sInstance = null;
     }
@@ -103,7 +97,24 @@ public class RootUtils {
         return getSU().runCommand(command);
     }
 
-    public static SU getSU() {
+    public static void setCommandTimeoutForCurrentThread(long timeoutMillis) {
+        if (timeoutMillis > 0) {
+            sCommandTimeoutMillis.set(timeoutMillis);
+        } else {
+            sCommandTimeoutMillis.remove();
+        }
+    }
+
+    public static void clearCommandTimeoutForCurrentThread() {
+        sCommandTimeoutMillis.remove();
+    }
+
+    private static long getCommandTimeoutForCurrentThread() {
+        Long timeoutMillis = sCommandTimeoutMillis.get();
+        return timeoutMillis != null ? timeoutMillis : 0;
+    }
+
+    public static synchronized SU getSU() {
         if (sInstance == null || sInstance.mClosed || sInstance.mDenied) {
             if (sInstance != null && !sInstance.mClosed) {
                 sInstance.close();
@@ -123,8 +134,8 @@ public class RootUtils {
         private BufferedWriter mWriter;
         private BufferedReader mReader;
         private final boolean mRoot;
-        private boolean mClosed;
-        public boolean mDenied;
+        private volatile boolean mClosed;
+        public volatile boolean mDenied;
         private boolean mFirstTry;
         private boolean mLog;
 
@@ -155,6 +166,10 @@ public class RootUtils {
         }
 
         public String runCommand(final String command) {
+            return runCommand(command, getCommandTimeoutForCurrentThread());
+        }
+
+        public String runCommand(final String command, long timeoutMillis) {
             if (mClosed) return "";
             try {
                 mLock.lock();
@@ -165,12 +180,31 @@ public class RootUtils {
                 mWriter.flush();
 
                 int i;
-                char[] buffer = new char[256];
-                while (true) {
-                    sb.append(buffer, 0, mReader.read(buffer));
-                    if ((i = sb.indexOf(callback)) > -1) {
-                        sb.delete(i, i + callback.length());
-                        break;
+                char[] buffer = new char[4096];
+                ScheduledFuture<?> timeout = null;
+                if (timeoutMillis > 0) {
+                    timeout = sTimeoutExecutor.schedule(() -> {
+                        mDenied = true;
+                        abort();
+                        Log.e("Timed out waiting for root command: " + command);
+                    }, timeoutMillis, TimeUnit.MILLISECONDS);
+                }
+                try {
+                    while (!mClosed) {
+                        int count = mReader.read(buffer);
+                        if (count < 0) {
+                            throw new IOException("Shell closed before returning command output");
+                        }
+                        sb.append(buffer, 0, count);
+                        int searchFrom = Math.max(0, sb.length() - count - callback.length());
+                        if ((i = sb.indexOf(callback, searchFrom)) > -1) {
+                            sb.delete(i, i + callback.length());
+                            break;
+                        }
+                    }
+                } finally {
+                    if (timeout != null) {
+                        timeout.cancel(false);
                     }
                 }
                 mFirstTry = false;
@@ -183,50 +217,49 @@ public class RootUtils {
                 mClosed = true;
                 e.printStackTrace();
                 if (mFirstTry) mDenied = true;
-            } catch (ArrayIndexOutOfBoundsException e) {
-                mDenied = true;
-            } catch (Exception e) {
-                e.printStackTrace();
-                mDenied = true;
             } finally {
                 mLock.unlock();
             }
-            return null;
+            return "";
+        }
+
+        private void abort() {
+            mClosed = true;
+            if (mProcess != null) {
+                mProcess.destroy();
+            }
         }
 
         public void close() {
+            mLock.lock();
             try {
-                try {
-                    mLock.lock();
-                    if (mWriter != null) {
-                        mWriter.write("exit\n");
-                        mWriter.flush();
+                mClosed = true;
+                if (mWriter != null) {
+                    mWriter.write("exit\n");
+                    mWriter.flush();
+                    mWriter.close();
+                }
+                if (mReader != null) {
+                    mReader.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            } finally {
+                mLock.unlock();
+            }
 
-                        mWriter.close();
-                    }
-                    if (mReader != null) {
-                        mReader.close();
-                    }
-                } catch (IOException e) {
+            if (mProcess != null) {
+                try {
+                    mProcess.waitFor();
+                } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
 
-                if (mProcess != null) {
-                    try {
-                        mProcess.waitFor();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    mProcess.destroy();
-                    if (mLog) {
-                        Log.i(Utils.strFormat("%s mClosed: %d",
-                                mRoot ? "SU" : "SH", mProcess.exitValue()));
-                    }
+                mProcess.destroy();
+                if (mLog) {
+                    Log.i(Utils.strFormat("%s mClosed: %d",
+                            mRoot ? "SU" : "SH", mProcess.exitValue()));
                 }
-            } finally {
-                mLock.unlock();
-                mClosed = true;
             }
         }
 

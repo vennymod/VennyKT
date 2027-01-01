@@ -46,19 +46,17 @@ public class ImportControl {
                 JSONObject control = main.getJSONObject("control");
 
                 String id = control.getString("id");
-                if (id != null) {
-                    Items.Control controlItem = Items.Control.getControl(id);
-                    if (controlItem != null) {
-                        ArrayList<Items.Setting> settings = Items.getSettings(controlItem);
-                        for (Items.Setting setting : settings) {
-                            if (setting.isRequired() && !control.has(setting.getId())) {
-                                control = null;
-                                break;
-                            }
+                Items.Control controlItem = Items.Control.getControl(id);
+                if (controlItem != null) {
+                    ArrayList<Items.Setting> settings = Items.getSettings(controlItem);
+                    for (Items.Setting setting : settings) {
+                        if (setting.isRequired() && !control.has(setting.getId())) {
+                            control = null;
+                            break;
                         }
                     }
-                    mControlJSON = control;
                 }
+                mControlJSON = control;
             } catch (JSONException ignored) {
             }
         }
