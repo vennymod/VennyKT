@@ -42,7 +42,6 @@ import com.venny.kerneltune.fragments.BaseFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
-import com.venny.kerneltune.utils.root.RootUtils;
 import com.venny.kerneltune.utils.tools.Buildprop;
 import com.venny.kerneltune.views.dialog.Dialog;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
@@ -238,21 +237,36 @@ public class BuildpropFragment extends RecyclerViewFragment {
         mDeleteDialog = ViewUtils.dialogBuilder(getString(R.string.sure_question),
                 (dialogInterface, i) -> {
                 },
-                (dialogInterface, i)
-                        -> overwrite(key.trim(), value.trim(), "#" + key.trim(), value.trim()),
+                (dialogInterface, i) -> deleteProp(key.trim()),
                 dialogInterface -> mDeleteDialog = null, getActivity())
                 .setTitle(key);
         mDeleteDialog.show();
     }
 
     private void add(String key, String value) {
-        Buildprop.addKey(key, value);
-        reload(true);
+        runPropMutation(() -> Buildprop.addKey(key, value));
     }
 
     private void overwrite(String oldKey, String oldValue, String newKey, String newValue) {
-        Buildprop.overwrite(oldKey, oldValue, newKey, newValue);
-        reload(true);
+        runPropMutation(() -> Buildprop.overwrite(oldKey, oldValue, newKey, newValue));
+    }
+
+    private void deleteProp(String key) {
+        runPropMutation(() -> Buildprop.deleteKey(key));
+    }
+
+    private void runPropMutation(Runnable action) {
+        new Thread(() -> {
+            action.run();
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (isAdded()) {
+                        reload(true);
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override
@@ -278,7 +292,6 @@ public class BuildpropFragment extends RecyclerViewFragment {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        RootUtils.mount(false, "/system");
         mKeyText = null;
         mValueText = null;
     }
