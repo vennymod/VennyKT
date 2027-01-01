@@ -399,6 +399,7 @@
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/navigation_mode_toggle"
+                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:selectionRequired="true"

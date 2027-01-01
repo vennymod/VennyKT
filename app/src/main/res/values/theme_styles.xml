@@ -22,6 +22,7 @@
         <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
         <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
         <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="circularProgressIndicatorStyle">@style/Widget.VennyKT.CircularProgressIndicator</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
         <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>
@@ -77,6 +78,7 @@
         <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
         <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
         <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="circularProgressIndicatorStyle">@style/Widget.VennyKT.CircularProgressIndicator</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
         <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>
@@ -131,6 +133,7 @@
         <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
         <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
         <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="circularProgressIndicatorStyle">@style/Widget.VennyKT.CircularProgressIndicator</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
         <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>

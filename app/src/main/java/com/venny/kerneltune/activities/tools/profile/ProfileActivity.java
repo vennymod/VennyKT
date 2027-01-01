@@ -50,6 +50,7 @@ import com.venny.kerneltune.activities.NavigationActivity;
 import com.venny.kerneltune.database.Settings;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.fragments.BaseFragment;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.root.Control;
@@ -203,6 +204,7 @@ public class ProfileActivity extends BaseActivity {
         if (!mFragments.isEmpty()) {
             viewPager.setOffscreenPageLimit(mFragments.size());
         }
+        viewPager.setPageTransformer(ExpressiveMotion.createExpressivePageTransformer());
         viewPager.setAdapter(new PagerAdapter(this, mFragments));
         viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override

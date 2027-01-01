@@ -76,7 +76,7 @@
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/progressbar"
-                    style="@style/Widget.VennyKT.LinearProgressIndicator"
+                    style="@style/Widget.VennyKT.LinearProgressIndicator.Wavy"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -106,6 +106,7 @@
             android:visibility="gone">
 
             <com.google.android.material.progressindicator.CircularProgressIndicator
+                style="@style/Widget.VennyKT.CircularProgressIndicator"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:indeterminate="true"

@@ -46,6 +46,11 @@
         <item name="indicatorColor">?attr/colorPrimary</item>
         <item name="trackColor">?attr/colorSurfaceContainerHighest</item>
     </style>
+    <style name="Widget.VennyKT.CircularProgressIndicator" parent="Widget.Material3Expressive.CircularProgressIndicator">
+        <item name="indicatorColor">?attr/colorPrimary</item>
+        <item name="trackColor">?attr/colorSurfaceContainerHighest</item>
+    </style>
+    <style name="Widget.VennyKT.AppBarLayout" parent="Widget.Material3Expressive.AppBarLayout" />
     <style name="Widget.VennyKT.Toolbar" parent="Widget.Material3Expressive.Toolbar.Surface" />
     <style name="Widget.VennyKT.Toolbar.OnSurface" parent="Widget.Material3Expressive.Toolbar.OnSurface" />
     <style name="Widget.VennyKT.FloatingActionButton" parent="Widget.Material3Expressive.FloatingActionButton" />

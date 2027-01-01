@@ -36,6 +36,7 @@ import com.venny.kerneltune.activities.BaseActivity;
 import com.venny.kerneltune.fragments.tools.downloads.AboutFragment;
 import com.venny.kerneltune.fragments.tools.downloads.DownloadKernelFragment;
 import com.venny.kerneltune.fragments.tools.downloads.FeaturesFragment;
+import com.venny.kerneltune.utils.ExpressiveMotion;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.tools.SupportedDownloads;
 
@@ -93,6 +94,7 @@ public class DownloadsActivity extends BaseActivity {
         if (!fragments.isEmpty()) {
             viewPager.setOffscreenPageLimit(fragments.size());
         }
+        viewPager.setPageTransformer(ExpressiveMotion.createExpressivePageTransformer());
         viewPager.setAdapter(new PagerAdapter(this, fragments));
 
         mTabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager,

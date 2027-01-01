@@ -9,6 +9,7 @@
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbarlayout"
+        style="@style/Widget.VennyKT.AppBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
@@ -30,6 +31,7 @@
             android:layout_height="wrap_content"
             android:background="?attr/colorSurface"
             app:tabGravity="fill"
+            app:tabIndicatorAnimationMode="elastic"
             app:tabIndicatorColor="?attr/colorPrimary"
             app:tabIndicatorFullWidth="false"
             app:tabMode="fixed"
