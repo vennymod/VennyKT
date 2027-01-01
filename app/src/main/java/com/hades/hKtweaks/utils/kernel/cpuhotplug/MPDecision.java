@@ -49,8 +49,13 @@ public class MPDecision {
         return Utils.isPropRunning(HOTPLUG_MPDEC);
     }
 
+    private static Boolean sSupported;
+
     public static boolean supported() {
-        return Utils.hasProp(HOTPLUG_MPDEC);
+        if (sSupported == null) {
+            sSupported = Utils.hasProp(HOTPLUG_MPDEC);
+        }
+        return sSupported;
     }
 
     private static void run(String command, String id, Context context) {

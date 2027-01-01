@@ -149,12 +149,12 @@ public class CoreCtl {
             AppSettings.saveCoreCtlMinCpusBig(min, context);
             CPUFreq.getInstance(context).mCoreCtlMinCpu = min;
         }
-        Control.runSetting(Control.write(String.valueOf(min), Utils.strFormat(PARENT + MIN_CPUS,
-                cpu)), category, Utils.strFormat(PARENT + MIN_CPUS, cpu), context);
+        Control.runSetting(Control.write(String.valueOf(min), PARENT + MIN_CPUS),
+                category, PARENT + MIN_CPUS, context);
     }
 
     public int getMinCpus(int core) {
-        return Utils.strToInt(Utils.readFile(Utils.strFormat(PARENT + MIN_CPUS, core)));
+        return Utils.strToInt(Utils.readFile(PARENT + MIN_CPUS));
     }
 
     public boolean hasMinCpus() {
@@ -162,7 +162,7 @@ public class CoreCtl {
     }
 
     public boolean hasMinCpus(int core) {
-        return Utils.existFile(Utils.strFormat(PARENT + MIN_CPUS, core));
+        return Utils.existFile(PARENT + MIN_CPUS);
     }
 
     public void enable(boolean enable, Context context) {

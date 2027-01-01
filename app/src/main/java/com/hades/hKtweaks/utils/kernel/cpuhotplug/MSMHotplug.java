@@ -69,6 +69,8 @@ public class MSMHotplug {
     private String SUSPEND_FREQ_FILE;
 
     private MSMHotplug() {
+        if (!Utils.existFile(HOTPLUG_MSM)) return;
+
         if (Utils.existFile(HOTPLUG_MSM_ENABLE)) {
             ENABLE_FILE = HOTPLUG_MSM_ENABLE;
         } else if (Utils.existFile(HOTPLUG_MSM_ENABLE_2)) {

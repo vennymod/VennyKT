@@ -250,6 +250,7 @@ public class MBHotplug {
     }
 
     public String getMBName(Context context) {
+        if (PARENT == null) return null;
         switch (PARENT) {
             case MSM_MPDECISION_HOTPLUG:
                 return context.getString(R.string.msm_mpdecision_hotplug);

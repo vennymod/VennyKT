@@ -77,10 +77,31 @@ public class IntelliPlug {
 
     private Boolean mUseVersion5;
     private boolean mHasInsanity;
+    private String mEnablePath;
+    private String mProfilePath;
+    private String mHysteresisPath;
+    private String mThresholdPath;
+    private String mScreenOffMaxPath;
+    private String mMinCpusOnlinePath;
 
     private IntelliPlug() {
-        if (Utils.existFile(HOTPLUG_INTELLI_PLUG)) mUseVersion5 = false;
-        else if (Utils.existFile(HOTPLUG_INTELLI_PLUG_5)) mUseVersion5 = true;
+        if (Utils.existFile(HOTPLUG_INTELLI_PLUG)) {
+            mUseVersion5 = false;
+            mEnablePath = HOTPLUG_INTELLI_PLUG_ENABLE;
+            mProfilePath = HOTPLUG_INTELLI_PLUG_PROFILE;
+            mHysteresisPath = HOTPLUG_INTELLI_PLUG_HYSTERESIS;
+            mThresholdPath = HOTPLUG_INTELLI_PLUG_THRESHOLD;
+            mScreenOffMaxPath = HOTPLUG_INTELLI_PLUG_SCREEN_OFF_MAX;
+            mMinCpusOnlinePath = MIN_ONLINE_CPUS;
+        } else if (Utils.existFile(HOTPLUG_INTELLI_PLUG_5)) {
+            mUseVersion5 = true;
+            mEnablePath = HOTPLUG_INTELLI_PLUG_5_ENABLE;
+            mProfilePath = HOTPLUG_INTELLI_PLUG_5_PROFILE;
+            mHysteresisPath = HOTPLUG_INTELLI_PLUG_5_HYSTERESIS;
+            mThresholdPath = HOTPLUG_INTELLI_PLUG_5_THRESHOLD;
+            mScreenOffMaxPath = HOTPLUG_INTELLI_PLUG_5_SCREEN_OFF_MAX;
+            mMinCpusOnlinePath = HOTPLUG_INTELLI_PLUG_5_MIN_CPUS_ONLINE;
+        }
         if (mUseVersion5 != null) {
             mHasInsanity = Utils.existFile(HOTPLUG_INTELLI_PLUG_INSANITY);
         }
@@ -182,18 +203,15 @@ public class IntelliPlug {
     }
 
     public void setIntelliPlugMinCpusOnline(int value, Context context) {
-        run(Control.write(String.valueOf(value), mUseVersion5 ? HOTPLUG_INTELLI_PLUG_5_MIN_CPUS_ONLINE
-                : MIN_ONLINE_CPUS), mUseVersion5 ? HOTPLUG_INTELLI_PLUG_5_MIN_CPUS_ONLINE
-                : MIN_ONLINE_CPUS, context);
+        run(Control.write(String.valueOf(value), mMinCpusOnlinePath), mMinCpusOnlinePath, context);
     }
 
     public int getIntelliPlugMinCpusOnline() {
-        return Utils.strToInt(Utils.readFile(mUseVersion5 ? HOTPLUG_INTELLI_PLUG_5_MIN_CPUS_ONLINE
-                : MIN_ONLINE_CPUS));
+        return Utils.strToInt(Utils.readFile(mMinCpusOnlinePath));
     }
 
     public boolean hasIntelliPlugMinCpusOnline() {
-        return Utils.existFile(mUseVersion5 ? HOTPLUG_INTELLI_PLUG_5_MIN_CPUS_ONLINE : MIN_ONLINE_CPUS);
+        return Utils.existFile(mMinCpusOnlinePath);
     }
 
     public void setIntelliPlugCpusBoosted(int value, Context context) {
@@ -235,65 +253,45 @@ public class IntelliPlug {
     }
 
     public void setIntelliPlugScreenOffMax(int position, Context context) {
-        String file = HOTPLUG_INTELLI_PLUG_SCREEN_OFF_MAX;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_SCREEN_OFF_MAX;
-
-        String command = position == 0 ? String.valueOf(1L << 32 - 1) : String.valueOf(
+        String command = position == 0 ? String.valueOf((1L << 32) - 1) : String.valueOf(
                 CPUFreq.getInstance(context).getFreqs().get(position - 1));
-        run(Control.write(command, file), file, context);
+        run(Control.write(command, mScreenOffMaxPath), mScreenOffMaxPath, context);
     }
 
     public int getIntelliPlugScreenOffMax() {
-        String file = HOTPLUG_INTELLI_PLUG_SCREEN_OFF_MAX;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_SCREEN_OFF_MAX;
-
-        String value = Utils.readFile(file);
-        if (value.equals(String.valueOf(1L << 32 - 1))
+        String value = Utils.readFile(mScreenOffMaxPath);
+        if (value.equals(String.valueOf((1L << 32) - 1))
                 || value.equals("0")) return 0;
         return CPUFreq.getInstance().getFreqs().indexOf(Utils.strToInt(value)) + 1;
     }
 
     public boolean hasIntelliPlugScreenOffMax() {
         if (CPUFreq.getInstance().hasMaxScreenOffFreq()) return false;
-        String file = HOTPLUG_INTELLI_PLUG_SCREEN_OFF_MAX;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_SCREEN_OFF_MAX;
-        return Utils.existFile(file);
+        return Utils.existFile(mScreenOffMaxPath);
     }
 
     public void setIntelliPlugThresold(int value, Context context) {
-        String file = HOTPLUG_INTELLI_PLUG_THRESHOLD;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_THRESHOLD;
-        run(Control.write(String.valueOf(value), file), file, context);
+        run(Control.write(String.valueOf(value), mThresholdPath), mThresholdPath, context);
     }
 
     public int getIntelliPlugThresold() {
-        String file = HOTPLUG_INTELLI_PLUG_THRESHOLD;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_THRESHOLD;
-        return Utils.strToInt(Utils.readFile(file));
+        return Utils.strToInt(Utils.readFile(mThresholdPath));
     }
 
     public boolean hasIntelliPlugThresold() {
-        String file = HOTPLUG_INTELLI_PLUG_THRESHOLD;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_THRESHOLD;
-        return Utils.existFile(file);
+        return Utils.existFile(mThresholdPath);
     }
 
     public void setIntelliPlugHysteresis(int value, Context context) {
-        String file = HOTPLUG_INTELLI_PLUG_HYSTERESIS;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_HYSTERESIS;
-        run(Control.write(String.valueOf(value), file), file, context);
+        run(Control.write(String.valueOf(value), mHysteresisPath), mHysteresisPath, context);
     }
 
     public int getIntelliPlugHysteresis() {
-        String file = HOTPLUG_INTELLI_PLUG_HYSTERESIS;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_HYSTERESIS;
-        return Utils.strToInt(Utils.readFile(file));
+        return Utils.strToInt(Utils.readFile(mHysteresisPath));
     }
 
     public boolean hasIntelliPlugHysteresis() {
-        String file = HOTPLUG_INTELLI_PLUG_HYSTERESIS;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_HYSTERESIS;
-        return Utils.existFile(file);
+        return Utils.existFile(mHysteresisPath);
     }
 
     public void enableIntelliPlugTouchBoost(boolean enable, Context context) {
@@ -322,15 +320,11 @@ public class IntelliPlug {
     }
 
     public void setIntelliPlugProfile(int value, Context context) {
-        String file = HOTPLUG_INTELLI_PLUG_PROFILE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_PROFILE;
-        run(Control.write(String.valueOf(value), file), file, context);
+        run(Control.write(String.valueOf(value), mProfilePath), mProfilePath, context);
     }
 
     public int getIntelliPlugProfile() {
-        String file = HOTPLUG_INTELLI_PLUG_PROFILE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_PROFILE;
-        return Utils.strToInt(Utils.readFile(file));
+        return Utils.strToInt(Utils.readFile(mProfilePath));
     }
 
     public List<String> getIntelliPlugProfileMenu(Context context) {
@@ -357,27 +351,19 @@ public class IntelliPlug {
     }
 
     public boolean hasIntelliPlugProfile() {
-        String file = HOTPLUG_INTELLI_PLUG_PROFILE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_PROFILE;
-        return Utils.existFile(file);
+        return Utils.existFile(mProfilePath);
     }
 
     public void enableIntelliPlug(boolean enable, Context context) {
-        String file = HOTPLUG_INTELLI_PLUG_ENABLE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_ENABLE;
-        run(Control.write(enable ? "1" : "0", file), file, context);
+        run(Control.write(enable ? "1" : "0", mEnablePath), mEnablePath, context);
     }
 
     public boolean isIntelliPlugEnabled() {
-        String file = HOTPLUG_INTELLI_PLUG_ENABLE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_ENABLE;
-        return Utils.readFile(file).equals("1");
+        return Utils.readFile(mEnablePath).equals("1");
     }
 
     public boolean hasIntelliPlugEnable() {
-        String file = HOTPLUG_INTELLI_PLUG_ENABLE;
-        if (mUseVersion5) file = HOTPLUG_INTELLI_PLUG_5_ENABLE;
-        return Utils.existFile(file);
+        return Utils.existFile(mEnablePath);
     }
 
     public boolean supported() {

@@ -336,7 +336,7 @@ public class AlucardHotplug {
     }
 
     public static int getAlucardHotplugRate_1_1() {
-        return Utils.strToInt(Utils.readFile(ALUCARD_HOTPLUG_LOAD_1_1));
+        return Utils.strToInt(Utils.readFile(ALUCARD_HOTPLUG_RATE_1_1));
     }
 
     public static boolean hasAlucardHotplugRate_1_1() {

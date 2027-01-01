@@ -114,10 +114,6 @@ public class ClusterHotplug {
         return Utils.readFile(CLUSTER_HOTPLUG_LOW_POWER_MODE).equals("1");
     }
 
-    public static int getClusterHotplugLowPowerMode() {
-        return Utils.strToInt(Utils.readFile(CLUSTER_HOTPLUG_LOW_POWER_MODE));
-    }
-
     public static boolean hasClusterHotplugLowPowerMode() {
         return Utils.existFile(CLUSTER_HOTPLUG_LOW_POWER_MODE);
     }

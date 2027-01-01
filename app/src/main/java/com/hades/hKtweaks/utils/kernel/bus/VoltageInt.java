@@ -23,11 +23,10 @@ import android.content.Context;
 
 import com.hades.hKtweaks.fragments.ApplyOnBootFragment;
 import com.hades.hKtweaks.utils.Utils;
+import com.hades.hKtweaks.utils.kernel.VoltageTables;
 import com.hades.hKtweaks.utils.root.Control;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -39,97 +38,49 @@ public class VoltageInt {
 
     public static final String VOLTAGE = "/sys/class/devfreq/17000020.devfreq_int/volt_table";
 
-    private static final HashMap<String, Boolean> sVoltages = new HashMap<>();
-    private static final HashMap<String, Integer> sOffset = new HashMap<>();
-    private static final HashMap<String, Integer> sOffsetFreq = new HashMap<>();
-    private static final HashMap<String, String> sSplitNewline = new HashMap<>();
-    private static final HashMap<String, String> sSplitLine = new HashMap<>();
-    private static final HashMap<String, Boolean> sAppend = new HashMap<>();
-
-    static {
-        sVoltages.put(VOLTAGE, false);
-
-        sOffsetFreq.put(VOLTAGE, 1000);
-
-        sOffset.put(VOLTAGE, 1000);
-
-        sSplitNewline.put(VOLTAGE, "\\r?\\n");
-
-        sSplitLine.put(VOLTAGE, " ");
-
-        sAppend.put(VOLTAGE, false);
-    }
+    private static final int OFFSET = 1000;
+    private static final int OFFSET_FREQ = 1000;
 
     private static String PATH;
+    private static boolean sChecked;
     private static String[] sFreqs;
 
     public static void setVoltage(String freq, String voltage, Context context) {
-        int position = getFreqs().indexOf(freq);
-        if (sAppend.get(PATH)) {
-            String command = "";
-            List<String> voltages = getVoltages();
-            for (int i = 0; i < voltages.size(); i++) {
-                if (i == position) {
-                    command += command.isEmpty() ? voltage : " " + voltage;
-                } else {
-                    command += command.isEmpty() ? voltages.get(i) : " " + voltages.get(i);
-                }
-            }
-            run(Control.write(command, PATH), PATH, context);
-        } else {
-            freq = String.valueOf(Utils.strToInt(freq) * sOffsetFreq.get(PATH));
-            String volt = String.valueOf((int)(Utils.strToFloat(voltage) * sOffset.get(PATH)));
-            run(Control.write(freq + " " + volt, PATH), PATH + freq, context);
-        }
+        if (!supported() || getFreqs() == null) return;
 
+        freq = String.valueOf(Utils.strToInt(freq) * OFFSET_FREQ);
+        String volt = String.valueOf((int) (Utils.strToFloat(voltage) * OFFSET));
+        run(Control.write(freq + " " + volt, PATH), PATH + freq, context);
     }
 
-    public static int getOffset () {
-        return sOffset.get(PATH);
+    public static int getOffset() {
+        return PATH != null ? OFFSET : 1;
     }
 
     public static List<String> getStockVoltages() {
-        String value = Utils.readFile(BACKUP);
-        if (!value.isEmpty()) {
-            String[] lines = value.split(sSplitNewline.get(PATH));
-            List<String> voltages = new ArrayList<>();
-            for (String line : lines) {
-                String[] voltageLine = line.split(sSplitLine.get(PATH));
-                if (voltageLine.length > 1) {
-                    voltages.add(String.valueOf(Utils.strToFloat(voltageLine[1].trim()) / sOffset.get(PATH)));
-                }
-            }
-            return voltages;
+        if (!supported()) return null;
+
+        String value = VoltageTables.readFile(BACKUP);
+        if (value == null || value.isEmpty()) {
+            value = VoltageTables.readFile(PATH);
         }
-        return null;
+        return VoltageTables.parseTableColumn(value, 1, getOffset());
     }
 
     public static List<String> getVoltages() {
-        String value = Utils.readFile(PATH);
-        if (!value.isEmpty()) {
-            String[] lines = value.split(sSplitNewline.get(PATH));
-            List<String> voltages = new ArrayList<>();
-            for (String line : lines) {
-                String[] voltageLine = line.split(sSplitLine.get(PATH));
-                if (voltageLine.length > 1) {
-                    voltages.add(String.valueOf(Utils.strToFloat(voltageLine[1].trim()) / sOffset.get(PATH)));
-                }
-            }
-            return voltages;
-        }
-        return null;
+        if (!supported()) return null;
+
+        return VoltageTables.parseTableColumn(VoltageTables.readFile(PATH), 1, getOffset());
     }
 
     public static List<String> getFreqs() {
+        if (!supported()) return null;
+
         if (sFreqs == null) {
-            String value = Utils.readFile(PATH);
-            if (!value.isEmpty()) {
-                String[] lines = value.split(sSplitNewline.get(PATH));
-                sFreqs = new String[lines.length];
-                for (int i = 0; i < sFreqs.length; i++) {
-                    sFreqs[i] = String.valueOf(Utils.strToInt(lines[i]
-                            .split(sSplitLine.get(PATH))[0].trim()) / sOffsetFreq.get(PATH));
-                }
+            List<String> freqs = VoltageTables.parseFrequencyColumn(
+                    VoltageTables.readFile(PATH), OFFSET_FREQ);
+            if (freqs != null) {
+                sFreqs = freqs.toArray(new String[0]);
             }
         }
         if (sFreqs == null) return null;
@@ -137,13 +88,16 @@ public class VoltageInt {
     }
 
     public static boolean supported() {
-        if (PATH != null) return true;
-        for (String path : sVoltages.keySet()) {
-            if (Utils.existFile(path)) {
-                PATH = path;
-            }
+        if (!sChecked) {
+            sChecked = true;
+            PATH = VoltageTables.findDevfreqVoltageTable(VOLTAGE, "int");
         }
         return PATH != null;
+    }
+
+    public static String getPath() {
+        supported();
+        return PATH;
     }
 
     private static void run(String command, String id, Context context) {
