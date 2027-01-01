@@ -47,6 +47,7 @@ public class SwitchView extends RecyclerViewItem {
     private CharSequence mSummaryOffText;
     private boolean mChecked;
     private boolean mEnabled = true;
+    private boolean mUpdatingFromCode;
     private float mAlpha = 1f;
     private View mView;
 
@@ -71,6 +72,9 @@ public class SwitchView extends RecyclerViewItem {
 
         mView.setOnClickListener(v -> mSwitcher.setChecked(!mChecked));
         mSwitcher.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (mUpdatingFromCode) {
+                return;
+            }
             mChecked = isChecked;
             updateSummary();
             for (OnSwitchListener onSwitchListener : mOnSwitchListeners) {
@@ -157,7 +161,11 @@ public class SwitchView extends RecyclerViewItem {
         updateSummary();
         if (mView != null) mView.setEnabled(mEnabled);
         if (mSwitcher != null) {
-            mSwitcher.setChecked(mChecked);
+            if (mSwitcher.isChecked() != mChecked) {
+                mUpdatingFromCode = true;
+                mSwitcher.setChecked(mChecked);
+                mUpdatingFromCode = false;
+            }
             mSwitcher.setEnabled(mEnabled);
             mSwitcher.setAlpha(mAlpha);
         }

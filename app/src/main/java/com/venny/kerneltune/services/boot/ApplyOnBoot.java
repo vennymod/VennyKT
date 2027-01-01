@@ -50,6 +50,8 @@ import com.venny.kerneltune.utils.root.RootUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Created by willi on 24.11.17.
@@ -58,6 +60,22 @@ import java.util.List;
 public class ApplyOnBoot {
 
     private static volatile boolean sCancel;
+    private static final AtomicInteger sAppliedGeneration = new AtomicInteger();
+    private static final CopyOnWriteArrayList<Runnable> sCompleteListeners = new CopyOnWriteArrayList<>();
+
+    public static int getAppliedGeneration() {
+        return sAppliedGeneration.get();
+    }
+
+    public static void addOnCompleteListener(Runnable listener) {
+        if (listener != null && !sCompleteListeners.contains(listener)) {
+            sCompleteListeners.add(listener);
+        }
+    }
+
+    public static void removeOnCompleteListener(Runnable listener) {
+        sCompleteListeners.remove(listener);
+    }
 
     public interface ApplyOnBootListener {
         void onFinish();
@@ -232,6 +250,13 @@ public class ApplyOnBoot {
 
             su.runCommand("setprop vennykt.applied_onboot 1");
             su.close();
+
+            sAppliedGeneration.incrementAndGet();
+            handler.post(() -> {
+                for (Runnable completeListener : sCompleteListeners) {
+                    completeListener.run();
+                }
+            });
 
             if (toast) {
                 handler.post(() -> Utils.toast(R.string.apply_on_boot_complete, service));

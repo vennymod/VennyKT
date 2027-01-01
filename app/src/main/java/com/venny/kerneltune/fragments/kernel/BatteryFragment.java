@@ -58,6 +58,7 @@ public class BatteryFragment extends RecyclerViewFragment {
     private StatsView mTemp;
     private StatsView mStatus;
     private StatsView mHealth;
+    private SwitchView mDisableCharging;
 
     private volatile int mBatteryLevel;
     private volatile int mBatteryVoltage;
@@ -68,6 +69,7 @@ public class BatteryFragment extends RecyclerViewFragment {
     private volatile double mBatteryTemp;
     private volatile String mBatteryStatus;
     private volatile String mBatteryHealth;
+    private volatile boolean mDisableChargingState;
     private int mLastLevel = Integer.MIN_VALUE;
     private int mLastVoltage = Integer.MIN_VALUE;
     private int mLastCurrent = Integer.MIN_VALUE;
@@ -77,6 +79,7 @@ public class BatteryFragment extends RecyclerViewFragment {
     private double mLastTemp = Double.NaN;
     private String mLastStatus;
     private String mLastHealth;
+    private Boolean mLastDisableCharging;
     private String mMahUnit;
     private String mMvUnit;
     private String mMaUnit;
@@ -232,11 +235,17 @@ public class BatteryFragment extends RecyclerViewFragment {
 
         if (mBattery.hasDisableCharging()) {
             SwitchView disableCharging = new SwitchView();
+            mDisableCharging = disableCharging;
+            mDisableChargingState = mBattery.isDisableChargingEnabled();
+            mLastDisableCharging = mDisableChargingState;
             disableCharging.setTitle(getString(R.string.disable_charging));
             disableCharging.setSummary(getString(R.string.disable_charging_summary));
-            disableCharging.setChecked(mBattery.isDisableChargingEnabled());
-            disableCharging.addOnSwitchListener((switchView, isChecked)
-                    -> mBattery.enableDisableCharging(isChecked, getActivity()));
+            disableCharging.setChecked(mDisableChargingState);
+            disableCharging.addOnSwitchListener((switchView, isChecked) -> {
+                mDisableChargingState = isChecked;
+                mLastDisableCharging = isChecked;
+                mBattery.enableDisableCharging(isChecked, getActivity());
+            });
 
             disableChargingCard.addItem(disableCharging);
 
@@ -738,6 +747,9 @@ public class BatteryFragment extends RecyclerViewFragment {
         mBatteryCapacity = Battery.getCapacity() + mMahUnit;
         mBatteryStatus = Battery.getStatus(context);
         mBatteryHealth = Battery.getHealthValue();
+        if (mBattery != null && mBattery.hasDisableCharging()) {
+            mDisableChargingState = mBattery.isDisableChargingEnabled();
+        }
     }
 
     @Override
@@ -779,6 +791,11 @@ public class BatteryFragment extends RecyclerViewFragment {
                 && !Objects.equals(mLastHealth, mBatteryHealth)) {
             mLastHealth = mBatteryHealth;
             mHealth.setStat(mBatteryHealth);
+        }
+        if (mDisableCharging != null
+                && (mLastDisableCharging == null || mLastDisableCharging != mDisableChargingState)) {
+            mLastDisableCharging = mDisableChargingState;
+            mDisableCharging.setChecked(mDisableChargingState);
         }
     }
 

@@ -66,6 +66,7 @@ import com.venny.kerneltune.activities.NavigationActivity;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.fragments.BaseFragment;
 import com.venny.kerneltune.fragments.LoadingFragment;
+import com.venny.kerneltune.services.boot.ApplyOnBoot;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.ExpressiveMotion;
 import com.venny.kerneltune.utils.Utils;
@@ -153,6 +154,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private Bundle mPendingSavedInstanceState;
     private Runnable mPendingIdleAction;
     private Runnable mOffscreenPreloadRunnable;
+    private int mLoadedApplyOnBootGeneration = ApplyOnBoot.getAppliedGeneration();
+    private final Runnable mApplyOnBootCompleteListener = this::onApplyOnBootComplete;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -353,9 +356,11 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         mPendingSavedInstanceState = null;
 
         if (itemsSize() == 0) {
-            mLoader = new LoaderTask(this, savedInstanceState);
+            mLoadedApplyOnBootGeneration = ApplyOnBoot.getAppliedGeneration();
+            mLoader = new LoaderTask(this, savedInstanceState, true, false);
             mLoader.execute();
         } else {
+            mLoadedApplyOnBootGeneration = ApplyOnBoot.getAppliedGeneration();
             showProgress();
             init();
             if (mViewLayoutFinished) {
@@ -367,13 +372,38 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
     }
 
-    private void deliverLoadedItems(List<RecyclerViewItem> items, @Nullable Bundle savedInstanceState) {
+    private void onApplyOnBootComplete() {
+        int latestGeneration = ApplyOnBoot.getAppliedGeneration();
+        if (!isAdded() || getView() != mRootView || !mInitialLoadStarted
+                || isForeground() || mApplyOnBootFragment == null
+                || mLoader != null || mReloader != null
+                || mLoadedApplyOnBootGeneration == latestGeneration) {
+            return;
+        }
+        mLoadedApplyOnBootGeneration = latestGeneration;
+        runWhenPagerIdle(() -> {
+            if (isAdded() && getView() == mRootView && mLoader == null && mReloader == null) {
+                mLoader = new LoaderTask(this, null, false, true);
+                mLoader.execute();
+            }
+        });
+    }
+
+    private void deliverLoadedItems(List<RecyclerViewItem> items, @Nullable Bundle savedInstanceState,
+                                    boolean replaceExisting) {
         if (!isAdded() || getView() != mRootView) {
             return;
         }
-        appendItems(items);
-        hideProgress(savedInstanceState == null && isResumed());
-        postInit();
+        if (replaceExisting) {
+            clearItems();
+            appendItems(items);
+            postInit();
+            adjustScrollPosition();
+        } else {
+            appendItems(items);
+            hideProgress(savedInstanceState == null && isResumed());
+            postInit();
+        }
         mLoader = null;
     }
 
@@ -452,16 +482,23 @@ public abstract class RecyclerViewFragment extends BaseFragment {
 
         private final WeakReference<RecyclerViewFragment> mRefFragment;
         private final Bundle mSavedInstanceState;
+        private final boolean mRunInit;
+        private final boolean mReplaceExisting;
         private volatile boolean mCancelled;
         private Future<?> mFuture;
 
-        private LoaderTask(RecyclerViewFragment fragment, Bundle savedInstanceState) {
+        private LoaderTask(RecyclerViewFragment fragment, Bundle savedInstanceState,
+                           boolean runInit, boolean replaceExisting) {
             mRefFragment = new WeakReference<>(fragment);
             mSavedInstanceState = savedInstanceState;
+            mRunInit = runInit;
+            mReplaceExisting = replaceExisting;
         }
 
         private void execute() {
-            onPreExecute();
+            if (mRunInit) {
+                onPreExecute();
+            }
             mFuture = sExecutor.submit(() -> {
                 List<RecyclerViewItem> items = doInBackground();
                 if (!mCancelled) {
@@ -515,7 +552,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             }
 
             fragment.runWhenPagerIdle(() ->
-                    fragment.deliverLoadedItems(recyclerViewItems, mSavedInstanceState));
+                    fragment.deliverLoadedItems(recyclerViewItems, mSavedInstanceState, mReplaceExisting));
         }
     }
 
@@ -1324,6 +1361,18 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        ApplyOnBoot.addOnCompleteListener(mApplyOnBootCompleteListener);
+    }
+
+    @Override
+    public void onStop() {
+        ApplyOnBoot.removeOnCompleteListener(mApplyOnBootCompleteListener);
+        super.onStop();
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (!mInitialLoadStarted && mRootView != null) {
@@ -1332,6 +1381,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
                 mOffscreenPreloadRunnable = null;
             }
             runWhenPagerIdle(() -> startInitialLoad(mPendingSavedInstanceState));
+        } else {
+            onApplyOnBootComplete();
         }
         if (hasPeriodicRefresh() && mPoolExecutor == null) {
             mPoolExecutor = new ScheduledThreadPoolExecutor(1);
