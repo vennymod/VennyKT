@@ -62,6 +62,7 @@ public final class ExpressiveMotion {
         view.setAlpha(0f);
         view.animate()
                 .alpha(1f)
+                .withLayer()
                 .setDuration(getMediumDuration(view.getContext()))
                 .setInterpolator(getEmphasizedDecelerate(view.getContext()))
                 .start();
@@ -80,6 +81,7 @@ public final class ExpressiveMotion {
         view.animate()
                 .alpha(1f)
                 .translationY(0f)
+                .withLayer()
                 .setStartDelay(startDelayMs)
                 .setDuration(getMediumDuration(view.getContext()))
                 .setInterpolator(getEmphasizedDecelerate(view.getContext()))

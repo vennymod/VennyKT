@@ -90,6 +90,7 @@ import java.util.concurrent.TimeUnit;
 public abstract class RecyclerViewFragment extends BaseFragment {
 
     private static final long PAGE_ROOT_COMMAND_TIMEOUT_MS = 10_000;
+    private static final long OFFSCREEN_PRELOAD_DELAY_MS = 180;
 
     static final ExecutorService sExecutor = Executors.newFixedThreadPool(
             Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
@@ -146,6 +147,12 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private int mBaseRecyclerBottomPadding;
     private int mBaseBottomFabMargin;
     private int mTopBarOverlap;
+
+    private boolean mInitialLoadStarted;
+    private boolean mViewLayoutFinished;
+    private Bundle mPendingSavedInstanceState;
+    private Runnable mPendingIdleAction;
+    private Runnable mOffscreenPreloadRunnable;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -275,18 +282,103 @@ public abstract class RecyclerViewFragment extends BaseFragment {
 
         resizeBanner();
 
+        mInitialLoadStarted = false;
+        mViewLayoutFinished = false;
+        mPendingSavedInstanceState = savedInstanceState;
+        scheduleInitialLoad(savedInstanceState);
+
+        return mRootView;
+    }
+
+    private boolean isPagerScrolling() {
+        Activity activity = getActivity();
+        return activity instanceof NavigationActivity
+                && ((NavigationActivity) activity).isPagerScrolling();
+    }
+
+    private boolean isCurrentPage() {
+        Activity activity = getActivity();
+        return !(activity instanceof NavigationActivity)
+                || ((NavigationActivity) activity).isCurrentFragmentClass(getClass());
+    }
+
+    private void cancelPendingIdleAction() {
+        if (mPendingIdleAction != null) {
+            Activity activity = getActivity();
+            if (activity instanceof NavigationActivity) {
+                ((NavigationActivity) activity).cancelPagerIdleAction(mPendingIdleAction);
+            }
+            mPendingIdleAction = null;
+        }
+    }
+
+    private void runWhenPagerIdle(Runnable action) {
+        cancelPendingIdleAction();
+        Activity activity = getActivity();
+        if (activity instanceof NavigationActivity && ((NavigationActivity) activity).isPagerScrolling()) {
+            NavigationActivity nav = (NavigationActivity) activity;
+            Runnable guarded = () -> {
+                mPendingIdleAction = null;
+                if (isAdded() && getView() == mRootView) {
+                    action.run();
+                }
+            };
+            mPendingIdleAction = guarded;
+            nav.runWhenPagerIdle(guarded);
+        } else {
+            action.run();
+        }
+    }
+
+    private void scheduleInitialLoad(@Nullable Bundle savedInstanceState) {
+        if (isCurrentPage()) {
+            runWhenPagerIdle(() -> startInitialLoad(savedInstanceState));
+        } else if (mHandler != null) {
+            mOffscreenPreloadRunnable = () -> {
+                mOffscreenPreloadRunnable = null;
+                runWhenPagerIdle(() -> startInitialLoad(savedInstanceState));
+            };
+            mHandler.postDelayed(mOffscreenPreloadRunnable, OFFSCREEN_PRELOAD_DELAY_MS);
+        } else {
+            startInitialLoad(savedInstanceState);
+        }
+    }
+
+    private void startInitialLoad(@Nullable Bundle savedInstanceState) {
+        if (mInitialLoadStarted || !isAdded() || getView() != mRootView) {
+            return;
+        }
+        mInitialLoadStarted = true;
+        mOffscreenPreloadRunnable = null;
+        mPendingSavedInstanceState = null;
+
         if (itemsSize() == 0) {
             mLoader = new LoaderTask(this, savedInstanceState);
             mLoader.execute();
         } else {
             showProgress();
             init();
+            if (mViewLayoutFinished) {
+                syncHeaderChrome();
+            }
             hideProgress();
             postInit();
             adjustScrollPosition();
         }
+    }
 
-        return mRootView;
+    private void deliverLoadedItems(List<RecyclerViewItem> items, @Nullable Bundle savedInstanceState) {
+        if (!isAdded() || getView() != mRootView) {
+            return;
+        }
+        appendItems(items);
+        hideProgress();
+        postInit();
+        if (savedInstanceState == null && isResumed()) {
+            ExpressiveMotion.reveal(mRecyclerView, 0);
+            ExpressiveMotion.fadeIn(mViewPagerParent);
+        }
+        mLoader = null;
     }
 
     private void clearChildBannerFragments() {
@@ -398,6 +490,9 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             if (fragment != null) {
                 fragment.showProgress();
                 fragment.init();
+                if (fragment.mViewLayoutFinished) {
+                    fragment.syncHeaderChrome();
+                }
             }
         }
 
@@ -423,14 +518,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
                 return;
             }
 
-            fragment.appendItems(recyclerViewItems);
-            fragment.hideProgress();
-            fragment.postInit();
-            if (mSavedInstanceState == null) {
-                ExpressiveMotion.reveal(fragment.mRecyclerView, 0);
-                ExpressiveMotion.fadeIn(fragment.mViewPagerParent);
-            }
-            fragment.mLoader = null;
+            fragment.runWhenPagerIdle(() ->
+                    fragment.deliverLoadedItems(recyclerViewItems, mSavedInstanceState));
         }
     }
 
@@ -480,9 +569,12 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         if (!isAdded() || mRootView == null) {
             return;
         }
+        mViewLayoutFinished = true;
 
-        syncApplyOnBootCard();
-        setupBannerViewPager();
+        if (mInitialLoadStarted) {
+            syncApplyOnBootCard();
+            setupBannerViewPager();
+        }
 
         if (hideBanner()) {
             if (showTopFab() && mTopFab != null) {
@@ -494,6 +586,15 @@ public abstract class RecyclerViewFragment extends BaseFragment {
             }
         }
 
+        updateHeaderLayout();
+    }
+
+    private void syncHeaderChrome() {
+        if (!isAdded() || mRootView == null) {
+            return;
+        }
+        syncApplyOnBootCard();
+        setupBannerViewPager();
         updateHeaderLayout();
     }
 
@@ -521,6 +622,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         }
         adjustScrollPosition();
     }
+
     private void syncApplyOnBootCard() {
         if (mApplyOnBootContainer == null) {
             return;
@@ -1186,11 +1288,16 @@ public abstract class RecyclerViewFragment extends BaseFragment {
 
     @Override
     public void onDestroyView() {
+        cancelPendingIdleAction();
         detachTabIndicator();
         cancelPageLoaders();
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
+        mOffscreenPreloadRunnable = null;
+        mInitialLoadStarted = false;
+        mViewLayoutFinished = false;
+        mPendingSavedInstanceState = null;
         mLastHeaderHeight = -1;
         mTopBarOverlap = 0;
         mBannerStub = null;
@@ -1210,6 +1317,13 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (!mInitialLoadStarted && mRootView != null) {
+            if (mHandler != null && mOffscreenPreloadRunnable != null) {
+                mHandler.removeCallbacks(mOffscreenPreloadRunnable);
+                mOffscreenPreloadRunnable = null;
+            }
+            runWhenPagerIdle(() -> startInitialLoad(mPendingSavedInstanceState));
+        }
         if (hasPeriodicRefresh() && mPoolExecutor == null) {
             mPoolExecutor = new ScheduledThreadPoolExecutor(1);
             mPoolExecutor.scheduleWithFixedDelay(mScheduler, 1, 2, TimeUnit.SECONDS);
@@ -1243,7 +1357,7 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         Activity activity = getActivity();
         if (activity == null) return;
         activity.runOnUiThread(() -> {
-            if (isAdded()) {
+            if (isAdded() && !isPagerScrolling()) {
                 refresh();
             }
         });

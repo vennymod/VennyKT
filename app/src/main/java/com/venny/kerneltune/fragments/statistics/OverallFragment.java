@@ -541,7 +541,7 @@ public class OverallFragment extends RecyclerViewFragment {
             super.onResume();
             if (mPollExecutor == null) {
                 mPollExecutor = new ScheduledThreadPoolExecutor(1);
-                mPollExecutor.scheduleAtFixedRate(this::pollCpuUsage, 0, 1, TimeUnit.SECONDS);
+                mPollExecutor.scheduleAtFixedRate(this::pollCpuUsage, 400, 1500, TimeUnit.MILLISECONDS);
             }
         }
 
@@ -582,6 +582,11 @@ public class OverallFragment extends RecyclerViewFragment {
 
         private void applySnapshot(CpuSnapshot snapshot) {
             if (!isAdded() || mUsages == null || snapshot.usages == null) return;
+            Activity activity = getActivity();
+            if (activity instanceof com.venny.kerneltune.activities.NavigationActivity
+                    && ((com.venny.kerneltune.activities.NavigationActivity) activity).isPagerScrolling()) {
+                return;
+            }
             String mhz = mMhzUnit != null ? mMhzUnit : getString(R.string.mhz);
             for (int i = 0; i < mUsages.size() && i < snapshot.freqs.length; i++) {
                 CoreViews core = mUsages.get(i);

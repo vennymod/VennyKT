@@ -188,6 +188,9 @@ public class NavigationActivity extends BaseActivity
     private boolean mIgnorePageCallback;
     private Runnable mPendingDrawerNavRunnable;
     private boolean mShortcutsDirty;
+    private int mPagerScrollState = ViewPager2.SCROLL_STATE_IDLE;
+    private final List<Runnable> mPagerIdleActions = new ArrayList<>();
+    private boolean mPendingSaveOpened;
 
     private long mLastTimeBackbuttonPressed;
     private boolean mFragmentsComplete;
@@ -220,6 +223,26 @@ public class NavigationActivity extends BaseActivity
 
     public boolean usesFixedNavigationAppBar() {
         return mUseTopTabs;
+    }
+
+    public boolean isPagerScrolling() {
+        return mUseTopTabs && mPagerScrollState != ViewPager2.SCROLL_STATE_IDLE;
+    }
+
+    public boolean isCurrentFragmentClass(Class<? extends Fragment> cls) {
+        return !mUseTopTabs || cls == null || cls.equals(mActualFragments.get(mSelection));
+    }
+
+    public void runWhenPagerIdle(Runnable action) {
+        if (!isPagerScrolling()) {
+            action.run();
+        } else {
+            mPagerIdleActions.add(action);
+        }
+    }
+
+    public void cancelPagerIdleAction(Runnable action) {
+        mPagerIdleActions.remove(action);
     }
 
     @Override
@@ -628,6 +651,14 @@ public class NavigationActivity extends BaseActivity
 
         mPagerAdapter = new NavigationPagerAdapter(this);
         mViewPager.setAdapter(mPagerAdapter);
+        mViewPager.setOffscreenPageLimit(1);
+        View pagerChild = mViewPager.getChildAt(0);
+        if (pagerChild instanceof androidx.recyclerview.widget.RecyclerView) {
+            androidx.recyclerview.widget.RecyclerView pagerRecycler =
+                    (androidx.recyclerview.widget.RecyclerView) pagerChild;
+            pagerRecycler.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            pagerRecycler.setItemViewCacheSize(2);
+        }
         mViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
@@ -636,10 +667,32 @@ public class NavigationActivity extends BaseActivity
                 }
                 NavigationFragment item = mPagerItems.get(position);
                 mSelection = item.mId;
-                AppSettings.saveFragmentOpened(item.mFragmentClass,
-                        AppSettings.getFragmentOpened(item.mFragmentClass, NavigationActivity.this) + 1,
-                        NavigationActivity.this);
+                mPendingSaveOpened = true;
                 mShortcutsDirty = true;
+            }
+
+            @Override
+            public void onPageScrollStateChanged(int state) {
+                mPagerScrollState = state;
+                if (state == ViewPager2.SCROLL_STATE_IDLE) {
+                    if (mPendingSaveOpened) {
+                        mPendingSaveOpened = false;
+                        Class<? extends Fragment> cls = mActualFragments.get(mSelection);
+                        if (cls != null) {
+                            AppSettings.saveFragmentOpened(cls,
+                                    AppSettings.getFragmentOpened(cls, NavigationActivity.this) + 1,
+                                    NavigationActivity.this);
+                        }
+                    }
+                    if (!mPagerIdleActions.isEmpty()) {
+                        List<Runnable> pending = new ArrayList<>(mPagerIdleActions);
+                        mPagerIdleActions.clear();
+                        for (Runnable action : pending) {
+                            if (isFinishing() || isDestroyed()) break;
+                            action.run();
+                        }
+                    }
+                }
             }
         });
 
@@ -967,6 +1020,7 @@ public class NavigationActivity extends BaseActivity
             mPendingDrawerNavRunnable = null;
         }
         mMainHandler.removeCallbacksAndMessages(null);
+        mPagerIdleActions.clear();
         if (mTabLayoutMediator != null) {
             mTabLayoutMediator.detach();
             mTabLayoutMediator = null;
