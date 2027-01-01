@@ -33,7 +33,7 @@ public class AppUpdater implements IAppUpdater {
         this.display = Display.DIALOG;
         this.updateFrom = UpdateFrom.JSON;
         this.showAppUpdated = false;
-        this.iconResId = R.drawable.ic_stat_name;
+        this.iconResId = R.drawable.ic_stat_vennykt;
 
         this.titleUpdate = context.getResources().getString(R.string.appupdater_update_available);
         this.titleNoUpdate = context.getResources().getString(R.string.appupdater_update_not_available);

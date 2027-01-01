@@ -18,7 +18,7 @@ public class AppUpdaterTask {
             new AppUpdater(context)
                     .setDisplay(Display.NOTIFICATION)
                     .setUpdateFrom(UpdateFrom.JSON)
-                    .setIcon(R.drawable.logo)
+                    .setIcon(R.drawable.ic_stat_vennykt)
                     .setUpdateJSON(context.getString(R.string.appupdater_json))
                     .start();
         }
