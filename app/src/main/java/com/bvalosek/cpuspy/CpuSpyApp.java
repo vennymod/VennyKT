@@ -11,8 +11,8 @@ package com.bvalosek.cpuspy;
 import android.content.Context;
 import android.util.SparseArray;
 
-import com.hades.hKtweaks.utils.AppSettings;
-import com.hades.hKtweaks.utils.Utils;
+import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.Utils;
 
 /**
  * main application class

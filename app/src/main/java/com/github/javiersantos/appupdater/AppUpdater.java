@@ -12,7 +12,7 @@ import com.github.javiersantos.appupdater.enums.AppUpdaterError;
 import com.github.javiersantos.appupdater.enums.Display;
 import com.github.javiersantos.appupdater.enums.UpdateFrom;
 import com.github.javiersantos.appupdater.objects.Update;
-import com.hades.hKtweaks.R;
+import com.venny.kerneltune.R;
 
 public class AppUpdater implements IAppUpdater {
     private final Context context;

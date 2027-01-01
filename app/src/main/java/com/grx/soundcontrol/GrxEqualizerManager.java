@@ -13,10 +13,10 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-import com.hades.hKtweaks.R;
-import com.hades.hKtweaks.utils.AppSettings;
-import com.hades.hKtweaks.utils.kernel.sound.MoroSound;
-import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
+import com.venny.kerneltune.R;
+import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.kernel.sound.MoroSound;
+import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 
 import java.util.ArrayList;
 import java.util.List;

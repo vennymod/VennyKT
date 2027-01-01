@@ -18,8 +18,8 @@ import android.text.TextUtils;
 import com.github.javiersantos.appupdater.enums.UpdateFrom;
 import com.github.javiersantos.appupdater.objects.Update;
 import com.github.javiersantos.appupdater.objects.Version;
-import com.hades.hKtweaks.R;
-import com.hades.hKtweaks.utils.Utils;
+import com.venny.kerneltune.R;
+import com.venny.kerneltune.utils.Utils;
 
 import java.io.File;
 import java.net.MalformedURLException;
@@ -141,7 +141,7 @@ class UtilsLibrary {
     private static void openNewVersion(Context context, File file) {
         Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
         intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        Uri uriFile = FileProvider.getUriForFile(context, "com.hades.hKtweaks.provider", file);
+        Uri uriFile = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", file);
         intent.setDataAndType(uriFile, "application/vnd.android.package-archive");
         Intent chooser = Intent.createChooser(intent, "Open_Apk");
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

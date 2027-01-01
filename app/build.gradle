@@ -3,7 +3,7 @@ apply plugin: 'com.android.application'
 android {
     compileSdk 35
     defaultConfig {
-        applicationId 'com.hades.hKtweaks'
+        applicationId 'com.venny.kerneltune'
         minSdk 29
         targetSdk 35
         versionCode 224
@@ -38,10 +38,10 @@ android {
     lint {
         abortOnError false
     }
-    namespace 'com.hades.hKtweaks'
+    namespace 'com.venny.kerneltune'
     android.applicationVariants.all { final variant ->
         variant.outputs.all {
-            outputFileName = "hKtweaks_v${variant.versionName}.apk"
+            outputFileName = "VennyKT_v${variant.versionName}.apk"
         }
     }
 }

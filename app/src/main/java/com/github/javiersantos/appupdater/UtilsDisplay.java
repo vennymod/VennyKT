@@ -10,7 +10,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.core.app.NotificationCompat;
 import androidx.appcompat.app.AlertDialog;
 
-import com.hades.hKtweaks.R;
+import com.venny.kerneltune.R;
 
 import java.net.URL;
 

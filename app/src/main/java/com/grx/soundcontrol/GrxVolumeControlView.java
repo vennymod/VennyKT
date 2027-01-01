@@ -19,7 +19,7 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 
-import com.hades.hKtweaks.R;
+import com.venny.kerneltune.R;
 
 public class GrxVolumeControlView extends View {
 

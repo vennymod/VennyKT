@@ -30,7 +30,7 @@ import android.util.AttributeSet;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.hades.hKtweaks.R;
+import com.venny.kerneltune.R;
 
 
 public class GrxVolumeItemController extends LinearLayout implements GrxVolumeControlView.onProgressChangedListener{

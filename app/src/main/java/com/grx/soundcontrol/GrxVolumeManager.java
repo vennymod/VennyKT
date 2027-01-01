@@ -10,10 +10,10 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import com.google.android.material.button.MaterialButton;
-import com.hades.hKtweaks.utils.AppSettings;
-import com.hades.hKtweaks.utils.kernel.sound.MoroSound;
-import com.hades.hKtweaks.views.recyclerview.RecyclerViewItem;
-import com.hades.hKtweaks.R;
+import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.kernel.sound.MoroSound;
+import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
+import com.venny.kerneltune.R;
 
 import static android.view.View.GONE;
 
