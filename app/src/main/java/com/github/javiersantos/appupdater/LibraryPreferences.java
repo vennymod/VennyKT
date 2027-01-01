@@ -22,7 +22,7 @@ class LibraryPreferences {
 
     public void setAppUpdaterShow(Boolean res) {
         editor.putBoolean(KeyAppUpdaterShow, res);
-        editor.commit();
+        editor.apply();
     }
 
     public Integer getSuccessfulChecks() {
@@ -31,7 +31,7 @@ class LibraryPreferences {
 
     public void setSuccessfulChecks(Integer checks) {
         editor.putInt(KeySuccessfulChecks, checks);
-        editor.commit();
+        editor.apply();
     }
 
 }

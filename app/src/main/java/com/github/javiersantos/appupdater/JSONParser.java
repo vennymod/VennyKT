@@ -13,18 +13,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
 class JSONParser {
-    private final URL jsonUrl;
-
+    private static final int TIMEOUT_MS = 10_000;
     private static final String KEY_LATEST_VERSION = "latestVersion";
     private static final String KEY_LATEST_VERSION_CODE = "latestVersionCode";
     private static final String KEY_RELEASE_NOTES = "releaseNotes";
     private static final String KEY_URL = "url";
+
+    private final URL jsonUrl;
 
     public JSONParser(String url) {
         try {
@@ -32,11 +33,9 @@ class JSONParser {
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);
         }
-
     }
 
-    public Update parse(){
-
+    public Update parse() {
         try {
             JSONObject json = readJsonFromUrl();
             Update update = new Update();
@@ -47,13 +46,13 @@ class JSONParser {
                 StringBuilder builder = new StringBuilder();
                 for (int i = 0; i < releaseArr.length(); ++i) {
                     builder.append(releaseArr.getString(i).trim());
-                    if (i != releaseArr.length() - 1)
-                        builder.append(System.getProperty("line.separator"));
+                    if (i != releaseArr.length() - 1) {
+                        builder.append(System.lineSeparator());
+                    }
                 }
                 update.setReleaseNotes(builder.toString());
             }
-            URL url = new URL(json.getString(KEY_URL).trim());
-            update.setUrlToDownload(url);
+            update.setUrlToDownload(new URL(json.getString(KEY_URL).trim()));
             return update;
         } catch (IOException e) {
             Log.e("AppUpdater", "The server is down or there isn't an active Internet connection.", e);
@@ -64,25 +63,25 @@ class JSONParser {
         return null;
     }
 
-
     private String readAll(Reader rd) throws IOException {
         StringBuilder sb = new StringBuilder();
-        int cp;
-        while ((cp = rd.read()) != -1) {
-            sb.append((char) cp);
+        char[] buffer = new char[4096];
+        int read;
+        while ((read = rd.read(buffer)) != -1) {
+            sb.append(buffer, 0, read);
         }
         return sb.toString();
     }
 
     private JSONObject readJsonFromUrl() throws IOException, JSONException {
-        InputStream is = this.jsonUrl.openStream();
-        try {
-            BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            String jsonText = readAll(rd);
-            return new JSONObject(jsonText);
+        HttpURLConnection connection = (HttpURLConnection) this.jsonUrl.openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        try (InputStream is = connection.getInputStream();
+             BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            return new JSONObject(readAll(rd));
         } finally {
-            is.close();
+            connection.disconnect();
         }
     }
-
 }
