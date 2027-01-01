@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.ACCESS_SUPERUSER" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -10,11 +9,12 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="cyanogenmod.permission.PUBLISH_CUSTOM_TILE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -26,6 +26,7 @@
 
     <application
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:banner="@drawable/ic_banner"
         android:fullBackupContent="true"
         android:hardwareAccelerated="true"
@@ -34,8 +35,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Default.Blue"
         tools:ignore="GoogleAppIndexingWarning"
-        android:requestLegacyExternalStorage="true"
-        tools:targetApi="q">
+        android:requestLegacyExternalStorage="true">
 
         <activity android:name="com.hades.hKtweaks.activities.StartActivity"
             android:exported="true">
@@ -94,7 +94,13 @@
             </intent-filter>
         </receiver>
 
-        <service android:name="com.hades.hKtweaks.services.boot.ApplyOnBootService" />
+        <service
+            android:name="com.hades.hKtweaks.services.boot.ApplyOnBootService"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Apply saved kernel tweaks on boot" />
+        </service>
         <receiver android:name="com.hades.hKtweaks.services.boot.ApplyOnBoot$CancelReceiver" />
 
         <service android:name="com.hades.hKtweaks.services.monitor.Monitor" />
