@@ -27,6 +27,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -39,9 +40,24 @@ android {
         abortOnError false
     }
     namespace 'com.venny.kerneltune'
+    def getGitCommitHash = { ->
+        try {
+            def stdout = new ByteArrayOutputStream()
+            exec {
+                commandLine 'git', 'rev-parse', '--short', 'HEAD'
+                standardOutput = stdout
+                ignoreExitValue = true
+            }
+            def hash = stdout.toString().trim()
+            return hash ? hash : 'unknown'
+        } catch (ignored) {
+            return 'unknown'
+        }
+    }
+    def commitHash = getGitCommitHash()
     android.applicationVariants.all { final variant ->
         variant.outputs.all {
-            outputFileName = "VennyKT_v${variant.versionName}.apk"
+            outputFileName = "VennyKT_v${variant.versionName}_${commitHash}-universal-${variant.buildType.name}.apk"
         }
     }
 }
