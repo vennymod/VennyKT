@@ -67,21 +67,19 @@
                 android:paddingEnd="4dp"
                 android:paddingBottom="8dp" />
 
-            <androidx.appcompat.widget.AppCompatImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/menu_button"
+                style="@style/Widget.VennyKT.Button.Icon"
                 android:layout_width="@dimen/venny_touch_target_min"
                 android:layout_height="@dimen/venny_touch_target_min"
                 android:layout_gravity="end"
                 android:layout_marginEnd="4dp"
                 android:layout_marginBottom="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/options"
-                android:padding="12dp"
                 android:rotation="90"
-                android:scaleType="fitCenter"
                 android:visibility="gone"
-                app:srcCompat="@drawable/ic_dots"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:icon="@drawable/ic_dots"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

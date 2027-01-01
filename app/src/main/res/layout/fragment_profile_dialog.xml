@@ -33,29 +33,29 @@
             android:gravity="center"
             android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/cancel"
+                style="@style/Widget.VennyKT.Button.Outlined"
                 android:layout_width="0dp"
-                android:layout_height="@dimen/venny_touch_target_min"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cancel"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_cancel"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                android:minHeight="@dimen/venny_touch_target_min"
+                android:text="@string/cancel"
+                app:icon="@drawable/ic_cancel"
+                app:iconGravity="textStart" />
 
-            <androidx.appcompat.widget.AppCompatImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/done"
+                style="@style/Widget.VennyKT.Button"
                 android:layout_width="0dp"
-                android:layout_height="@dimen/venny_touch_target_min"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/ok"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_done"
-                app:tint="?attr/colorPrimary" />
+                android:minHeight="@dimen/venny_touch_target_min"
+                android:text="@string/ok"
+                app:icon="@drawable/ic_done"
+                app:iconGravity="textStart" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

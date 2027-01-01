@@ -28,11 +28,15 @@
                 android:orientation="vertical"
                 android:padding="8dp">
 
-                <View
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/banner_view"
+                    style="@style/Widget.VennyKT.Card.Filled"
                     android:layout_width="match_parent"
                     android:layout_height="55dp"
-                    android:background="?attr/colorPrimaryContainer" />
+                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.VennyKT.Card.Filled"
@@ -85,40 +89,32 @@
                 android:gravity="center"
                 android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatImageButton
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/cancel"
+                    style="@style/Widget.VennyKT.Button.Icon"
                     android:layout_width="@dimen/venny_touch_target_min"
                     android:layout_height="@dimen/venny_touch_target_min"
-                    android:layout_marginEnd="24dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_marginEnd="20dp"
                     android:contentDescription="@string/cancel"
-                    android:padding="12dp"
-                    android:scaleType="fitCenter"
-                    app:srcCompat="@drawable/ic_cancel"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:icon="@drawable/ic_cancel"
+                    app:iconTint="?attr/colorOnSurfaceVariant" />
 
-                <androidx.appcompat.widget.AppCompatImageButton
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/restore"
+                    style="@style/Widget.VennyKT.Button.Icon.Tonal"
                     android:layout_width="@dimen/venny_touch_target_min"
                     android:layout_height="@dimen/venny_touch_target_min"
-                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/restore"
-                    android:padding="12dp"
-                    android:scaleType="fitCenter"
-                    app:srcCompat="@drawable/ic_restore"
-                    app:tint="?attr/colorPrimary" />
+                    app:icon="@drawable/ic_restore" />
 
-                <androidx.appcompat.widget.AppCompatImageButton
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/done"
+                    style="@style/Widget.VennyKT.Button.Icon.Filled"
                     android:layout_width="@dimen/venny_touch_target_min"
                     android:layout_height="@dimen/venny_touch_target_min"
-                    android:layout_marginStart="24dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_marginStart="20dp"
                     android:contentDescription="@string/ok"
-                    android:padding="12dp"
-                    android:scaleType="fitCenter"
-                    app:srcCompat="@drawable/ic_done"
-                    app:tint="?attr/colorPrimary" />
+                    app:icon="@drawable/ic_done" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

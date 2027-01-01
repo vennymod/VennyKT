@@ -1,8 +1,9 @@
 package com.venny.kerneltune.fragments.kernel;
 
-import androidx.appcompat.app.AlertDialog;
 import android.view.View;
-import android.widget.CheckBox;
+
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
@@ -135,21 +136,20 @@ public class BoefflaWakelockFragment extends RecyclerViewFragment {
     private void warningDialog() {
 
         View checkBoxView = View.inflate(getActivity(), R.layout.alertdialog_wakelock_fragment, null);
-        CheckBox checkBox = checkBoxView.findViewById(R.id.chbox);
+        MaterialCheckBox checkBox = checkBoxView.findViewById(R.id.chbox);
         checkBox.setChecked(true);
         checkBox.setText(getString(R.string.wkl_alert_checkbox));
         checkBox.setOnCheckedChangeListener((buttonView, isChecked)
                 -> mAlertCheckbox = isChecked);
 
 
-        AlertDialog.Builder alert = new AlertDialog.Builder(Objects.requireNonNull(getActivity()));
-        alert.setTitle(getString(R.string.wkl_alert_title));
-        alert.setMessage(getString(R.string.wkl_alert_message));
-        alert.setView(checkBoxView);
-        alert.setPositiveButton("OK", (dialog, id)
-                -> AppSettings.saveBoolean("show_wakelock_dialog", mAlertCheckbox, getActivity()));
-
-        alert.show();
+        new MaterialAlertDialogBuilder(Objects.requireNonNull(getActivity()))
+                .setTitle(getString(R.string.wkl_alert_title))
+                .setMessage(getString(R.string.wkl_alert_message))
+                .setView(checkBoxView)
+                .setPositiveButton("OK", (dialog, id)
+                        -> AppSettings.saveBoolean("show_wakelock_dialog", mAlertCheckbox, getActivity()))
+                .show();
     }
 
     @Override

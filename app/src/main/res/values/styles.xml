@@ -32,6 +32,9 @@
     <style name="Widget.VennyKT.Button.Tonal" parent="Widget.Material3Expressive.Button.TonalButton" />
     <style name="Widget.VennyKT.Button.Outlined" parent="Widget.Material3Expressive.Button.OutlinedButton" />
     <style name="Widget.VennyKT.Button.Text" parent="Widget.Material3Expressive.Button.TextButton" />
+    <style name="Widget.VennyKT.Button.Icon" parent="Widget.Material3Expressive.Button.IconButton.Standard" />
+    <style name="Widget.VennyKT.Button.Icon.Tonal" parent="Widget.Material3Expressive.Button.IconButton.Tonal" />
+    <style name="Widget.VennyKT.Button.Icon.Filled" parent="Widget.Material3Expressive.Button.IconButton.Filled" />
     <style name="Widget.VennyKT.Slider" parent="Widget.Material3Expressive.Slider.Medium">
         <item name="trackColorInactive">?attr/colorSurfaceContainerHighest</item>
     </style>
@@ -115,11 +118,5 @@
 
     <style name="ItemTextAppearance">
         <item name="android:ellipsize">middle</item>
-    </style>
-
-    <style name="Base.Widget.AppCompat.CompoundButton.CheckBox.Custom">
-        <item name="colorControlNormal">?attr/colorOnSurfaceVariant</item>
-        <item name="colorControlActivated">?attr/colorPrimary</item>
-        <item name="android:textSize">14sp</item>
     </style>
 </resources>

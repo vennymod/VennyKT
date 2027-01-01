@@ -18,27 +18,21 @@
         android:layout_weight="1"
         android:orientation="vertical" />
 
-    <androidx.appcompat.widget.AppCompatImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/button"
+        style="@style/Widget.VennyKT.Button.Icon.Filled"
         android:layout_width="@dimen/venny_touch_target_min"
         android:layout_height="@dimen/venny_touch_target_min"
         android:layout_marginStart="8dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/ok"
-        android:padding="12dp"
-        android:scaleType="fitCenter"
-        app:srcCompat="@drawable/ic_done"
-        app:tint="?attr/colorPrimary" />
+        app:icon="@drawable/ic_done" />
 
-    <androidx.appcompat.widget.AppCompatImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/reboot_button"
+        style="@style/Widget.VennyKT.Button.Icon.Tonal"
         android:layout_width="@dimen/venny_touch_target_min"
         android:layout_height="@dimen/venny_touch_target_min"
-        android:layout_marginStart="4dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_marginStart="6dp"
         android:contentDescription="@string/reboot"
-        android:padding="12dp"
-        android:scaleType="fitCenter"
-        app:srcCompat="@drawable/ic_refresh"
-        app:tint="?attr/colorOnSurfaceVariant" />
+        app:icon="@drawable/ic_refresh" />
 </LinearLayout>

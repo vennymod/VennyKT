@@ -1,12 +1,12 @@
 package com.venny.kerneltune.fragments.kernel;
 
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import androidx.core.content.ContextCompat;
 
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.utils.AppSettings;
+import com.venny.kerneltune.utils.ViewUtils;
 import com.venny.kerneltune.utils.kernel.spectrum.Spectrum;
 import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
@@ -40,10 +40,10 @@ public class SpectrumFragment extends RecyclerViewFragment {
         infoCard.addItem(info);
         items.add(infoCard);
 
-        final int balColor = ContextCompat.getColor(getContext(), R.color.colorBalance);
-        final int perColor = ContextCompat.getColor(getContext(), R.color.colorPerformance);
-        final int batColor = ContextCompat.getColor(getContext(), R.color.colorBattery);
-        final int gamColor = ContextCompat.getColor(getContext(), R.color.colorGaming);
+        final int selectedBg = ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorPrimaryContainer);
+        final int selectedFg = ViewUtils.getThemeColor(
+                requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer);
 
 
         //CardView Balanced
@@ -58,7 +58,7 @@ public class SpectrumFragment extends RecyclerViewFragment {
         card0.setOnItemClickListener(new CardView.OnItemClickListener() {
             @Override
             public void onClick(RecyclerViewItem item) {
-                cardClick(card0, desc0, 0, balColor);
+                cardClick(card0, desc0, 0, selectedBg, selectedFg);
             }
         });
 
@@ -78,7 +78,7 @@ public class SpectrumFragment extends RecyclerViewFragment {
         card1.setOnItemClickListener(new CardView.OnItemClickListener() {
             @Override
             public void onClick(RecyclerViewItem item) {
-                cardClick(card1, desc1, 1, perColor);
+                cardClick(card1, desc1, 1, selectedBg, selectedFg);
             }
 
         });
@@ -99,7 +99,7 @@ public class SpectrumFragment extends RecyclerViewFragment {
         card2.setOnItemClickListener(new CardView.OnItemClickListener() {
             @Override
             public void onClick(RecyclerViewItem item) {
-                cardClick(card2, desc2, 2, batColor);
+                cardClick(card2, desc2, 2, selectedBg, selectedFg);
             }
 
         });
@@ -120,7 +120,7 @@ public class SpectrumFragment extends RecyclerViewFragment {
         card3.setOnItemClickListener(new CardView.OnItemClickListener() {
             @Override
             public void onClick(RecyclerViewItem item) {
-                cardClick(card3, desc3, 3, gamColor);
+                cardClick(card3, desc3, 3, selectedBg, selectedFg);
             }
 
         });
@@ -133,23 +133,23 @@ public class SpectrumFragment extends RecyclerViewFragment {
         int mProfile = AppSettings.getInt("spectrum_profile", 0, getActivity());
 
         if(mProfile == 0){
-            card0.GrxSetInitSelection(true, balColor);
-            desc0.GrxSetInitSelection(true, Color.WHITE);
+            card0.GrxSetInitSelection(true, selectedBg);
+            desc0.GrxSetInitSelection(true, selectedFg);
             oldCard = card0;
             oldDesc = desc0;
         } else if(mProfile == 1){
-            card1.GrxSetInitSelection(true, perColor);
-            desc1.GrxSetInitSelection(true, Color.WHITE);
+            card1.GrxSetInitSelection(true, selectedBg);
+            desc1.GrxSetInitSelection(true, selectedFg);
             oldCard = card1;
             oldDesc = desc1;
         } else if(mProfile == 2){
-            card2.GrxSetInitSelection(true, batColor);
-            desc2.GrxSetInitSelection(true, Color.WHITE);
+            card2.GrxSetInitSelection(true, selectedBg);
+            desc2.GrxSetInitSelection(true, selectedFg);
             oldCard = card2;
             oldDesc = desc2;
         } else if(mProfile == 3){
-            card3.GrxSetInitSelection(true, gamColor);
-            desc3.GrxSetInitSelection(true, Color.WHITE);
+            card3.GrxSetInitSelection(true, selectedBg);
+            desc3.GrxSetInitSelection(true, selectedFg);
             oldCard = card3;
             oldDesc = desc3;
         }
@@ -157,12 +157,12 @@ public class SpectrumFragment extends RecyclerViewFragment {
     }
 
     // Method that completes card onClick tasks
-    private void cardClick(CardView card, DescriptionView desc, int prof, int color) {
+    private void cardClick(CardView card, DescriptionView desc, int prof, int bgColor, int fgColor) {
         if (oldCard != card && oldDesc != desc) {
             ColorStateList ogColor = card.getCardBackgroundColor();
             ColorStateList odColor = desc.getTextColors();
-            card.setCardBackgroundColor(color);
-            desc.setTextColor(Color.WHITE);
+            card.setCardBackgroundColor(bgColor);
+            desc.setTextColor(fgColor);
             if(oldCard != null) oldCard.setCardBackgroundColor(ogColor);
             if(oldDesc != null) oldDesc.setTextColor(odColor);
             Spectrum.setProfile(prof, getActivity());

@@ -19,12 +19,9 @@
  */
 package com.venny.kerneltune.views.recyclerview.overallstatistics;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import androidx.appcompat.widget.AppCompatImageButton;
 import android.view.View;
-import android.view.ViewPropertyAnimator;
 
+import com.google.android.material.button.MaterialButton;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
 
@@ -44,24 +41,21 @@ public class FrequencyButtonView extends RecyclerViewItem {
 
     @Override
     public void onCreateView(View view) {
-        AppCompatImageButton refresh = view.findViewById(R.id.frequency_refresh);
-        AppCompatImageButton reset = view.findViewById(R.id.frequency_reset);
-        AppCompatImageButton restore = view.findViewById(R.id.frequency_restore);
+        MaterialButton refresh = view.findViewById(R.id.frequency_refresh);
+        MaterialButton reset = view.findViewById(R.id.frequency_reset);
+        MaterialButton restore = view.findViewById(R.id.frequency_restore);
 
         refresh.setOnClickListener(v -> {
-            rotate(v, false);
             if (mRefreshListener != null) {
                 mRefreshListener.onClick(v);
             }
         });
         reset.setOnClickListener(v -> {
-            rotate(v, true);
             if (mResetListener != null) {
                 mResetListener.onClick(v);
             }
         });
         restore.setOnClickListener(v -> {
-            rotate(v, true);
             if (mRestoreListener != null) {
                 mRestoreListener.onClick(v);
             }
@@ -81,17 +75,5 @@ public class FrequencyButtonView extends RecyclerViewItem {
 
     public void setRestoreListener(View.OnClickListener onClickListener) {
         mRestoreListener = onClickListener;
-    }
-
-    private void rotate(final View v, boolean reverse) {
-        ViewPropertyAnimator animator = v.animate().setDuration(500).rotation(reverse ? -360 : 360);
-        animator.setListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                super.onAnimationEnd(animation);
-                v.setRotation(0);
-            }
-        });
-        animator.start();
     }
 }

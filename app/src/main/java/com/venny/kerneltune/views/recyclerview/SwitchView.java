@@ -20,9 +20,9 @@
 package com.venny.kerneltune.views.recyclerview;
 
 import androidx.appcompat.widget.AppCompatTextView;
-import androidx.appcompat.widget.SwitchCompat;
 import android.view.View;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.venny.kerneltune.R;
 
 import java.util.ArrayList;
@@ -39,7 +39,7 @@ public class SwitchView extends RecyclerViewItem {
 
     private AppCompatTextView mTitle;
     private AppCompatTextView mSummary;
-    private SwitchCompat mSwitcher;
+    private MaterialSwitch mSwitcher;
 
     private CharSequence mTitleText;
     private CharSequence mSummaryText;

@@ -30,8 +30,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.AppCompatCheckBox;
-import androidx.appcompat.widget.AppCompatImageButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import androidx.core.graphics.Insets;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
@@ -308,35 +307,31 @@ public class ProfileActivity extends BaseActivity {
             View rootView = inflater.inflate(R.layout.fragment_profile_dialog, container, false);
 
             LinearLayout checkBoxParent = rootView.findViewById(R.id.checkbox_parent);
-            final HashMap<AppCompatCheckBox, Class> checkBoxes = new HashMap<>();
+            final HashMap<MaterialCheckBox, Class> checkBoxes = new HashMap<>();
             for (final String name : mList.keySet()) {
-                AppCompatCheckBox compatCheckBox = new AppCompatCheckBox(getActivity());
-                compatCheckBox.setLayoutParams(new LinearLayout.LayoutParams(
+                MaterialCheckBox checkBox = new MaterialCheckBox(requireContext());
+                checkBox.setLayoutParams(new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
-                compatCheckBox.setText(name);
-                checkBoxParent.addView(compatCheckBox);
+                checkBox.setText(name);
+                checkBoxParent.addView(checkBox);
 
-                checkBoxes.put(compatCheckBox, mList.get(name).getClass());
+                checkBoxes.put(checkBox, mList.get(name).getClass());
             }
 
             rootView.findViewById(R.id.select_all).setOnClickListener(v -> {
-                for (AppCompatCheckBox compatCheckBox : checkBoxes.keySet()) {
-                    compatCheckBox.setChecked(true);
+                for (MaterialCheckBox checkBox : checkBoxes.keySet()) {
+                    checkBox.setChecked(true);
                 }
             });
 
-            AppCompatImageButton cancel = rootView.findViewById(R.id.cancel);
-            DrawableCompat.setTint(cancel.getDrawable(), ViewUtils.getThemeAccentColor(getActivity()));
-            cancel.setOnClickListener(v -> getActivity().finish());
+            rootView.findViewById(R.id.cancel).setOnClickListener(v -> requireActivity().finish());
 
-            AppCompatImageButton done = rootView.findViewById(R.id.done);
-            DrawableCompat.setTint(done.getDrawable(), ViewUtils.getThemeAccentColor(getActivity()));
-            done.setOnClickListener(v -> {
+            rootView.findViewById(R.id.done).setOnClickListener(v -> {
                 List<String> categories = new ArrayList<>();
-                for (AppCompatCheckBox compatCheckBox : checkBoxes.keySet()) {
-                    if (compatCheckBox.isChecked()) {
-                        categories.add(ApplyOnBootFragment.getAssignment(checkBoxes.get(compatCheckBox)));
+                for (MaterialCheckBox checkBox : checkBoxes.keySet()) {
+                    if (checkBox.isChecked()) {
+                        categories.add(ApplyOnBootFragment.getAssignment(checkBoxes.get(checkBox)));
                     }
                 }
                 if (categories.size() < 1) {

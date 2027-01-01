@@ -19,9 +19,9 @@
  */
 package com.venny.kerneltune.views.recyclerview;
 
-import androidx.appcompat.widget.AppCompatButton;
 import android.view.View;
 
+import com.google.android.material.button.MaterialButton;
 import com.venny.kerneltune.R;
 
 /**
@@ -30,7 +30,7 @@ import com.venny.kerneltune.R;
 
 public class ButtonView extends RecyclerViewItem {
 
-    private AppCompatButton mButton;
+    private MaterialButton mButton;
 
     private String mText;
     private View.OnClickListener mOnClickListener;
