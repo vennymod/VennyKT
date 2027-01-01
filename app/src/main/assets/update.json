@@ -1,9 +1,18 @@
 {
-  "latestVersion": "2.2.3",
-  "latestVersionCode": "223",
-  "url": "https://github.com/ExtremeXT/hKtweaks/releases/download/v2.2.3/hKtweaks_v2.2.3.apk",
+  "latestVersion": "1.0.0",
+  "latestVersionCode": "100",
+  "url": "https://github.com/vennymod/VennyKT/releases/tag/v1.0.0",
   "releaseNotes": [
     "Changelog:",
-    "Implement Disable Charging function, fix TCP congestion algorithm detection - ExtremeXT"
+    "- Complete Material 3 Expressive UI overhaul using Material 1.14.0 with Light/Dark/AMOLED modes, Dynamic Color and curated palettes, switchable Top tabs or Drawer layout, elastic page transitions, themed dynamic app shortcuts, and updated M3E Profile widget previews.",
+    "- Replaced legacy root shell pipe handling with libsu (Shell + RootService FileSystemManager) for direct root Binder file I/O.",
+    "- Modernized the Build.prop editor for Android 10+ using resetprop and a systemless /data/adb/modules/vennykt module.",
+    "- Hardened security with salted PBKDF2-HMAC-SHA256 app lock password hashing, shell argument/heredoc quoting, and isolated temp root scripts.",
+    "- Upgraded Gradle/AGP toolchain targeting SDK 35 (Android 10-15) and streamlined the in-app JSON updater.",
+    "- Migrated AsyncTask workloads to ExecutorService/Handler, moved boot/profile root work off the main thread, and added MIUI/HyperOS autostart support.",
+    "- Added dynamic CPU hotplug, voltage table, and battery sysfs node detection with startup caching.",
+    "- Optimized GPU sysfs probing, lazy-inflated fragment overlays, deferred ViewPager2 offscreen loading, RecyclerView recycling, and periodic monitoring.",
+    "- Fixed Apply on Boot UI sync (including Battery charging switch), Sound Control speaker/earpiece mapping, defaulted Recovery to TWRP, and consolidated Support into About.",
+    "- Reduced release APK size with R8 minification, resource shrinking, WebP/vector assets, and legacy dependency/file cleanup."
   ]
 }
