@@ -53,7 +53,6 @@ import com.venny.kerneltune.database.tools.profiles.Profiles;
 import com.venny.kerneltune.fragments.BaseFragment;
 import com.venny.kerneltune.fragments.recyclerview.RecyclerViewFragment;
 import com.venny.kerneltune.services.boot.ApplyOnBoot;
-import com.venny.kerneltune.services.profile.Tile;
 import com.venny.kerneltune.services.profile.Widget;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.Utils;
@@ -65,7 +64,6 @@ import com.venny.kerneltune.views.dialog.Dialog;
 import com.venny.kerneltune.views.recyclerview.CardView;
 import com.venny.kerneltune.views.recyclerview.DescriptionView;
 import com.venny.kerneltune.views.recyclerview.RecyclerViewItem;
-import com.venny.kerneltune.views.recyclerview.SwitchView;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -195,17 +193,6 @@ public class ProfileFragment extends RecyclerViewFragment {
             taskerDesc.setTitle(getString(R.string.profile_tasker));
             taskerDesc.setSummary(getString(R.string.profile_tasker_summary));
             infoCard.addItem(taskerDesc);
-            if (Utils.hasCMSDK()) {
-                SwitchView tileSwitch = new SwitchView();
-                tileSwitch.setTitle(getString(R.string.profile_tile));
-                tileSwitch.setSummary(getString(R.string.profile_tile_summary));
-                tileSwitch.setChecked(AppSettings.isProfileTile(getActivity()));
-                tileSwitch.addOnSwitchListener((switchView, isChecked) -> {
-                    AppSettings.saveProfileTile(isChecked, getActivity());
-                    Tile.publishProfileTile(mProfiles.getAllProfiles(), getActivity());
-                });
-                infoCard.addItem(tileSwitch);
-            }
             items.add(infoCard);
         }
         List<Profiles.ProfileItem> profileItems = mProfiles.getAllProfiles();
@@ -333,7 +320,6 @@ public class ProfileFragment extends RecyclerViewFragment {
             AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getActivity());
             int[] appWidgetIds = appWidgetManager.getAppWidgetIds(new ComponentName(getActivity(), Widget.class));
             appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.profile_list);
-            Tile.publishProfileTile(profileItems, getActivity());
         }
     }
 

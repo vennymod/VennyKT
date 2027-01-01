@@ -43,7 +43,6 @@ public class AppSettings {
     private static final String FORCE_CARDS = "forcecards";
     private static final String CORE_CTL_MIN_CPUS_BIG = "core_ctl_min_cpus_big";
     private static final String INITD_ONBOOT = "initd_onboot";
-    private static final String PROFILE_TILE = "profiletile";
     private static final String SHOW_TASKER_TOAST = "showtaskertoast";
     private static final String RECOVERY_OPTION = "recovery_option";
     private static final String KGAMMA_PROFILE = "kgamma_profile";
@@ -167,14 +166,6 @@ public class AppSettings {
 
     public static void saveInitdOnBoot(boolean enabled, Context context) {
         Prefs.saveBoolean(INITD_ONBOOT, enabled, context);
-    }
-
-    public static boolean isProfileTile(Context context) {
-        return Prefs.getBoolean(PROFILE_TILE, false, context);
-    }
-
-    public static void saveProfileTile(boolean enabled, Context context) {
-        Prefs.saveBoolean(PROFILE_TILE, enabled, context);
     }
 
     public static boolean isShowTaskerToast(Context context) {

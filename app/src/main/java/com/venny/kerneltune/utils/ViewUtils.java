@@ -4,7 +4,11 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.LruCache;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -17,7 +21,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.bumptech.glide.Glide;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -25,7 +28,25 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.venny.kerneltune.R;
 import com.venny.kerneltune.views.dialog.Dialog;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class ViewUtils {
+
+    private static final int IMAGE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
+    private static final LruCache<String, Bitmap> sImageCache = new LruCache<String, Bitmap>(IMAGE_CACHE_MAX_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getByteCount();
+        }
+    };
+    private static final ExecutorService sImageExecutor = Executors.newFixedThreadPool(2);
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
 
     @ColorInt
     public static int getThemeColor(Context context, @AttrRes int attr) {
@@ -248,7 +269,43 @@ public class ViewUtils {
     }
 
     public static void loadImagefromUrl(String url, ImageView imageView) {
-        Glide.with(imageView.getContext()).load(url).into(imageView);
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        imageView.setTag(url);
+        Bitmap cached = sImageCache.get(url);
+        if (cached != null) {
+            imageView.setImageBitmap(cached);
+            return;
+        }
+        WeakReference<ImageView> imageRef = new WeakReference<>(imageView);
+        sImageExecutor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setConnectTimeout(10_000);
+                connection.setReadTimeout(10_000);
+                connection.setInstanceFollowRedirects(true);
+                try (InputStream stream = connection.getInputStream()) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(stream);
+                    if (bitmap != null) {
+                        sImageCache.put(url, bitmap);
+                        sMainHandler.post(() -> {
+                            ImageView target = imageRef.get();
+                            if (target != null && url.equals(target.getTag())) {
+                                target.setImageBitmap(bitmap);
+                            }
+                        });
+                    }
+                }
+            } catch (IOException ignored) {
+                // Ignore failed or offline image loads.
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        });
     }
 
     public static Bitmap scaleDownBitmap(Bitmap bitmap, int maxWidth, int maxHeight) {

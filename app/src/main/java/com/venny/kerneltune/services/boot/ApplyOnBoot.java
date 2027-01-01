@@ -36,7 +36,6 @@ import com.venny.kerneltune.database.tools.customcontrols.Controls;
 import com.venny.kerneltune.database.tools.profiles.Profiles;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.fragments.kernel.CPUHotplugFragment;
-import com.venny.kerneltune.services.profile.Tile;
 import com.venny.kerneltune.utils.AppSettings;
 import com.venny.kerneltune.utils.NotificationId;
 import com.venny.kerneltune.utils.Utils;
@@ -79,7 +78,6 @@ public class ApplyOnBoot {
         final List<String> mProfiles = new ArrayList<>();
 
         List<Profiles.ProfileItem> profiles = new Profiles(service).getAllProfiles();
-        Tile.publishProfileTile(profiles, service);
 
         final List<Settings.SettingsItem> allSettings = settings.getAllSettings();
         for (Settings.SettingsItem item : allSettings) {

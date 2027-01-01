@@ -63,9 +63,6 @@ public class AboutFragment extends RecyclerViewFragment {
     static {
         sLibraries.put("Google,AndroidX (Core, AppCompat, Preference, ViewPager2)", "https://developer.android.com/jetpack/androidx");
         sLibraries.put("Google,Material Components for Android (Material 3 Expressive)", "https://github.com/material-components/material-components-android");
-        sLibraries.put("Bumptech,Glide", "https://github.com/bumptech/glide");
-        sLibraries.put("Roman Nurik,DashClock API", "https://github.com/romannurik/dashclock");
-        sLibraries.put("CyanogenMod,CyanogenMod Platform SDK", "https://github.com/CyanogenMod/cm_platform_sdk");
     }
 
     @Override

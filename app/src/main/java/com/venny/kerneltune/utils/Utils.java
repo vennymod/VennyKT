@@ -221,10 +221,6 @@ public class Utils {
         return Base64.encodeToString(text.getBytes(StandardCharsets.UTF_8), Base64.DEFAULT);
     }
 
-    public static boolean hasCMSDK() {
-        return cyanogenmod.os.Build.CM_VERSION.SDK_INT >= cyanogenmod.os.Build.CM_VERSION_CODES.APRICOT;
-    }
-
     public static CharSequence htmlFrom(String text) {
         return Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY);
     }
