@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_mode_title">Theme mode</string>
+    <string name="theme_mode_system">Follow system</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_amoled">AMOLED black</string>
+
+    <string name="theme_palette_title">Color palette</string>
+    <string name="theme_palette_dynamic">Dynamic color (Material You)</string>
+    <string name="theme_palette_indigo">Indigo</string>
+    <string name="theme_palette_teal">Teal</string>
+    <string name="theme_palette_violet">Violet</string>
+    <string name="theme_palette_rose">Rose</string>
+    <string name="theme_palette_emerald">Emerald</string>
+</resources>

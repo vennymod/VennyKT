@@ -30,6 +30,10 @@ import com.venny.kerneltune.R;
 
 public class AppSettings {
 
+    public static final String NAVIGATION_MODE_TOP_TABS = "top_tabs";
+    public static final String NAVIGATION_MODE_DRAWER = "drawer";
+
+    private static final String NAVIGATION_MODE = "navigation_mode";
     private static final String FORCE_ENGLISH = "forceenglish";
     private static final String PASSWORD = "password";
     private static final String FRAGMENT_ENABLED_POSTFIX = "%s_enabled";
@@ -223,6 +227,41 @@ public class AppSettings {
 
     public static boolean isSectionIcons(Context context) {
         return (Prefs.getBoolean(SECTION_ICONS, true, context));
+    }
+
+    public static void saveSectionIcons(boolean enabled, Context context) {
+        Prefs.saveBoolean(SECTION_ICONS, enabled, context);
+    }
+
+    public static String getNavigationMode(Context context) {
+        String mode = Prefs.getString(NAVIGATION_MODE, NAVIGATION_MODE_TOP_TABS, context);
+        return NAVIGATION_MODE_DRAWER.equals(mode) ? NAVIGATION_MODE_DRAWER : NAVIGATION_MODE_TOP_TABS;
+    }
+
+    public static void saveNavigationMode(String mode, Context context) {
+        String resolved = NAVIGATION_MODE_DRAWER.equals(mode)
+                ? NAVIGATION_MODE_DRAWER : NAVIGATION_MODE_TOP_TABS;
+        Prefs.saveString(NAVIGATION_MODE, resolved, context);
+    }
+
+    public static boolean isTopTabsNavigation(Context context) {
+        return NAVIGATION_MODE_TOP_TABS.equals(getNavigationMode(context));
+    }
+
+    public static String getThemeMode(Context context) {
+        return Themes.getThemeMode(context);
+    }
+
+    public static void saveThemeMode(String mode, Context context) {
+        Themes.saveThemeMode(mode, context);
+    }
+
+    public static String getColorPalette(Context context) {
+        return Themes.getPalette(context);
+    }
+
+    public static void saveColorPalette(String palette, Context context) {
+        Themes.savePalette(palette, context);
     }
 
     public static int getFragmentOpened(Class<? extends Fragment> fragmentClass,

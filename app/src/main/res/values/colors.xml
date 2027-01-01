@@ -1,18 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Legacy compatibility colors retained for baseline layouts and views -->
     <color name="textcolor_light">#8a000000</color>
     <color name="textcolor_dark">#b3ffffff</color>
 
     <color name="black">#000000</color>
-    <color name="white">#ffffff</color>
-    <color name="green">#5fb962</color>
-    <color name="red">#f66055</color>
+    <color name="white">#FFFFFF</color>
+    <color name="green">#2E7D32</color>
+    <color name="red">#C62828</color>
 
-    <color name="colorBalance">#43a047</color>
-    <color name="colorPerformance">#fb8c00</color>
-    <color name="colorBattery">#03a9f4</color>
-    <color name="colorGaming">#ef5350</color>
+    <color name="colorBalance">#43A047</color>
+    <color name="colorPerformance">#FB8C00</color>
+    <color name="colorBattery">#03A9F4</color>
+    <color name="colorGaming">#EF5350</color>
 
-    <color name="rcBackground_light">#dcdcdc</color>
-    <color name="rcBackground_dark">#000000</color>
+    <color name="rcBackground_light">#E2E6F2</color>
+    <color name="rcBackground_dark">#0E111A</color>
+
+    <!-- App widget surface colors (Light default; overridden in values-night/widget_colors.xml) -->
+    <color name="widget_surface">#F8F9FF</color>
+    <color name="widget_surface_variant">#E2E6F2</color>
+    <color name="widget_header_background">#3D5AFE</color>
+    <color name="widget_header_text">#FFFFFF</color>
+    <color name="widget_text_primary">#161925</color>
+    <color name="widget_text_secondary">#44475A</color>
+    <color name="widget_outline">#C4C7D9</color>
+    <color name="widget_icon_tint">#3D5AFE</color>
 </resources>

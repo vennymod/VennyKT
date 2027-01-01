@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ Material You Dynamic Color Themes -->
+    <style name="Theme.VennyKT.Dynamic" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.VennyKT</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="checkboxStyle">@style/Widget.Material3.CompoundButton.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Material3.CompoundButton.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Material3.PopupMenu.Overflow</item>
+        <item name="materialCardViewStyle">@style/Widget.VennyKT.Card</item>
+        <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
+        <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
+        <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.VennyKT.HeroCard</item>
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorAccent">?attr/colorSecondary</item>
+        <item name="banner_frame_drawable">@drawable/drawable_frame_light</item>
+        <item name="dim_dialog_background">@color/dim_foreground_disabled_material_dark</item>
+        <item name="rcBackgroundColor">@color/rcBackground_light</item>
+        <item name="edittext_build_prop_style">@style/Theme.VennyKT.Dynamic.Dark</item>
+    </style>
+
+    <style name="Theme.VennyKT.Dynamic.Light" parent="Theme.Material3Expressive.DynamicColors.Light.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.VennyKT</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="checkboxStyle">@style/Widget.Material3.CompoundButton.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Material3.CompoundButton.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Material3.PopupMenu.Overflow</item>
+        <item name="materialCardViewStyle">@style/Widget.VennyKT.Card</item>
+        <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
+        <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
+        <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.VennyKT.HeroCard</item>
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorAccent">?attr/colorSecondary</item>
+        <item name="banner_frame_drawable">@drawable/drawable_frame_light</item>
+        <item name="dim_dialog_background">@color/dim_foreground_disabled_material_dark</item>
+        <item name="rcBackgroundColor">@color/rcBackground_light</item>
+        <item name="edittext_build_prop_style">@style/Theme.VennyKT.Dynamic.Dark</item>
+    </style>
+
+    <style name="Theme.VennyKT.Dynamic.Dark" parent="Theme.Material3Expressive.DynamicColors.Dark.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.VennyKT</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="checkboxStyle">@style/Widget.Material3.CompoundButton.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Material3.CompoundButton.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Material3.PopupMenu.Overflow</item>
+        <item name="materialCardViewStyle">@style/Widget.VennyKT.Card</item>
+        <item name="toolbarStyle">@style/Widget.VennyKT.Toolbar</item>
+        <item name="sliderStyle">@style/Widget.VennyKT.Slider</item>
+        <item name="linearProgressIndicatorStyle">@style/Widget.VennyKT.LinearProgressIndicator</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.VennyKT.Card</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.VennyKT.HeroCard</item>
+        <item name="colorPrimaryDark">?attr/colorSurface</item>
+        <item name="colorAccent">?attr/colorSecondary</item>
+        <item name="banner_frame_drawable">@drawable/drawable_frame_dark</item>
+        <item name="dim_dialog_background">@color/dim_foreground_disabled_material_light</item>
+        <item name="rcBackgroundColor">@color/rcBackground_dark</item>
+        <item name="edittext_build_prop_style">@style/Theme.VennyKT.Dynamic.Dark</item>
+    </style>
+
+    <style name="Theme.VennyKT.Dynamic.Amoled" parent="Theme.VennyKT.Dynamic.Dark">
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.VennyKT</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VennyKT.MaterialAlertDialog</item>
+        <item name="checkboxStyle">@style/Widget.Material3.CompoundButton.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Material3.CompoundButton.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Material3.PopupMenu.Overflow</item>
+        <item name="android:colorBackground">@color/venny_amoled_background</item>
+        <item name="android:windowBackground">@color/venny_amoled_background</item>
+        <item name="android:navigationBarColor">@color/venny_amoled_background</item>
+        <item name="colorPrimaryDark">@color/venny_amoled_background</item>
+        <item name="colorSurface">@color/venny_amoled_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/venny_amoled_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/venny_amoled_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/venny_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/venny_amoled_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/venny_amoled_surface_container_highest</item>
+        <item name="colorOutlineVariant">@color/venny_amoled_outline_variant</item>
+        <item name="rcBackgroundColor">@color/venny_amoled_background</item>
+        <item name="edittext_build_prop_style">@style/Theme.VennyKT.Dynamic.Amoled</item>
+    </style>
+</resources>

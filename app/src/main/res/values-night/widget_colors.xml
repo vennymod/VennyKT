@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App widget surface colors (Dark / Night override) -->
+    <color name="widget_surface">#161B29</color>
+    <color name="widget_surface_variant">#1F2638</color>
+    <color name="widget_header_background">#293B8F</color>
+    <color name="widget_header_text">#E0E4FF</color>
+    <color name="widget_text_primary">#E6E8F2</color>
+    <color name="widget_text_secondary">#B7BCCF</color>
+    <color name="widget_outline">#363E52</color>
+    <color name="widget_icon_tint">#BAC3FF</color>
+</resources>

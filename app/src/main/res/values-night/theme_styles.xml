@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VennyKT.Default" parent="Theme.VennyKT.Default.Dark" />
+    <style name="Theme.VennyKT.Teal" parent="Theme.VennyKT.Teal.Dark" />
+    <style name="Theme.VennyKT.Violet" parent="Theme.VennyKT.Violet.Dark" />
+    <style name="Theme.VennyKT.Rose" parent="Theme.VennyKT.Rose.Dark" />
+    <style name="Theme.VennyKT.Emerald" parent="Theme.VennyKT.Emerald.Dark" />
+</resources>
