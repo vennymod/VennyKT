@@ -25,11 +25,13 @@ import com.venny.kerneltune.R;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.root.Control;
+import com.venny.kerneltune.utils.root.RootUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -146,24 +148,64 @@ public class GPUFreq {
     private String TUNABLES;
 
     private Integer[] AVAILABLE_2D_FREQS;
+    private boolean mHas2dGovernor;
+    private boolean mHas2dMaxFreq;
+    private boolean mHas2dCurFreq;
+    private boolean mHas2dAvailableFreqs;
 
     private GPUFreq() {
+        StringBuilder script = new StringBuilder();
+        Set<String> candidates = new LinkedHashSet<>();
+        candidates.addAll(mGpuBusys);
+        candidates.addAll(mCurrentFreqs);
+        candidates.addAll(mAvailableFreqs.keySet());
+        candidates.addAll(mMaxFreqs);
+        candidates.addAll(mMinFreqs);
+        candidates.addAll(mScalingGovernors);
+        candidates.addAll(mAvailableGovernors);
+        candidates.add(SCALING_KGSL2D0_QCOM_GOVERNOR);
+        candidates.add(MAX_KGSL2D0_QCOM_FREQ);
+        candidates.add(AVAILABLE_KGSL2D0_QCOM_FREQS);
+        candidates.add(CUR_KGSL2D0_QCOM_FREQ);
+        for (String tunables : mTunables) {
+            candidates.add(Utils.strFormat(tunables, ""));
+        }
+        for (String path : candidates) {
+            script.append("[ -e '").append(path).append("' ] && echo '").append(path).append("'; ");
+        }
+
+        Set<String> existing = new HashSet<>();
+        String output = RootUtils.runCommand(script.toString());
+        if (output != null && !output.isEmpty()) {
+            for (String line : output.split("\\r?\\n")) {
+                String trimmed = line.trim();
+                if (!trimmed.isEmpty()) {
+                    existing.add(trimmed);
+                }
+            }
+        }
+
+        mHas2dGovernor = existing.contains(SCALING_KGSL2D0_QCOM_GOVERNOR);
+        mHas2dMaxFreq = existing.contains(MAX_KGSL2D0_QCOM_FREQ);
+        mHas2dCurFreq = existing.contains(CUR_KGSL2D0_QCOM_FREQ);
+        mHas2dAvailableFreqs = existing.contains(AVAILABLE_KGSL2D0_QCOM_FREQS);
+
         for (String file : mGpuBusys) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 BUSY = file;
                 break;
             }
         }
 
         for (String file : mCurrentFreqs) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 CUR_FREQ = file;
                 break;
             }
         }
 
         for (String file : mAvailableFreqs.keySet()) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 String[] freqs = Utils.readFile(file).split(" ");
                 Set<Integer> unique = new LinkedHashSet<>();
                 for (String freq : freqs) {
@@ -177,28 +219,28 @@ public class GPUFreq {
         }
 
         for (String file : mMaxFreqs) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 MAX_FREQ = file;
                 break;
             }
         }
 
         for (String file : mMinFreqs) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 MIN_FREQ = file;
                 break;
             }
         }
 
         for (String file : mScalingGovernors) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 GOVERNOR = file;
                 break;
             }
         }
 
         for (String file : mAvailableGovernors) {
-            if (Utils.existFile(file)) {
+            if (existing.contains(file)) {
                 AVAILABLE_GOVERNORS = Utils.readFile(file).split(" ");
                 break;
             }
@@ -208,7 +250,7 @@ public class GPUFreq {
         }
 
         for (String tunables : mTunables) {
-            if (Utils.existFile(Utils.strFormat(tunables, ""))) {
+            if (existing.contains(Utils.strFormat(tunables, ""))) {
                 TUNABLES = tunables;
                 break;
             }
@@ -236,7 +278,7 @@ public class GPUFreq {
     }
 
     public boolean has2dGovernor() {
-        return Utils.existFile(SCALING_KGSL2D0_QCOM_GOVERNOR);
+        return mHas2dGovernor;
     }
 
     public void set2dMaxFreq(int value, Context context) {
@@ -248,7 +290,7 @@ public class GPUFreq {
     }
 
     public boolean has2dMaxFreq() {
-        return Utils.existFile(MAX_KGSL2D0_QCOM_FREQ);
+        return mHas2dMaxFreq;
     }
 
     public List<String> get2dAdjustedFreqs(Context context) {
@@ -260,15 +302,13 @@ public class GPUFreq {
     }
 
     public List<Integer> get2dAvailableFreqs() {
-        if (AVAILABLE_2D_FREQS == null) {
-            if (Utils.existFile(AVAILABLE_KGSL2D0_QCOM_FREQS)) {
-                String[] freqs = Utils.readFile(AVAILABLE_KGSL2D0_QCOM_FREQS).split(" ");
-                AVAILABLE_2D_FREQS = new Integer[freqs.length];
-                for (int i = 0; i < freqs.length; i++) {
-                    AVAILABLE_2D_FREQS[i] = Utils.strToInt(freqs[i]);
-                }
-                Arrays.sort(AVAILABLE_2D_FREQS);
+        if (AVAILABLE_2D_FREQS == null && mHas2dAvailableFreqs) {
+            String[] freqs = Utils.readFile(AVAILABLE_KGSL2D0_QCOM_FREQS).split(" ");
+            AVAILABLE_2D_FREQS = new Integer[freqs.length];
+            for (int i = 0; i < freqs.length; i++) {
+                AVAILABLE_2D_FREQS[i] = Utils.strToInt(freqs[i]);
             }
+            Arrays.sort(AVAILABLE_2D_FREQS);
         }
         if (AVAILABLE_2D_FREQS == null) return null;
         return Arrays.asList(AVAILABLE_2D_FREQS);
@@ -279,7 +319,7 @@ public class GPUFreq {
     }
 
     public boolean has2dCurFreq() {
-        return Utils.existFile(CUR_KGSL2D0_QCOM_FREQ);
+        return mHas2dCurFreq;
     }
 
     public void setGovernor(String value, Context context) {

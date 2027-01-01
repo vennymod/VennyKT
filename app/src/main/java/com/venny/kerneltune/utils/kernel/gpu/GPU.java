@@ -25,8 +25,9 @@ package com.venny.kerneltune.utils.kernel.gpu;
 public class GPU {
 
     public static boolean supported() {
-        return GPUFreq.getInstance().supported() || SimpleGPU.supported() || AdrenoIdler.supported()
-                || GPUFreqExynos.getInstance().supported() || GPUFreqTmu.getInstance().supported();
+        return GPUFreqExynos.getInstance().supported() || GPUFreqTmu.getInstance().supported()
+                || GPUFreq.getInstance().supported() || SimpleGPU.supported()
+                || AdrenoIdler.supported();
     }
 
 }

@@ -24,6 +24,10 @@ import android.content.Context;
 import com.venny.kerneltune.fragments.ApplyOnBootFragment;
 import com.venny.kerneltune.utils.Utils;
 import com.venny.kerneltune.utils.root.Control;
+import com.venny.kerneltune.utils.root.RootUtils;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Created by Morogoku on 26.06.18.
@@ -55,27 +59,45 @@ public class GPUFreqTmu {
     private String TRIPPING;
 
     private GPUFreqTmu() {
-        for (String dir : MALI_DIRS) {
-            if (!Utils.existFile(dir)) continue;
+        GPUFreqExynos exynos = GPUFreqExynos.getInstance();
+        String maliDir = exynos.getMaliDir();
+        if (maliDir != null) {
+            if (exynos.hasMaliFile("tmu")) TMU = maliDir + "/tmu";
+            if (exynos.hasMaliFile("throttling1")) THROTTLING1 = maliDir + "/throttling1";
+            if (exynos.hasMaliFile("throttling2")) THROTTLING2 = maliDir + "/throttling2";
+            if (exynos.hasMaliFile("throttling3")) THROTTLING3 = maliDir + "/throttling3";
+            if (exynos.hasMaliFile("throttling4")) THROTTLING4 = maliDir + "/throttling4";
+            if (exynos.hasMaliFile("tripping")) TRIPPING = maliDir + "/tripping";
+            return;
+        }
 
-            if (TMU == null && Utils.existFile(dir + "/tmu")) {
-                TMU = dir + "/tmu";
+        StringBuilder script = new StringBuilder("for d in");
+        for (String dir : MALI_DIRS) {
+            script.append(" '").append(dir).append('\'');
+        }
+        script.append("; do if [ -d \"$d\" ]; then echo \"DIR:$d\"; ls -1 \"$d\" 2>/dev/null; break; fi; done");
+
+        String foundDir = null;
+        Set<String> files = new HashSet<>();
+        String output = RootUtils.runCommand(script.toString());
+        if (output != null && !output.isEmpty()) {
+            for (String rawLine : output.split("\\r?\\n")) {
+                String line = rawLine.trim();
+                if (line.isEmpty()) continue;
+                if (line.startsWith("DIR:")) {
+                    foundDir = line.substring(4);
+                } else if (foundDir != null) {
+                    files.add(line);
+                }
             }
-            if (THROTTLING1 == null && Utils.existFile(dir + "/throttling1")) {
-                THROTTLING1 = dir + "/throttling1";
-            }
-            if (THROTTLING2 == null && Utils.existFile(dir + "/throttling2")) {
-                THROTTLING2 = dir + "/throttling2";
-            }
-            if (THROTTLING3 == null && Utils.existFile(dir + "/throttling3")) {
-                THROTTLING3 = dir + "/throttling3";
-            }
-            if (THROTTLING4 == null && Utils.existFile(dir + "/throttling4")) {
-                THROTTLING4 = dir + "/throttling4";
-            }
-            if (TRIPPING == null && Utils.existFile(dir + "/tripping")) {
-                TRIPPING = dir + "/tripping";
-            }
+        }
+        if (foundDir != null) {
+            if (files.contains("tmu")) TMU = foundDir + "/tmu";
+            if (files.contains("throttling1")) THROTTLING1 = foundDir + "/throttling1";
+            if (files.contains("throttling2")) THROTTLING2 = foundDir + "/throttling2";
+            if (files.contains("throttling3")) THROTTLING3 = foundDir + "/throttling3";
+            if (files.contains("throttling4")) THROTTLING4 = foundDir + "/throttling4";
+            if (files.contains("tripping")) TRIPPING = foundDir + "/tripping";
         }
     }
 

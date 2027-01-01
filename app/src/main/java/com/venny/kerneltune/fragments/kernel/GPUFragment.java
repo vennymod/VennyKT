@@ -73,6 +73,11 @@ public class GPUFragment extends RecyclerViewFragment {
     private volatile int mGpuFreqVal;
     private volatile float mGpuMaxFreqVal;
     private volatile int mGpuUsageVal;
+    private int mLast2dFreqVal = Integer.MIN_VALUE;
+    private int mLastGpuFreqVal = Integer.MIN_VALUE;
+    private int mLastGpuUsageVal = Integer.MIN_VALUE;
+    private String mMhzUnit;
+    private String mPercentUnit;
 
     @Override
     protected BaseFragment getForegroundFragment() {
@@ -83,14 +88,17 @@ public class GPUFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
+        mMhzUnit = getString(R.string.mhz);
+        mPercentUnit = getString(R.string.percent);
         addViewPagerFragment(ApplyOnBootFragment.newInstance(this));
     }
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
-        mGPUFreq = GPUFreq.getInstance();
         mGPUFreqExynos = GPUFreqExynos.getInstance();
         mGPUFreqTmu = GPUFreqTmu.getInstance();
+        boolean isExynos = mGPUFreqExynos.supported();
+        mGPUFreq = isExynos ? null : GPUFreq.getInstance();
         mVoltages.clear();
 
         freqInit(items);
@@ -106,14 +114,16 @@ public class GPUFragment extends RecyclerViewFragment {
         if (mGPUFreqExynos.hasVoltage()){
             voltageInit(items);
         }
-        if (SimpleGPU.supported()) {
-            simpleGpuInit(items);
-        }
-        if (AdrenoIdler.supported()) {
-            adrenoIdlerInit(items);
-        }
-        if (AdrenoBoost.hasAdrenoBoost()) {
-            adrenoboostInit(items);
+        if (!isExynos) {
+            if (SimpleGPU.supported()) {
+                simpleGpuInit(items);
+            }
+            if (AdrenoIdler.supported()) {
+                adrenoIdlerInit(items);
+            }
+            if (AdrenoBoost.hasAdrenoBoost()) {
+                adrenoboostInit(items);
+            }
         }
     }
 
@@ -137,38 +147,50 @@ public class GPUFragment extends RecyclerViewFragment {
         }
 
 
+        boolean hasTh1 = mGPUFreqTmu.hasThrottling1();
+        boolean hasTh2 = mGPUFreqTmu.hasThrottling2();
+        boolean hasTh3 = mGPUFreqTmu.hasThrottling3();
+        boolean hasTh4 = mGPUFreqTmu.hasThrottling4();
+        boolean hasTrip = mGPUFreqTmu.hasTripping();
+
         int value1 = 0;
         int value2 = 0;
         int value3 = 0;
         int value4 = 0;
         int value5 = 0;
-        List<String> freqs = mGPUFreqExynos.getFreqs();
-        List<Integer> list = mGPUFreqExynos.getAvailableFreqsSort();
-        int th1Val = mGPUFreqTmu.getThrottling1();
-        int th2Val = mGPUFreqTmu.getThrottling2();
-        int th3Val = mGPUFreqTmu.getThrottling3();
-        int th4Val = mGPUFreqTmu.getThrottling4();
-        int tripVal = mGPUFreqTmu.getTripping();
+        List<String> freqs = null;
+        if (hasTh1 || hasTh2 || hasTh3 || hasTh4 || hasTrip) {
+            freqs = mGPUFreqExynos.getFreqs();
+            List<Integer> list = mGPUFreqExynos.getAvailableFreqsSort();
+            int th1Val = hasTh1 ? mGPUFreqTmu.getThrottling1() : 0;
+            int th2Val = hasTh2 ? mGPUFreqTmu.getThrottling2() : 0;
+            int th3Val = hasTh3 ? mGPUFreqTmu.getThrottling3() : 0;
+            int th4Val = hasTh4 ? mGPUFreqTmu.getThrottling4() : 0;
+            int tripVal = hasTrip ? mGPUFreqTmu.getTripping() : 0;
 
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i) == th1Val) {
-                value1 = i;
-            }
-            if (list.get(i) == th2Val) {
-                value2 = i;
-            }
-            if (list.get(i) == th3Val) {
-                value3 = i;
-            }
-            if (list.get(i) == th4Val) {
-                value4 = i;
-            }
-            if (list.get(i) == tripVal) {
-                value5 = i;
+            if (list != null) {
+                for (int i = 0; i < list.size(); i++) {
+                    int freq = list.get(i);
+                    if (hasTh1 && freq == th1Val) {
+                        value1 = i;
+                    }
+                    if (hasTh2 && freq == th2Val) {
+                        value2 = i;
+                    }
+                    if (hasTh3 && freq == th3Val) {
+                        value3 = i;
+                    }
+                    if (hasTh4 && freq == th4Val) {
+                        value4 = i;
+                    }
+                    if (hasTrip && freq == tripVal) {
+                        value5 = i;
+                    }
+                }
             }
         }
 
-        if(mGPUFreqTmu.hasThrottling1()) {
+        if (hasTh1) {
             SeekBarView th1 = new SeekBarView();
             th1.setTitle(getString(R.string.gpu_throttling1));
             th1.setSummary(getString(R.string.gpu_throttling1_summary));
@@ -189,7 +211,7 @@ public class GPUFragment extends RecyclerViewFragment {
             thrott.addItem(th1);
         }
 
-        if(mGPUFreqTmu.hasThrottling2()) {
+        if (hasTh2) {
             SeekBarView th2 = new SeekBarView();
             th2.setTitle(getString(R.string.gpu_throttling2));
             th2.setSummary(getString(R.string.gpu_throttling2_summary));
@@ -210,7 +232,7 @@ public class GPUFragment extends RecyclerViewFragment {
             thrott.addItem(th2);
         }
 
-        if(mGPUFreqTmu.hasThrottling3()) {
+        if (hasTh3) {
             SeekBarView th3 = new SeekBarView();
             th3.setTitle(getString(R.string.gpu_throttling3));
             th3.setSummary(getString(R.string.gpu_throttling3_summary));
@@ -231,7 +253,7 @@ public class GPUFragment extends RecyclerViewFragment {
             thrott.addItem(th3);
         }
 
-        if(mGPUFreqTmu.hasThrottling4()) {
+        if (hasTh4) {
             SeekBarView th4 = new SeekBarView();
             th4.setTitle(getString(R.string.gpu_throttling4));
             th4.setSummary(getString(R.string.gpu_throttling4_summary));
@@ -252,7 +274,7 @@ public class GPUFragment extends RecyclerViewFragment {
             thrott.addItem(th4);
         }
 
-        if(mGPUFreqTmu.hasTripping()) {
+        if (hasTrip) {
             SeekBarView trip = new SeekBarView();
             trip.setTitle(getString(R.string.gpu_tripping));
             trip.setSummary(getString(R.string.gpu_tripping_summary));
@@ -321,8 +343,8 @@ public class GPUFragment extends RecyclerViewFragment {
         CardView freqCard = new CardView(getActivity());
         freqCard.setTitle(getString(R.string.frequencies));
 
-        List<Integer> available2dFreqs = mGPUFreq.get2dAvailableFreqs();
-        if (mGPUFreq.has2dCurFreq() && available2dFreqs != null && !available2dFreqs.isEmpty()) {
+        List<Integer> available2dFreqs = mGPUFreq != null ? mGPUFreq.get2dAvailableFreqs() : null;
+        if (mGPUFreq != null && mGPUFreq.has2dCurFreq() && available2dFreqs != null && !available2dFreqs.isEmpty()) {
             m2dMaxFreqVal = available2dFreqs.get(available2dFreqs.size() - 1);
             m2dCurFreq = new XYGraphView();
             m2dCurFreq.setTitle(getString(R.string.gpu_2d_freq));
@@ -341,7 +363,7 @@ public class GPUFragment extends RecyclerViewFragment {
             freqCard.addItem(mUsage);
         }
 
-        if (mGPUFreq.has2dMaxFreq() && mGPUFreq.get2dAvailableFreqs() != null) {
+        if (mGPUFreq != null && mGPUFreq.has2dMaxFreq() && available2dFreqs != null) {
             SelectView max2dFreq = new SelectView();
             max2dFreq.setTitle(getString(R.string.gpu_2d_max_freq));
             max2dFreq.setSummary(getString(R.string.gpu_2d_max_freq_summary));
@@ -386,11 +408,12 @@ public class GPUFragment extends RecyclerViewFragment {
         CardView powCard = new CardView(getActivity());
         powCard.setTitle(getString(R.string.gpu_power_policy_card));
 
+        String powerPolicyRaw = mGPUFreqExynos.readPowerPolicyRaw();
         SelectView powPol = new SelectView();
         powPol.setTitle(getString(R.string.gpu_power_policy));
         powPol.setSummary(getString(R.string.gpu_power_policy_summary));
-        powPol.setItems(mGPUFreqExynos.getPowerPolicies());
-        powPol.setItem(mGPUFreqExynos.getPowerPolicy());
+        powPol.setItems(mGPUFreqExynos.parsePowerPolicies(powerPolicyRaw));
+        powPol.setItem(mGPUFreqExynos.parseCurrentPowerPolicy(powerPolicyRaw));
         powPol.setOnItemSelected((selectView, position, item)
                 -> mGPUFreqExynos.setPowerPolicy(item, getActivity()));
 
@@ -405,7 +428,7 @@ public class GPUFragment extends RecyclerViewFragment {
         CardView govCard = new CardView(getActivity());
         govCard.setTitle(getString(R.string.gpu_governor));
 
-        if (mGPUFreq.has2dGovernor()) {
+        if (mGPUFreq != null && mGPUFreq.has2dGovernor()) {
             SelectView governor2d = new SelectView();
             governor2d.setTitle(getString(R.string.gpu_2d_governor));
             governor2d.setSummary(getString(R.string.gpu_2d_governor_summary));
@@ -418,11 +441,12 @@ public class GPUFragment extends RecyclerViewFragment {
         }
 
         if (mGPUFreqExynos.hasGovernor()) {
+            String governorRaw = mGPUFreqExynos.readGovernorRaw();
             SelectView governor = new SelectView();
             governor.setTitle(getString(R.string.gpu_governor));
             governor.setSummary(getString(R.string.gpu_governor_summary));
-            governor.setItems(mGPUFreqExynos.getAvailableGovernors());
-            governor.setItem(mGPUFreqExynos.getGovernor());
+            governor.setItems(mGPUFreqExynos.parseAvailableGovernors(governorRaw));
+            governor.setItem(mGPUFreqExynos.parseCurrentGovernor(governorRaw));
             governor.setOnItemSelected((selectView, position, item)
                     -> mGPUFreqExynos.setGovernor(item, getActivity()));
 
@@ -515,7 +539,7 @@ public class GPUFragment extends RecyclerViewFragment {
                 govCard.addItem(seekbar);
             }
 
-            if (mGPUFreq.hasTunables(governor.getValue())) {
+            if (mGPUFreq != null && mGPUFreq.hasTunables(governor.getValue())) {
                 DescriptionView tunables = new DescriptionView();
                 tunables.setTitle(getString(R.string.gpu_governor_tunables));
                 tunables.setSummary(getString(R.string.governor_tunables_summary));
@@ -847,26 +871,30 @@ public class GPUFragment extends RecyclerViewFragment {
     @Override
     protected void refreshThread() {
         super.refreshThread();
-        if (mGPUFreq == null || mGPUFreqExynos == null) return;
+        if (mGPUFreqExynos == null) return;
 
-        if (m2dCurFreq != null) {
+        if (mGPUFreq != null && m2dCurFreq != null) {
             m2dFreqVal = mGPUFreq.get2dCurFreq();
         }
         if (mCurFreq != null) {
-            mGpuBusyVal = mGPUFreq.hasBusy() ? mGPUFreq.getBusy() : -1;
-            mGpuFreqVal = mGPUFreqExynos.getCurFreq();
-            mGpuMaxFreqVal = mGPUFreqExynos.getMaxFreq();
-            mGpuUsageVal = mGPUFreqExynos.getUsage();
+            mGpuBusyVal = (mGPUFreq != null && mGPUFreq.hasBusy()) ? mGPUFreq.getBusy() : -1;
+            int[] stats = mGPUFreqExynos.readLiveStats();
+            mGpuFreqVal = stats[0];
+            mGpuMaxFreqVal = stats[1];
+            mGpuUsageVal = stats[2];
         }
     }
 
     @Override
     protected void refresh() {
         super.refresh();
-        if (mGPUFreq == null || mGPUFreqExynos == null) return;
+        if (mGPUFreqExynos == null) return;
 
         if (m2dCurFreq != null) {
-            m2dCurFreq.setText((m2dFreqVal / 1000000) + getString(R.string.mhz));
+            if (m2dFreqVal != mLast2dFreqVal) {
+                mLast2dFreqVal = m2dFreqVal;
+                m2dCurFreq.setText((m2dFreqVal / 1000000) + mMhzUnit);
+            }
             float per = m2dMaxFreqVal > 0 ? (float) m2dFreqVal / m2dMaxFreqVal * 100f : 0f;
             m2dCurFreq.addPercentage(Math.round(per > 100 ? 100 : per < 0 ? 0 : per));
         }
@@ -877,13 +905,19 @@ public class GPUFragment extends RecyclerViewFragment {
                 load = load > 100 ? 100 : load;
             }
 
-            mCurFreq.setText(mGpuFreqVal / mGPUFreqExynos.getCurFreqOffset() + getString(R.string.mhz));
+            if (mGpuFreqVal != mLastGpuFreqVal) {
+                mLastGpuFreqVal = mGpuFreqVal;
+                mCurFreq.setText(mGpuFreqVal / mGPUFreqExynos.getCurFreqOffset() + mMhzUnit);
+            }
             float per = mGpuMaxFreqVal > 0 ? (float) mGpuFreqVal / mGpuMaxFreqVal * 100f : 0f;
             mCurFreq.addPercentage(load >= 0 ? load : Math.round(per > 100 ? 100 : per < 0 ? 0 : per));
         }
 
         if (mCurFreq != null && mUsage != null) {
-            mUsage.setText(mGpuUsageVal + getString(R.string.percent));
+            if (mGpuUsageVal != mLastGpuUsageVal) {
+                mLastGpuUsageVal = mGpuUsageVal;
+                mUsage.setText(mGpuUsageVal + mPercentUnit);
+            }
             int per = Math.max(0, Math.min(100, mGpuUsageVal));
             mUsage.addPercentage(per);
         }
