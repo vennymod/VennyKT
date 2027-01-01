@@ -19,8 +19,16 @@
  */
 package com.venny.kerneltune.utils.root;
 
+import com.topjohnwu.superuser.nio.FileSystemManager;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -46,6 +54,11 @@ public class RootFile {
     }
 
     public void mkdir() {
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            fs.getFile(mFile).mkdirs();
+            return;
+        }
         mSU.runCommand("mkdir -p '" + mFile + "'");
     }
 
@@ -73,6 +86,15 @@ public class RootFile {
 
     public List<String> list() {
         List<String> list = new ArrayList<>();
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            String[] files = fs.getFile(mFile).list();
+            if (files != null) {
+                Arrays.sort(files);
+                Collections.addAll(list, files);
+            }
+            return list;
+        }
         String files = mSU.runCommand("[ -d '" + mFile + "' ] && ls -1 '" + mFile + "'");
         if (!files.isEmpty()) {
             for (String file : files.split("\\r?\\n")) {
@@ -94,6 +116,10 @@ public class RootFile {
     }
 
     public boolean isDirectory() {
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            return fs.getFile(mFile).isDirectory();
+        }
         return "true".equals(mSU.runCommand("[ -d '" + mFile + "' ] && echo true"));
     }
 
@@ -102,14 +128,39 @@ public class RootFile {
     }
 
     public RootFile getRealPath() {
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            try {
+                return new RootFile(fs.getFile(mFile).getCanonicalPath(), mSU);
+            } catch (IOException ignored) {
+            }
+        }
         return new RootFile(mSU.runCommand("realpath '" + mFile + "'"), mSU);
     }
 
     public boolean exists() {
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            return fs.getFile(mFile).exists();
+        }
         return "true".equals(mSU.runCommand("[ -e '" + mFile + "' ] && echo true"));
     }
 
     public String readFile() {
+        FileSystemManager fs = RootUtils.getRemoteFileSystem();
+        if (fs != null) {
+            try (InputStream in = fs.getFile(mFile).newInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                return out.toString(StandardCharsets.UTF_8.name()).trim();
+            } catch (IOException ignored) {
+                return "";
+            }
+        }
         return mSU.runCommand("cat '" + mFile + "'");
     }
 
