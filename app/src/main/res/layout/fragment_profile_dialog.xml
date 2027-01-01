@@ -27,18 +27,16 @@
             android:minHeight="@dimen/venny_touch_target_min"
             android:text="@string/select_all" />
 
-        <LinearLayout
+        <com.google.android.material.button.MaterialButtonGroup
+            style="@style/Widget.Material3Expressive.MaterialButtonGroup"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cancel"
                 style="@style/Widget.VennyKT.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:minHeight="@dimen/venny_touch_target_min"
                 android:text="@string/cancel"
@@ -50,12 +48,11 @@
                 style="@style/Widget.VennyKT.Button"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:minHeight="@dimen/venny_touch_target_min"
                 android:text="@string/ok"
                 app:icon="@drawable/ic_done"
                 app:iconGravity="textStart" />
-        </LinearLayout>
+        </com.google.android.material.button.MaterialButtonGroup>
     </LinearLayout>
 </ScrollView>

@@ -80,18 +80,17 @@
                 android:contentDescription="@string/banner_resizer"
                 app:labelBehavior="gone" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButtonGroup
+                style="@style/Widget.Material3Expressive.MaterialButtonGroup"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal">
+                android:layout_gravity="center_horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/cancel"
                     style="@style/Widget.VennyKT.Button.Icon"
                     android:layout_width="@dimen/venny_touch_target_min"
                     android:layout_height="@dimen/venny_touch_target_min"
-                    android:layout_marginEnd="20dp"
                     android:contentDescription="@string/cancel"
                     app:icon="@drawable/ic_cancel"
                     app:iconTint="?attr/colorOnSurfaceVariant" />
@@ -109,10 +108,9 @@
                     style="@style/Widget.VennyKT.Button.Icon.Filled"
                     android:layout_width="@dimen/venny_touch_target_min"
                     android:layout_height="@dimen/venny_touch_target_min"
-                    android:layout_marginStart="20dp"
                     android:contentDescription="@string/ok"
                     app:icon="@drawable/ic_done" />
-            </LinearLayout>
+            </com.google.android.material.button.MaterialButtonGroup>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

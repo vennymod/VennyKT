@@ -51,14 +51,15 @@
 
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/done"
-        style="@style/Widget.VennyKT.FloatingActionButton"
+        style="@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Small"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:contentDescription="@string/save"
-        app:srcCompat="@drawable/ic_done" />
+        android:text="@string/save"
+        app:icon="@drawable/ic_done" />
 
 </FrameLayout>

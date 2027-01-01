@@ -18,21 +18,26 @@
         android:layout_weight="1"
         android:orientation="vertical" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/button"
-        style="@style/Widget.VennyKT.Button.Icon.Filled"
-        android:layout_width="@dimen/venny_touch_target_min"
-        android:layout_height="@dimen/venny_touch_target_min"
-        android:layout_marginStart="8dp"
-        android:contentDescription="@string/ok"
-        app:icon="@drawable/ic_done" />
+    <com.google.android.material.button.MaterialButtonGroup
+        style="@style/Widget.Material3Expressive.MaterialButtonGroup"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/reboot_button"
-        style="@style/Widget.VennyKT.Button.Icon.Tonal"
-        android:layout_width="@dimen/venny_touch_target_min"
-        android:layout_height="@dimen/venny_touch_target_min"
-        android:layout_marginStart="6dp"
-        android:contentDescription="@string/reboot"
-        app:icon="@drawable/ic_refresh" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button"
+            style="@style/Widget.VennyKT.Button.Icon.Filled"
+            android:layout_width="@dimen/venny_touch_target_min"
+            android:layout_height="@dimen/venny_touch_target_min"
+            android:contentDescription="@string/ok"
+            app:icon="@drawable/ic_done" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reboot_button"
+            style="@style/Widget.VennyKT.Button.Icon.Tonal"
+            android:layout_width="@dimen/venny_touch_target_min"
+            android:layout_height="@dimen/venny_touch_target_min"
+            android:contentDescription="@string/reboot"
+            app:icon="@drawable/ic_refresh" />
+    </com.google.android.material.button.MaterialButtonGroup>
 </LinearLayout>
