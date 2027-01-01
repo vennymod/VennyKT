@@ -54,25 +54,31 @@ public class Tile extends BroadcastReceiver {
         if (ACTION_TOGGLE_STATE.equals(intent.getAction())) {
             String name = intent.getStringExtra(NAME);
             if (name != null) Log.i(name);
-            String[] commands = intent.getStringArrayExtra(COMMANDS);
+            final String[] commands = intent.getStringArrayExtra(COMMANDS);
             if (commands != null) {
-                List<String> adjustedCommands = new ArrayList<>();
-                RootUtils.SU su = new RootUtils.SU(true, true);
-                for (String command : commands) {
-                    synchronized (this) {
-                        CPUFreq.ApplyCpu applyCpu;
-                        if (command.startsWith("#") && command.contains("%d")
-                                && (applyCpu = new CPUFreq.ApplyCpu(command.substring(1))).toString() != null) {
-                            adjustedCommands.addAll(ApplyOnBoot.getApplyCpu(applyCpu, su));
-                        } else {
-                            adjustedCommands.add(command);
+                final PendingResult pendingResult = goAsync();
+                new Thread(() -> {
+                    RootUtils.SU su = new RootUtils.SU(true, true);
+                    try {
+                        List<String> adjustedCommands = new ArrayList<>();
+                        for (String command : commands) {
+                            CPUFreq.ApplyCpu applyCpu;
+                            if (command.startsWith("#") && command.contains("%d")
+                                    && (applyCpu = new CPUFreq.ApplyCpu(command.substring(1))).toString() != null) {
+                                adjustedCommands.addAll(ApplyOnBoot.getApplyCpu(applyCpu, su));
+                            } else {
+                                adjustedCommands.add(command);
+                            }
                         }
-                    }
-                }
 
-                for (String command : adjustedCommands) {
-                    su.runCommand(command);
-                }
+                        if (!adjustedCommands.isEmpty()) {
+                            su.runCommand(String.join("\n", adjustedCommands));
+                        }
+                    } finally {
+                        su.close();
+                        pendingResult.finish();
+                    }
+                }).start();
             }
         }
     }
@@ -87,28 +93,21 @@ public class Tile extends BroadcastReceiver {
             return;
         }
 
-        Intent intent = new Intent();
-        intent.setAction(ACTION_TOGGLE_STATE);
-
-        int pendingIntentFlags;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            pendingIntentFlags = PendingIntent.FLAG_IMMUTABLE;
-        } else {
-            pendingIntentFlags = 0;
-        }
+        int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
         ArrayList<CustomTile.ExpandedListItem> expandedListItems = new ArrayList<>();
         for (int i = 0; i < profiles.size(); i++) {
             CustomTile.ExpandedListItem expandedListItem = new CustomTile.ExpandedListItem();
             expandedListItem.setExpandedListItemTitle(profiles.get(i).getName());
-            expandedListItem.setExpandedListItemDrawable(R.drawable.ic_launcher_preview);
+            expandedListItem.setExpandedListItemDrawable(R.drawable.ic_profile_system);
 
             List<String> commands = new ArrayList<>();
             for (Profiles.ProfileItem.CommandItem commandItem : profiles.get(i).getCommands()) {
                 commands.add(commandItem.getCommand());
             }
+            Intent intent = new Intent(ACTION_TOGGLE_STATE);
             intent.putExtra(NAME, profiles.get(i).getName());
-            intent.putExtra(COMMANDS, commands.toArray(new String[commands.size()]));
+            intent.putExtra(COMMANDS, commands.toArray(new String[0]));
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, i, intent, pendingIntentFlags);
 
             expandedListItem.setExpandedListItemOnClickIntent(pendingIntent);
@@ -121,7 +120,7 @@ public class Tile extends BroadcastReceiver {
         CustomTile mCustomTile = new CustomTile.Builder(context)
                 .setExpandedStyle(listExpandedStyle)
                 .setLabel(R.string.profile)
-                .setIcon(R.drawable.ic_launcher_preview)
+                .setIcon(R.drawable.ic_profile_system)
                 .build();
         try {
             CMStatusBarManager.getInstance(context).publishTile(0, mCustomTile);

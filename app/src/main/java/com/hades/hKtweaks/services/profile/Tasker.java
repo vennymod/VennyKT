@@ -55,43 +55,49 @@ public class Tasker extends BroadcastReceiver {
         if (isBundleValid(bundle)) {
             String commands = bundle.getString(BUNDLE_EXTRA_STRING_MESSAGE);
             if (commands != null) {
-                String[] cs = commands.split(DIVIDER);
+                final String[] cs = commands.split(DIVIDER);
                 Log.i("Applying " + cs[0]);
                 if (AppSettings.isShowTaskerToast(context)) {
                     Utils.toast(context.getString(R.string.applying_profile, cs[0]), context, Toast.LENGTH_LONG);
                 }
 
                 if (cs.length > 1) {
-                    RootUtils.SU su = new RootUtils.SU();
-                    for (int i = 1; i < cs.length; i++) {
-                        if (cs[i].isEmpty()) {
-                            continue;
-                        }
-                        synchronized (this) {
-                            CPUFreq.ApplyCpu applyCpu;
-                            if (cs[i].startsWith("#") && (applyCpu =
-                                    new CPUFreq.ApplyCpu(cs[i].substring(1))).toString() != null) {
-                                for (String applyCpuCommand : ApplyOnBoot.getApplyCpu(applyCpu, su)) {
-                                    Log.i("Run: " + applyCpuCommand);
-                                    su.runCommand(applyCpuCommand);
+                    final PendingResult pendingResult = goAsync();
+                    new Thread(() -> {
+                        RootUtils.SU su = new RootUtils.SU();
+                        try {
+                            for (int i = 1; i < cs.length; i++) {
+                                if (cs[i].isEmpty()) {
+                                    continue;
                                 }
-                            } else {
-                                Log.i("Run: " + cs[i]);
-                                su.runCommand(cs[i]);
+                                CPUFreq.ApplyCpu applyCpu;
+                                if (cs[i].startsWith("#") && (applyCpu =
+                                        new CPUFreq.ApplyCpu(cs[i].substring(1))).toString() != null) {
+                                    for (String applyCpuCommand : ApplyOnBoot.getApplyCpu(applyCpu, su)) {
+                                        Log.i("Run: " + applyCpuCommand);
+                                        su.runCommand(applyCpuCommand);
+                                    }
+                                } else {
+                                    Log.i("Run: " + cs[i]);
+                                    su.runCommand(cs[i]);
+                                }
                             }
+                        } finally {
+                            su.close();
+                            pendingResult.finish();
                         }
-                    }
-                    su.close();
+                    }).start();
                 }
             }
         }
     }
 
     private boolean isBundleValid(Bundle bundle) {
-        return null != bundle && !(!bundle.containsKey(BUNDLE_EXTRA_STRING_MESSAGE)
-                || !bundle.containsKey(BUNDLE_EXTRA_INT_VERSION_CODE)) && !(2 != bundle.keySet().size()
-                || "".equals(bundle.getString(BUNDLE_EXTRA_STRING_MESSAGE)))
-                && bundle.getInt(BUNDLE_EXTRA_INT_VERSION_CODE, 0) == bundle.getInt(BUNDLE_EXTRA_INT_VERSION_CODE, 1);
+        return bundle != null
+                && bundle.containsKey(BUNDLE_EXTRA_STRING_MESSAGE)
+                && bundle.containsKey(BUNDLE_EXTRA_INT_VERSION_CODE)
+                && bundle.keySet().size() == 2
+                && !"".equals(bundle.getString(BUNDLE_EXTRA_STRING_MESSAGE));
     }
 
 }

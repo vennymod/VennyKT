@@ -34,7 +34,8 @@ import com.hades.hKtweaks.utils.root.RootUtils;
  */
 public class DashClock extends DashClockExtension {
 
-    private boolean mRunning = false;
+    private volatile boolean mRunning = false;
+    private Thread mThread;
     private ExtensionData extensionData;
 
     @Override
@@ -47,15 +48,17 @@ public class DashClock extends DashClockExtension {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             extensionData = new ExtensionData()
                     .visible(true)
-                    .icon(R.drawable.ic_launcher_preview)
+                    .icon(R.drawable.ic_profile_system)
                     .clickIntent(intent);
         }
         if (!mRunning) {
-            new Thread(() -> {
-                while (true) {
+            mRunning = true;
+            mThread = new Thread(() -> {
+                boolean hasRoot = RootUtils.rootAccess();
+                while (mRunning) {
                     try {
                         StringBuilder message = new StringBuilder();
-                        if (RootUtils.rootAccess()) {
+                        if (hasRoot) {
                             CPUFreq cpuFreq = CPUFreq.getInstance(DashClock.this);
                             GPUFreq gpuFreq = GPUFreq.getInstance();
 
@@ -83,20 +86,26 @@ public class DashClock extends DashClockExtension {
 
                         publishUpdate(extensionData.status(status).expandedBody(message.toString()));
                         Thread.sleep(5000);
+                    } catch (InterruptedException ignored) {
+                        break;
                     } catch (Exception e) {
                         e.printStackTrace();
                         break;
                     }
                 }
-            }).start();
+            });
+            mThread.start();
         }
-        mRunning = true;
     }
 
     @Override
     public void onDestroy() {
+        mRunning = false;
+        if (mThread != null) {
+            mThread.interrupt();
+            mThread = null;
+        }
         super.onDestroy();
-        RootUtils.closeSU();
     }
 
 }

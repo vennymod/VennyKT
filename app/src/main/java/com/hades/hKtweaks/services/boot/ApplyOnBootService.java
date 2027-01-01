@@ -25,13 +25,14 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
 import androidx.annotation.Nullable;
+import androidx.core.app.ServiceCompat;
 
 import com.hades.hKtweaks.R;
 import com.hades.hKtweaks.utils.AppSettings;
@@ -39,12 +40,19 @@ import com.hades.hKtweaks.utils.AppUpdaterTask;
 import com.hades.hKtweaks.utils.Device;
 import com.hades.hKtweaks.utils.NotificationId;
 import com.hades.hKtweaks.utils.Utils;
+import com.hades.hKtweaks.utils.kernel.bus.VoltageCam;
+import com.hades.hKtweaks.utils.kernel.bus.VoltageDisp;
+import com.hades.hKtweaks.utils.kernel.bus.VoltageInt;
+import com.hades.hKtweaks.utils.kernel.bus.VoltageMif;
 import com.hades.hKtweaks.utils.kernel.cpuvoltage.VoltageCl0;
 import com.hades.hKtweaks.utils.kernel.cpuvoltage.VoltageCl1;
 import com.hades.hKtweaks.utils.kernel.gpu.GPUFreqExynos;
 import com.hades.hKtweaks.utils.kernel.boefflawakelock.BoefflaWakelock;
 import com.hades.hKtweaks.utils.kernel.spectrum.Spectrum;
 import com.hades.hKtweaks.utils.root.RootUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created by willi on 03.05.16.
@@ -63,85 +71,104 @@ public class ApplyOnBootService extends Service {
     public void onCreate() {
         super.onCreate();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager notificationManager =
-                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.apply_on_boot), NotificationManager.IMPORTANCE_DEFAULT);
-            notificationChannel.setSound(null, null);
-            notificationManager.createNotificationChannel(notificationChannel);
+        NotificationManager notificationManager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID,
+                getString(R.string.apply_on_boot), NotificationManager.IMPORTANCE_DEFAULT);
+        notificationChannel.setSound(null, null);
+        notificationManager.createNotificationChannel(notificationChannel);
 
-            Notification.Builder builder = new Notification.Builder(
-                    this, CHANNEL_ID);
-            builder.setContentTitle(getString(R.string.apply_on_boot))
-                    .setSmallIcon(R.mipmap.ic_launcher);
-            startForeground(NotificationId.APPLY_ON_BOOT, builder.build());
-        }
+        Notification.Builder builder = new Notification.Builder(
+                this, CHANNEL_ID);
+        builder.setContentTitle(getString(R.string.apply_on_boot))
+                .setSmallIcon(R.drawable.ic_stat_hktweaks);
+        ServiceCompat.startForeground(this, NotificationId.APPLY_ON_BOOT, builder.build(),
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                        ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-
-        //Initialize AppUpdate check
+        // Initialize AppUpdate check
         AppUpdaterTask.appCheckNotification(this);
 
-        //Initialize Boeffla Wakelock Blocker Files
-        if(BoefflaWakelock.supported()) {
-            BoefflaWakelock.CopyWakelockBlockerDefault();
-        }
+        final Messenger messenger = intent != null && intent.getExtras() != null
+                ? (Messenger) intent.getExtras().get("messenger")
+                : null;
 
-        // update spectrum support and profile
-        AppSettings.saveBoolean("spectrum_supported", Spectrum.suSupported(), this);
-        AppSettings.saveInt("spectrum_profile", Spectrum.getSuProfile(), this);
-
-        // Check if kernel is changed
-        String kernel_old = AppSettings.getString("kernel_version_old", "", this);
-        String kernel_new = Device.getKernelVersion(true);
-        // If is changed save voltage files
-        if (!kernel_old.equals(kernel_new)) {
-            // Save backup of Cluster0 stock voltages
-            if (VoltageCl0.supported()) {
-                RootUtils.runCommand("cp " + VoltageCl0.CL0_VOLTAGE + " " + VoltageCl0.BACKUP);
-                AppSettings.saveBoolean("cl0_voltage_saved", true, this);
+        new Thread(() -> {
+            // Initialize Boeffla Wakelock Blocker Files
+            if (BoefflaWakelock.supported()) {
+                BoefflaWakelock.CopyWakelockBlockerDefault();
             }
-            // Save backup of Cluster1 stock voltages
-            if (VoltageCl1.supported()) {
-                RootUtils.runCommand("cp " + VoltageCl1.CL1_VOLTAGE + " " + VoltageCl1.BACKUP);
-                AppSettings.saveBoolean("cl1_voltage_saved", true, this);
-            }
-            // Save backup of GPU stock voltages
-            if (GPUFreqExynos.getInstance().supported() && GPUFreqExynos.getInstance().hasVoltage()) {
-                RootUtils.runCommand("cp " + GPUFreqExynos.getInstance().AVAILABLE_VOLTS + " " + GPUFreqExynos.BACKUP);
-                AppSettings.saveBoolean("gpu_voltage_saved", true, this);
-            }
-            RootUtils.runCommand("setprop hKtweaks.voltage_saved 1");
-        }
 
-        Messenger messenger = null;
-        if (intent != null) {
-            Bundle extras = intent.getExtras();
-            if (extras != null) {
-                messenger = (Messenger) extras.get("messenger");
-            }
-        }
+            // update spectrum support and profile
+            AppSettings.saveBoolean("spectrum_supported", Spectrum.suSupported(), this);
+            AppSettings.saveInt("spectrum_profile", Spectrum.getSuProfile(), this);
 
-        if (messenger == null) {
-            Utils.setupStartActivity(this);
-        }
-
-        boolean applyOnBoot = ApplyOnBoot.apply(this, this::stopSelf);
-
-        if (!applyOnBoot) {
-            if (messenger != null) {
-                try {
-                    Message message = Message.obtain();
-                    message.arg1 = 1;
-                    messenger.send(message);
-                } catch (RemoteException ignored) {
+            // Check if kernel is changed
+            String kernel_old = AppSettings.getString("kernel_version_old", "", this);
+            String kernel_new = Device.getKernelVersion(true);
+            // If is changed save voltage files
+            if (!kernel_old.equals(kernel_new)) {
+                List<String> backupCommands = new ArrayList<>();
+                // Save backup of Cluster0 stock voltages
+                if (VoltageCl0.supported()) {
+                    backupCommands.add("cp " + VoltageCl0.getPath() + " " + VoltageCl0.BACKUP);
+                    AppSettings.saveBoolean("cl0_voltage_saved", true, this);
                 }
+                // Save backup of Cluster1 stock voltages
+                if (VoltageCl1.supported()) {
+                    backupCommands.add("cp " + VoltageCl1.getPath() + " " + VoltageCl1.BACKUP);
+                    AppSettings.saveBoolean("cl1_voltage_saved", true, this);
+                }
+                // Save backup of Bus MIF stock voltages
+                if (VoltageMif.supported()) {
+                    backupCommands.add("cp " + VoltageMif.getPath() + " " + VoltageMif.BACKUP);
+                    AppSettings.saveBoolean("busMif_voltage_saved", true, this);
+                }
+                // Save backup of Bus INT stock voltages
+                if (VoltageInt.supported()) {
+                    backupCommands.add("cp " + VoltageInt.getPath() + " " + VoltageInt.BACKUP);
+                    AppSettings.saveBoolean("busInt_voltage_saved", true, this);
+                }
+                // Save backup of Bus DISP stock voltages
+                if (VoltageDisp.supported()) {
+                    backupCommands.add("cp " + VoltageDisp.getPath() + " " + VoltageDisp.BACKUP);
+                    AppSettings.saveBoolean("busDisp_voltage_saved", true, this);
+                }
+                // Save backup of Bus CAM stock voltages
+                if (VoltageCam.supported()) {
+                    backupCommands.add("cp " + VoltageCam.getPath() + " " + VoltageCam.BACKUP);
+                    AppSettings.saveBoolean("busCam_voltage_saved", true, this);
+                }
+                // Save backup of GPU stock voltages
+                if (GPUFreqExynos.getInstance().supported() && GPUFreqExynos.getInstance().hasVoltage()) {
+                    backupCommands.add("cp " + GPUFreqExynos.getInstance().AVAILABLE_VOLTS + " " + GPUFreqExynos.BACKUP);
+                    AppSettings.saveBoolean("gpu_voltage_saved", true, this);
+                }
+                backupCommands.add("setprop hKtweaks.voltage_saved 1");
+                RootUtils.runCommand(String.join("\n", backupCommands));
             }
-            stopSelf();
-        }
+
+            if (messenger == null) {
+                Utils.setupStartActivity(this);
+            }
+
+            boolean applyOnBoot = ApplyOnBoot.apply(this, this::stopSelf);
+
+            if (!applyOnBoot) {
+                if (messenger != null) {
+                    try {
+                        Message message = Message.obtain();
+                        message.arg1 = 1;
+                        messenger.send(message);
+                    } catch (RemoteException ignored) {
+                    }
+                }
+                stopSelf();
+            }
+        }).start();
         return START_NOT_STICKY;
     }
 

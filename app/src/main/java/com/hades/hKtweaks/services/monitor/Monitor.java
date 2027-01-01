@@ -29,10 +29,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.Binder;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.SystemClock;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.hades.hKtweaks.BuildConfig;
 import com.hades.hKtweaks.R;
@@ -169,11 +169,9 @@ public class Monitor extends Service {
 
     public class MonitorBinder extends Binder {
         public void onSettingsChange() {
-            if (mTimes != null) {
-                mTimes.clear();
-                mLevel = 0;
-                mTime = 0;
-            }
+            mTimes.clear();
+            mLevel = 0;
+            mTime = 0;
         }
     }
 
@@ -192,55 +190,46 @@ public class Monitor extends Service {
     public void onCreate() {
         super.onCreate();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager notificationManager =
-                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.data_sharing), NotificationManager.IMPORTANCE_LOW);
-            notificationManager.createNotificationChannel(notificationChannel);
+        NotificationManager notificationManager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID,
+                getString(R.string.data_sharing), NotificationManager.IMPORTANCE_LOW);
+        notificationManager.createNotificationChannel(notificationChannel);
 
-            int disableIntentFlags, contentIntentFlags;
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                disableIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-                contentIntentFlags = PendingIntent.FLAG_IMMUTABLE;
-            } else {
-                disableIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-                contentIntentFlags = 0;
-            }
+        PendingIntent disableIntent = PendingIntent.getBroadcast(this, 1,
+                new Intent(this, DisableReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            PendingIntent disableIntent = PendingIntent.getBroadcast(this, 1,
-                    new Intent(this, DisableReceiver.class),
-                    disableIntentFlags);
+        Intent launchIntent = new Intent(this, MainActivity.class);
+        launchIntent.setAction(Intent.ACTION_VIEW);
+        launchIntent.putExtra(NavigationActivity.INTENT_SECTION,
+                DataSharingFragment.class.getCanonicalName());
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 0,
+                launchIntent, PendingIntent.FLAG_IMMUTABLE);
 
+        /*
+        Notification.Builder builder =
+                new Notification.Builder(this, CHANNEL_ID);
+        builder.setContentTitle(getString(R.string.data_sharing))
+                .setContentText(getString(R.string.data_sharing_summary_notification))
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentIntent(contentIntent)
+                .addAction(0, getString(R.string.disable), disableIntent)
+                .setPriority(Notification.PRIORITY_MIN);
 
-            Intent launchIntent = new Intent(this, MainActivity.class);
-            launchIntent.setAction(Intent.ACTION_VIEW);
-            launchIntent.putExtra(NavigationActivity.INTENT_SECTION,
-                    DataSharingFragment.class.getCanonicalName());
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent contentIntent = PendingIntent.getActivity(this, 0,
-                    launchIntent, contentIntentFlags);
+        startForeground(NotificationId.MONITOR, builder.build());
+        */
 
-            /*
-            Notification.Builder builder =
-                    new Notification.Builder(this, CHANNEL_ID);
-            builder.setContentTitle(getString(R.string.data_sharing))
-                    .setContentText(getString(R.string.data_sharing_summary_notification))
-                    .setSmallIcon(R.mipmap.ic_launcher)
-                    .setContentIntent(contentIntent)
-                    .addAction(0, getString(R.string.disable), disableIntent)
-                    .setPriority(Notification.PRIORITY_MIN);
-
-            startForeground(NotificationId.MONITOR, builder.build());
-            */
-        }
-
-        registerReceiver(mBatteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        ContextCompat.registerReceiver(this, mBatteryReceiver,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
 
         IntentFilter screenFilter = new IntentFilter();
         screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
         screenFilter.addAction(Intent.ACTION_SCREEN_ON);
-        registerReceiver(mScreenReceiver, screenFilter);
+        ContextCompat.registerReceiver(this, mScreenReceiver, screenFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
 
         mScreenOn = Utils.isScreenOn(this);
     }

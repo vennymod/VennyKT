@@ -25,7 +25,6 @@ import android.content.Intent;
 
 import com.hades.hKtweaks.utils.AppSettings;
 import com.hades.hKtweaks.utils.Utils;
-import com.hades.hKtweaks.utils.root.RootUtils;
 
 /**
  * Created by willi on 03.05.16.
@@ -35,15 +34,7 @@ public class OnBootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            RootUtils.SU su = new RootUtils.SU();
-            su.runCommand("echo /testRoot/");
-            if (!su.mDenied) {
-                Utils.startService(context, new Intent(context, ApplyOnBootService.class));
-                /*if (AppSettings.isDataSharing(context)) {
-                    Utils.startService(context, new Intent(context, Monitor.class));
-                }*/
-            }
-            su.close();
+            Utils.startService(context, new Intent(context, ApplyOnBootService.class));
             AppSettings.saveBoolean("is_booted", true, context);
         }
     }
